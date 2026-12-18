@@ -1,0 +1,309 @@
+/* ==================================================================
+ * Conceptual Diagrams & Flowcharts (Theme-Aware Inline SVG)
+ * ================================================================== */
+.diagram-figure {
+  margin-block: var(--sp-6);
+  margin-inline: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.diagram-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 0.6rem var(--sp-4);
+  background-color: var(--bg-elevated);
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.diagram-title {
+  font-family: var(--font-display);
+  font-size: 0.845rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.diagram-canvas {
+  padding: var(--sp-4);
+  background-color: var(--bg-canvas);
+  overflow-x: auto;
+}
+
+.diagram-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 56rem;
+  margin-inline: auto;
+}
+
+.diagram-caption {
+  padding: 0.65rem var(--sp-4);
+  border-block-start: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* SVG semantic primitives (peer-uniform, 5-step sequential ramp, and strict pass/fail) */
+.svg-box { fill: var(--bg-elevated); stroke: var(--border-default); stroke-width: 1.5; }
+.svg-box-subtle { fill: var(--bg-subtle); stroke: var(--border-subtle); stroke-width: 1.25; }
+.svg-box-muted { fill: var(--bg-muted); stroke: var(--border-default); stroke-width: 1.25; }
+.svg-box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.svg-box-ok { fill: var(--status-ok-bg); stroke: var(--status-ok); stroke-width: 1.5; }
+.svg-box-warn { fill: var(--status-warn-bg); stroke: var(--status-warn); stroke-width: 1.5; }
+.svg-box-err { fill: var(--status-err-bg); stroke: var(--status-err); stroke-width: 1.5; }
+
+/* 5-step Sequential Ramp for stages that build on top of each other */
+.svg-seq-1 { fill: var(--seq-1-bg); stroke: var(--seq-1-bd); stroke-width: 1.5; }
+.svg-seq-2 { fill: var(--seq-2-bg); stroke: var(--seq-2-bd); stroke-width: 1.5; }
+.svg-seq-3 { fill: var(--seq-3-bg); stroke: var(--seq-3-bd); stroke-width: 1.5; }
+.svg-seq-4 { fill: var(--seq-4-bg); stroke: var(--seq-4-bd); stroke-width: 1.5; }
+.svg-seq-5 { fill: var(--seq-5-bg); stroke: var(--seq-5-bd); stroke-width: 1.5; }
+
+.svg-text-seq-1 { fill: var(--seq-1-fg); }
+.svg-text-seq-2 { fill: var(--seq-2-fg); }
+.svg-text-seq-3 { fill: var(--seq-3-fg); }
+.svg-text-seq-4 { fill: var(--seq-4-fg); }
+.svg-text-seq-5 { fill: var(--seq-5-fg); }
+
+.svg-pill-seq-5 { fill: var(--seq-5-bd); }
+
+.svg-line { stroke: var(--border-strong); stroke-width: 1.75; fill: none; }
+.svg-line-subtle { stroke: var(--border-subtle); stroke-width: 1.25; fill: none; }
+.svg-line-accent { stroke: var(--accent); stroke-width: 2; fill: none; }
+.svg-line-ok { stroke: var(--status-ok); stroke-width: 2; fill: none; }
+.svg-line-warn { stroke: var(--status-warn); stroke-width: 2; fill: none; }
+.svg-line-err { stroke: var(--status-err); stroke-width: 2; fill: none; }
+.svg-dashed { stroke-dasharray: 5 4; }
+
+.svg-arrow { fill: var(--border-strong); }
+.svg-arrow-accent { fill: var(--accent); }
+.svg-arrow-ok { fill: var(--status-ok); }
+.svg-arrow-err { fill: var(--status-err); }
+.svg-arrow-warn { fill: var(--status-warn); }
+
+.svg-title { font-family: var(--font-display); font-size: 13px; font-weight: 700; fill: var(--text-primary); }
+.svg-label { font-family: var(--font-body); font-size: 12px; font-weight: 600; fill: var(--text-primary); }
+.svg-sub { font-family: var(--font-body); font-size: 11px; fill: var(--text-secondary); }
+.svg-muted { font-family: var(--font-body); font-size: 10.5px; fill: var(--text-muted); }
+.svg-mono { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; fill: var(--text-primary); }
+.svg-mono-sm { font-family: var(--font-mono); font-size: 10.5px; fill: var(--text-secondary); }
+
+.svg-text-accent { fill: var(--accent); }
+.svg-text-ok { fill: var(--status-ok); }
+.svg-text-warn { fill: var(--status-warn); }
+.svg-text-err { fill: var(--status-err); }
+
+.svg-pill-accent { fill: var(--accent); }
+.svg-pill-text { font-family: var(--font-display); font-size: 10.5px; font-weight: 700; fill: var(--accent-fg); }
+
+/* ==================================================================
+ * Interactive Step-Through Animated Visuals (.anim-stage)
+ * Compositor-only transform/opacity transitions, opt-in reduced motion
+ * ================================================================== */
+.anim-stage {
+  margin-block: var(--sp-7);
+  border: 1.5px solid var(--accent-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.anim-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 0.72rem var(--sp-5);
+  background-color: var(--accent-soft);
+  border-block-end: 1px solid var(--accent-border);
+}
+
+.anim-head-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.anim-title {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.anim-head-nav {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.anim-step-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.anim-step-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.anim-dot {
+  min-width: 1.65rem;
+  height: 1.65rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.anim-dot:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.anim-dot[aria-current="step"] {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.anim-canvas {
+  padding: var(--sp-4) var(--sp-5);
+  background-color: var(--bg-canvas);
+  overflow-x: auto;
+}
+
+.anim-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 56rem;
+  margin-inline: auto;
+}
+
+/* Compositor-safe SVG element states */
+.anim-node {
+  opacity: 1;
+  transform: translate(0px, 0px);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .anim-node {
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+  }
+
+  .anim-svg .anim-flow-dash {
+    stroke-dasharray: 7 5;
+    animation: anim-dash-flow 1.15s linear infinite;
+  }
+}
+
+@keyframes anim-dash-flow {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+.anim-stage.is-paused .anim-svg .anim-flow-dash {
+  animation-play-state: paused;
+}
+
+.anim-node.is-dim {
+  opacity: 0.28;
+}
+
+.anim-node.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.anim-node.is-dropped {
+  opacity: 0.24;
+  transform: translate(0px, 8px);
+}
+
+.anim-node.is-highlight > rect,
+.anim-node.is-highlight > path {
+  stroke: var(--accent);
+  stroke-width: 2.25;
+}
+
+.anim-bracket {
+  fill: var(--accent-soft);
+  fill-opacity: 0.42;
+  stroke: var(--accent);
+  stroke-width: 2.25;
+  stroke-dasharray: 6 3;
+}
+
+.anim-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  background-color: var(--bg-subtle);
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.anim-narration {
+  margin: 0;
+  font-size: 0.885rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.anim-narration strong {
+  color: var(--text-primary);
+}
+
+.anim-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.anim-btn-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.anim-controls .btn:disabled {
+  opacity: 0.44;
+  cursor: not-allowed;
+}
+
+@media (max-width: 40rem) {
+  .anim-head,
+  .anim-canvas,
+  .anim-footer {
+    padding-inline: var(--sp-4);
+  }
+}

@@ -11,10 +11,7 @@
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch06" data-unit="unit-6-1" data-root="../../../..">
   <main id="main-content" class="lesson-main">
-      <div class="unit-meta-line">
-        <span class="unit-meta-pill">Unit 6.1</span>
-        <span>~10 min</span>
-      </div>
+      <div class="unit-meta-line"><span>~10 min read</span></div>
       <h1>Set Operator Rules &amp; UNION / UNION ALL</h1>
       <p class="lede">
         Set operators compare and combine full rows vertically across two query result multisets. This unit introduces the structural rules shared by all T-SQL set operators, how distinctness-based comparison handles <code>NULL</code> values, and when to choose <code>UNION ALL</code> over <code>UNION</code>.
@@ -41,7 +38,6 @@
       <figure class="diagram-figure">
         <div class="diagram-head">
           <span class="diagram-title">Figure 6.1 · Comparing UNION ALL vs. UNION on Employee and Customer Locations</span>
-          <span class="diagram-tag">Multiset vs. Set</span>
         </div>
         <div class="diagram-canvas">
           <svg class="diagram-svg" viewBox="0 0 760 132" role="img" aria-labelledby="svg-t-61 svg-d-61">
@@ -126,12 +122,10 @@ SELECT country, region, city FROM Sales.Customers;</code></pre>
       <section class="quick-check" aria-labelledby="h-qc-6-1">
         <div class="quick-check-head">
           <h2 id="h-qc-6-1">Quick Check · Unit 6.1</h2>
-          <p>Verify set operator compatibility and UNION semantics.</p>
         </div>
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="a"
           data-explanation="The first input query determines all output column names for a set operator, so any aliases you want in the final result or outer ORDER BY must be assigned in Query 1.">
-          <div class="quiz-q-num">Question 1 of 2</div>
           <p class="quiz-prompt">In <code>SELECT country AS ctry FROM HR.Employees UNION SELECT country AS nation FROM Sales.Customers</code>, what is the output column name?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 1 choices</legend>
@@ -144,7 +138,6 @@ SELECT country, region, city FROM Sales.Customers;</code></pre>
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="d"
           data-explanation="When unifying disjoint datasets like 2021 sales and 2022 sales, duplicates cannot exist; UNION ALL returns the exact same rows as UNION without paying the deduplication cost.">
-          <div class="quiz-q-num">Question 2 of 2</div>
           <p class="quiz-prompt">You are combining 2021 order rows with 2022 order rows (disjoint by year). Which operator should you choose and why?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 2 choices</legend>
@@ -170,7 +163,7 @@ SELECT country, region, city FROM Sales.Customers;</code></pre>
       </nav>
 
       <footer class="colophon">
-        <p>Chapter 6 · Unit 6.1 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

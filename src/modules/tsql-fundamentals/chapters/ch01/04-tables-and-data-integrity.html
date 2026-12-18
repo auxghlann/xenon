@@ -12,7 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch01" data-unit="unit-1-4" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-4">
-        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 1</span><span>Unit 1.4</span><span>~12 min</span></div>
+        <div class="unit-meta-line"><span>~12 min read</span></div>
         <h1 id="h-unit-1-4" style="margin-block-end: var(--sp-6);">Creating Tables and Defining Data Integrity</h1>
 
         <!-- HOOK -->
@@ -31,7 +31,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 1.5 · Declarative Integrity Guardrails &amp; Table Relationships</span>
-            <span class="diagram-tag">ER &amp; Guardrails</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 250" role="img" aria-labelledby="svg-t-15 svg-d-15">
@@ -276,10 +275,8 @@ CREATE TABLE Clinic.Appointments
         <div class="lab-panel" data-lab="ch1-constraints" aria-labelledby="lab-1c-title">
           <div class="lab-header">
             <div>
-              <div class="lab-kicker">Interactive Lab 1C · Constraint Enforcer</div>
               <h3 id="lab-1c-title">Test DML Operations Against dbo.Employees &amp; dbo.Orders</h3>
             </div>
-            <span class="chapter-meta-line">Interactive Simulator</span>
           </div>
           <p class="chapter-summary">
             Select a modification scenario below to inspect whether SQL Server accepts or rejects it, which constraint fires, and why.
@@ -323,12 +320,10 @@ CREATE TABLE Clinic.Appointments
         <section class="quick-check" aria-labelledby="h-qc14">
           <div class="quick-check-head">
             <h2 id="h-qc14">Quick Check · Unit 1.4</h2>
-            <p>Check constraint behavior before the Chapter 1 assessment.</p>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
             data-explanation="Foreign key columns permit NULLs even when the referenced primary key disallows NULLs (for example, the CEO row having mgrid = NULL in a self-referencing FK).">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt"><code>dbo.Employees.mgrid</code> is nullable and has a foreign key referencing <code>dbo.Employees.empid</code> (which is <code>NOT NULL</code>). What happens when you insert a row with <code>mgrid = NULL</code>?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 1.4 Question 1</legend>
@@ -341,7 +336,6 @@ CREATE TABLE Clinic.Appointments
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
             data-explanation="All declarative constraints except DEFAULT can be composite (span multiple columns): PK, UNIQUE, FK, and CHECK all support multi-column definitions.">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">Which declarative constraint type <strong>cannot</strong> be defined as a composite constraint spanning multiple columns?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 1.4 Question 2</legend>
@@ -368,9 +362,7 @@ CREATE TABLE Clinic.Appointments
       </nav>
 
       <footer class="colophon">
-        <p>
-          Chapter 1 · Unit 1.4 · Background to T-SQL Querying and Programming. Progress persists locally in browser storage.
-        </p>
+        <p>xenon</p>
       </footer>
     </main>
 

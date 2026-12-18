@@ -11,10 +11,7 @@
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch06" data-unit="unit-6-4" data-root="../../../..">
   <main id="main-content" class="lesson-main">
-      <div class="unit-meta-line">
-        <span class="unit-meta-pill">Unit 6.4</span>
-        <span>~13 min</span>
-      </div>
+      <div class="unit-meta-line"><span>~13 min read</span></div>
       <h1>Precedence &amp; Circumventing Unsupported Logical Phases</h1>
       <p class="lede">
         When a query chains multiple set operators, SQL evaluates <code>INTERSECT</code> ahead of <code>UNION</code> and <code>EXCEPT</code> unless parentheses override the order. This unit covers set-operator precedence and shows how table expressions circumvent unsupported logical phases—enabling post-operator <code>GROUP BY</code>, per-input <code>TOP</code>/<code>OFFSET-FETCH</code>, and segment-preserving sorting.
@@ -31,10 +28,8 @@
       <div class="lab-panel" data-lab="ch6-precedence-lab">
         <div class="lab-header">
           <div>
-            <span class="lab-kicker">Interactive Lab 6B</span>
             <h3>Set Operator Precedence Comparator</h3>
           </div>
-          <span class="chapter-meta-line">Suppliers · Employees · Customers</span>
         </div>
         <div class="lab-controls">
           <div class="filter-group" role="group" aria-label="Choose precedence grouping">
@@ -123,12 +118,10 @@ FROM (SELECT TOP (2) empid, orderid, orderdate
       <section class="quick-check" aria-labelledby="h-qc-6-4">
         <div class="quick-check-head">
           <h2 id="h-qc-6-4">Quick Check · Unit 6.4</h2>
-          <p>Verify operator precedence and table-expression workarounds.</p>
         </div>
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="b"
           data-explanation="INTERSECT has higher precedence than UNION and EXCEPT (and ALL does not change precedence), so B INTERSECT C runs before A UNION (...).">
-          <div class="quiz-q-num">Question 1 of 2</div>
           <p class="quiz-prompt">In the unparenthesized query <code>QueryA UNION ALL QueryB INTERSECT QueryC</code>, which operator evaluates first?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 1 choices</legend>
@@ -141,7 +134,6 @@ FROM (SELECT TOP (2) empid, orderid, orderdate
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="c"
           data-explanation="Input queries to a set operator cannot directly carry TOP + ORDER BY cleanly because ORDER BY at the end of a set operator belongs to the entire result; wrapping each TOP query in a derived table isolates its filter-only ORDER BY.">
-          <div class="quiz-q-num">Question 2 of 2</div>
           <p class="quiz-prompt">How do you combine the 2 most recent orders for Employee 3 with the 2 most recent orders for Employee 5 using <code>UNION ALL</code>?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 2 choices</legend>
@@ -167,7 +159,7 @@ FROM (SELECT TOP (2) empid, orderid, orderdate
       </nav>
 
       <footer class="colophon">
-        <p>Chapter 6 · Unit 6.4 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

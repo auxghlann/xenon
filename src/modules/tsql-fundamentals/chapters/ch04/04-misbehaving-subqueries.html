@@ -12,7 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch04" data-unit="unit-4-4" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-4-4">
-        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 4</span><span>Unit 4.4</span><span>~15 min</span></div>
+        <div class="unit-meta-line"><span>~15 min read</span></div>
         <h1 id="h-unit-4-4" style="margin-block-end: var(--sp-6);">Misbehaving Subqueries: NULL Trouble and Substitution Bugs</h1>
 
         <p class="lede">
@@ -28,7 +28,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 4.5 · NOT IN Collapses Under 3VL; NOT EXISTS Stays Safe Under 2VL</span>
-            <span class="diagram-tag">Comparison</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 158" role="img" aria-labelledby="svg-t-44a svg-d-44a">
@@ -61,10 +60,8 @@
         <div class="lab-panel" data-lab="ch4-notin-null" aria-labelledby="lab-4b-title">
           <div class="lab-header">
             <div>
-              <div class="lab-kicker">Interactive Lab 4B · NOT IN vs. NOT EXISTS</div>
               <h3 id="lab-4b-title">Toggle One NULL Row and Watch What Survives</h3>
             </div>
-            <span class="chapter-meta-line">Live 3VL vs. 2VL Test</span>
           </div>
           <p class="chapter-summary">
             Start with <code>NOT IN</code> and toggle <strong>Include 1 NULL in Orders.custid</strong> on and off. Then switch the predicate to see which patterns stay safe.
@@ -153,7 +150,6 @@ WHERE shipper_id IN
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 4.6 · Always Alias and Prefix Subquery Columns to Catch Typos Early</span>
-            <span class="diagram-tag">Scope Resolution</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 144" role="img" aria-labelledby="svg-t-44b svg-d-44b">
@@ -198,12 +194,10 @@ WHERE shipper_id IN
         <section class="quick-check" aria-labelledby="h-qc44">
           <div class="quick-check-head">
             <h2 id="h-qc44">Quick Check · Unit 4.4</h2>
-            <p>Check your grasp of NULL traps and column scope in subqueries.</p>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
             data-explanation="When a subquery returns at least one NULL, NOT IN evaluates absent values to NOT UNKNOWN = UNKNOWN, so WHERE filters out every outer row and returns an empty set.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">A table <code>Sales.Orders</code> contains 830 non-NULL <code>custid</code> rows plus 1 row with <code>custid = NULL</code>. How many rows does <code>SELECT custid FROM Sales.Customers WHERE custid NOT IN (SELECT O.custid FROM Sales.Orders AS O)</code> return?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 4.4 Question 1</legend>
@@ -216,7 +210,6 @@ WHERE shipper_id IN
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
             data-explanation="Prefixing every column in a subquery with its source table alias forces SQL Server to resolve the column only inside that table, catching typos immediately with Msg 207.">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">What is the simplest coding habit that turns a silent subquery column-substitution bug into an immediate compile error?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 4.4 Question 2</legend>
@@ -243,9 +236,7 @@ WHERE shipper_id IN
       </nav>
 
       <footer class="colophon">
-        <p>
-          Chapter 4 · Unit 4.4 · Subqueries. Progress persists locally in browser storage.
-        </p>
+        <p>xenon</p>
       </footer>
     </main>
 

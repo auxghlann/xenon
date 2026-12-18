@@ -1,0 +1,9 @@
+sku,product_name,category,unit_cost_raw,updated_at
+SKU-100,Mechanical Keyboard,Peripherals,$48.50,2025-01-01T00:00:00Z
+SKU-200,USB-C Dock,Peripherals,$32.00,2025-01-01T00:00:00Z
+SKU-300,27-Inch 4K Monitor,Displays,$185.00,2025-01-01T00:00:00Z
+SKU-400,Standing Desk Mat,Ergonomics,$19.25,2025-01-01T00:00:00Z
+SKU-500,Noise-Cancelling Headset,Audio,$74.00,2025-01-01T00:00:00Z
+SKU-600,Webcam 1080p,Video,$26.50,2025-01-01T00:00:00Z
+SKU-200,USB-C Pro Dock,Accessories,$34.00,2025-02-01T00:00:00Z
+SKU-700,Laptop Stand,Ergonomics,$15.00,2025-01-15T00:00:00Z

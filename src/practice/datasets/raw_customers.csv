@@ -1,0 +1,11 @@
+customer_id,full_name,email,country,updated_at
+C-101,Maya Lin,  Maya.Lin@Example.COM ,us,2025-01-10T09:00:00Z
+C-102,Devon Brooks,devon@brooks.io,CA,2025-01-11T10:15:00Z
+C-103,Priya Nair,priya.nair@acme.org,gb,2025-01-12T14:30:00Z
+C-104,Carlos Vega,carlos@vega.net,,2025-01-14T08:45:00Z
+C-105,Hannah Park,hannah.park@north.co,US,2025-01-15T11:20:00Z
+C-106,Liam O'Connor,liam@dublin.ie,IE,2025-01-16T16:05:00Z
+C-107,Amina Diallo,amina@dakar.sn,US,2025-01-18T12:00:00Z
+C-108,Kenji Sato,kenji@sato.jp,JP,2025-01-19T07:30:00Z
+C-101,Maya Lin,maya.lin@example.com,US,2025-02-02T15:10:00Z
+C-104,Carlos Vega,carlos.vega@vega.net,MX,2025-02-04T09:50:00Z

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
-  <title>xenon — Courses</title>
+  <title>Courses</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='14' font-weight='700' fill='%23ffffff'%3EXe%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="assets/css/styles.css">
 </head>
@@ -14,24 +14,20 @@
     <section class="hub-hero" aria-labelledby="library-title">
       <div class="hub-hero-top">
         <div class="hub-hero-copy">
-          <div class="unit-meta-line">
-            <span class="unit-meta-pill">Interactive Study Library</span>
-            <span>2 Learning Paths · Offline-Ready HTML &amp; Live Labs</span>
-          </div>
-          <h1 id="library-title">Data &amp; Query Engineering</h1>
+          <h1 id="library-title">Courses</h1>
           <p class="lede">
-            Self-paced technical courses built around bite-sized conceptual chunks, architectural diagrams, interactive sandboxes, intuition prompts, and non-spoiler mastery assessments.
+            Structured technical courses with focused lessons, interactive walkthroughs, and self-checks.
           </p>
         </div>
       </div>
 
-      <div class="hub-progress-strip" aria-label="Overall library progress">
+      <div class="hub-progress-strip" aria-label="Overall progress">
         <div>
           <div class="hub-progress-summary">
-            <strong>Library Progress</strong>
+            <strong>Overall Progress</strong>
             <span class="hub-progress-stats">
-              <span data-platform-units>0/45</span> active units completed ·
-              <span>2 courses</span> ·
+              <span data-platform-units>0/45</span> units ·
+              <span data-platform-courses></span> ·
               <span data-platform-pct>0%</span>
             </span>
           </div>
@@ -43,16 +39,14 @@
     </section>
 
     <section aria-labelledby="tracks-heading">
-      <div class="hub-controls">
-        <h2 id="tracks-heading">Learning Paths</h2>
-      </div>
+      <h2 id="tracks-heading" class="sr-only">Available courses</h2>
 
       <div class="course-grid">
         <!-- Course 1: T-SQL Fundamentals -->
         <article class="course-card" data-course="tsql-fundamentals">
           <header class="course-card-head">
             <div class="course-card-topline">
-              <span class="unit-meta-pill">Path 01 · Querying &amp; Relational Logic</span>
+              <span class="unit-meta-pill">Querying &amp; Relational Logic</span>
               <span class="status-tag is-ready" data-course-badge>7 of 12 Modules Live</span>
             </div>
             <h3 class="course-card-title">
@@ -93,7 +87,7 @@
         <article class="course-card" data-course="fundamentals-of-data-engineering">
           <header class="course-card-head">
             <div class="course-card-topline">
-              <span class="unit-meta-pill">Path 02 · Systems &amp; Architecture</span>
+              <span class="unit-meta-pill">Systems &amp; Architecture</span>
               <span class="status-tag is-ready" data-course-badge>2 of 11 Modules Live</span>
             </div>
             <h3 class="course-card-title">
@@ -133,9 +127,7 @@
     </section>
 
     <footer class="colophon">
-      <p>
-        xenon · All courses, simulators, and progress run locally in your browser with isolated per-course storage.
-      </p>
+      <p>xenon</p>
     </footer>
   </main>
 

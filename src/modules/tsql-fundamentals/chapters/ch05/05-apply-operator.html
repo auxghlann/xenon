@@ -11,10 +11,7 @@
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch05" data-unit="unit-5-5" data-root="../../../..">
   <main id="main-content" class="lesson-main">
-      <div class="unit-meta-line">
-        <span class="unit-meta-pill">Unit 5.5</span>
-        <span>~14 min</span>
-      </div>
+      <div class="unit-meta-line"><span>~14 min read</span></div>
       <h1>The APPLY Operator</h1>
       <p class="lede">
         The <code>APPLY</code> table operator evaluates a right-side table expression once for each row of a left-side table and unifies the resulting sets. This unit contrasts <code>CROSS APPLY</code> and <code>OUTER APPLY</code>, explains why <code>APPLY</code> allows correlated left-to-right references where <code>JOIN</code> cannot, and shows how to pair <code>APPLY</code> with derived tables and inline TVFs.
@@ -61,10 +58,8 @@ FROM Sales.Customers AS C
       <div class="lab-panel" data-lab="ch5-apply-sim">
         <div class="lab-header">
           <div>
-            <span class="lab-kicker">Interactive Lab 5C</span>
             <h3>CROSS APPLY vs. OUTER APPLY Top-N Simulator</h3>
           </div>
-          <span class="chapter-meta-line">Customers 1, 2, 22 &amp; 57</span>
         </div>
         <div class="lab-controls">
           <label class="lab-field">
@@ -139,12 +134,10 @@ FROM Sales.Customers AS C
       <section class="quick-check" aria-labelledby="h-qc-5-5">
         <div class="quick-check-head">
           <h2 id="h-qc-5-5">Quick Check · Unit 5.5</h2>
-          <p>Confirm APPLY evaluation order and phase differences.</p>
         </div>
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="b"
           data-explanation="Without correlation, CROSS APPLY returns the exact same Cartesian product as CROSS JOIN. Its distinctive power appears when the right table expression references columns from the left table.">
-          <div class="quiz-q-num">Question 1 of 2</div>
           <p class="quiz-prompt">When the right table expression in <code>Sales.Shippers AS S CROSS APPLY HR.Employees AS E</code> has <em>no</em> correlation to <code>S</code>, what does it produce?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 1 choices</legend>
@@ -157,7 +150,6 @@ FROM Sales.Customers AS C
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="c"
           data-explanation="Customers 22 and 57 have zero orders in TSQLV6, so the correlated Top-3 query returns an empty set for them; OUTER APPLY's second logical phase keeps both customers with NULL order columns (263 + 2 = 265 rows).">
-          <div class="quiz-q-num">Question 2 of 2</div>
           <p class="quiz-prompt">In <code>TSQLV6</code>, fetching the 3 most recent orders per customer returns 263 rows with <code>CROSS APPLY</code> and 265 rows with <code>OUTER APPLY</code>. What are the 2 extra rows?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 2 choices</legend>
@@ -183,7 +175,7 @@ FROM Sales.Customers AS C
       </nav>
 
       <footer class="colophon">
-        <p>Chapter 5 · Unit 5.5 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

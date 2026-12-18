@@ -12,7 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-5b" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-5b">
-        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 2</span><span>Sub-Lesson 2.5b · ~16 min</span></div>
+        <div class="unit-meta-line"><span>~16 min read</span></div>
         <h1 id="h-unit-2-5b">Date & Time Functions and Time-Zone Conversions</h1>
 
         <p class="lede">
@@ -165,12 +165,10 @@ FROM GENERATE_SERIES(0, DATEDIFF(day, @startdate, @enddate)) AS N;</code></pre>
         <section class="quick-check" aria-labelledby="h-qc25b">
           <div class="quick-check-head">
             <h2 id="h-qc25b">Quick Check · Sub-Lesson 2.5b</h2>
-            <p>Verify AT TIME ZONE dual modes, DATEDIFF_BIG, and GENERATE_SERIES.</p>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
             data-explanation="DATEDIFF returns a 4-byte INT (max 2,147,483,647), which overflows for millisecond spans over ~24.8 days; DATEDIFF_BIG returns an 8-byte BIGINT.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">Why does <code>DATEDIFF(millisecond, '00010101', '20220212')</code> fail, and how do you fix it?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Sub-Lesson 2.5b Question 1</legend>
@@ -183,7 +181,6 @@ FROM GENERATE_SERIES(0, DATEDIFF(day, @startdate, @enddate)) AS N;</code></pre>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
             data-explanation="GENERATE_SERIES returns a table whose single column is named value, matching the data type of start_value and stop_value (which must have identical types).">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">In SQL Server 2022, what column name does <code>GENERATE_SERIES(1, 10)</code> return, and what type requirement applies to its <code>start</code> and <code>stop</code> arguments?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Sub-Lesson 2.5b Question 2</legend>
@@ -211,7 +208,7 @@ FROM GENERATE_SERIES(0, DATEDIFF(day, @startdate, @enddate)) AS N;</code></pre>
       </nav>
 
       <footer class="colophon">
-        <p>Chapter 2 · 2.5b Functions & Zones · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

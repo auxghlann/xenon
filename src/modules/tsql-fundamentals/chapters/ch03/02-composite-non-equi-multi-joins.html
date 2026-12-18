@@ -12,7 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch03" data-unit="unit-3-2" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-3-2">
-        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 3</span><span>Unit 3.2 · ~12 min</span></div>
+        <div class="unit-meta-line"><span>~12 min read</span></div>
         <h1 id="h-unit-3-2" style="margin-block-end: var(--sp-5);">Composite, Non-Equi, and Multi-Join Queries</h1>
 
         <p class="lede">
@@ -56,7 +56,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 3.2 · Self Non-Equi Join Matrix (E1.empid &lt; E2.empid)</span>
-            <span class="diagram-tag">Comparison Matrix</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 198" role="img" aria-labelledby="svg-t-32a svg-d-32a">
@@ -137,7 +136,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 3.3 · Written-Order Chaining in Multi-Join Queries</span>
-            <span class="diagram-tag">Data Flow</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 156" role="img" aria-labelledby="svg-t-32b svg-d-32b">
@@ -277,12 +275,10 @@ FROM Logistics.Shipments AS S
         <section class="quick-check" aria-labelledby="h-qc32">
           <div class="quick-check-head">
             <h2 id="h-qc32">Quick Check · Unit 3.2</h2>
-            <p>Check your understanding of non-equi joins and multi-join fan-out.</p>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
             data-explanation="Using E1.empid <> E2.empid removes the 9 self-pairs (1-1, 2-2, ...) but keeps BOTH mirrored directions (1-2 and 2-1), returning 9 x 8 = 72 rows instead of 36 unique pairs.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">In a self join of 9 rows in <code>HR.Employees</code>, what happens if you change <code>ON E1.empid &lt; E2.empid</code> to <code>ON E1.empid &lt;&gt; E2.empid</code>?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 3.2 Question 1</legend>
@@ -295,7 +291,6 @@ FROM Logistics.Shipments AS S
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
             data-explanation="After joining Customers -> Orders -> OrderDetails, each row represents one order line (not one order). Both COUNT(*) and COUNT(O.orderid) count order lines; COUNT(DISTINCT O.orderid) counts each distinct order once.">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">After inner-joining <code>Sales.Customers</code>, <code>Sales.Orders</code>, and <code>Sales.OrderDetails</code> and grouping by <code>C.custid</code>, which expression accurately returns each customer's number of orders?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 3.2 Question 2</legend>
@@ -322,9 +317,7 @@ FROM Logistics.Shipments AS S
       </nav>
 
       <footer class="colophon">
-        <p>
-          Chapter 3 · Unit 3.2 · Joins. Progress persists locally in browser storage.
-        </p>
+        <p>xenon</p>
       </footer>
     </main>
 

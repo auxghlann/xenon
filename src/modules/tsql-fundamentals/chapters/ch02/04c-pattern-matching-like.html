@@ -12,7 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-4c" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-4c">
-        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 2</span><span>Sub-Lesson 2.4c · ~11 min</span></div>
+        <div class="unit-meta-line"><span>~11 min read</span></div>
         <h1 id="h-unit-2-4c">Pattern Matching with the LIKE Predicate</h1>
 
         <p class="lede">
@@ -143,12 +143,10 @@ WHERE lastname COLLATE Latin1_General_BIN LIKE N'[a-z]%';</code></pre>
         <section class="quick-check" aria-labelledby="h-qc24c">
           <div class="quick-check-head">
             <h2 id="h-qc24c">Quick Check · Sub-Lesson 2.4c</h2>
-            <p>Verify LIKE wildcards, escaping, and SARGability.</p>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
             data-explanation="Without escaping, '_' matches ANY single character (including letters or digits). Using ESCAPE '!' (or '[_]') matches only rows containing a literal underscore.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">Which predicate matches only strings that contain a <strong>literal</strong> underscore character (<code>_</code>) anywhere in <code>code</code>?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Sub-Lesson 2.4c Question 1</legend>
@@ -161,7 +159,6 @@ WHERE lastname COLLATE Latin1_General_BIN LIKE N'[a-z]%';</code></pre>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
             data-explanation="A prefix LIKE pattern (N'D%') keeps the column unmodified and gives SQL Server a known leading prefix to seek an index on lastname.">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">Assuming an index exists on <code>HR.Employees(lastname)</code> (<code>NVARCHAR(40)</code>), which filter gives SQL Server the best chance to seek that index?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Sub-Lesson 2.4c Question 2</legend>
@@ -189,7 +186,7 @@ WHERE lastname COLLATE Latin1_General_BIN LIKE N'[a-z]%';</code></pre>
       </nav>
 
       <footer class="colophon">
-        <p>Chapter 2 · 2.4c Pattern Matching · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

@@ -11,10 +11,7 @@
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch05" data-unit="unit-5-4" data-root="../../../..">
   <main id="main-content" class="lesson-main">
-      <div class="unit-meta-line">
-        <span class="unit-meta-pill">Unit 5.4</span>
-        <span>~10 min</span>
-      </div>
+      <div class="unit-meta-line"><span>~10 min read</span></div>
       <h1>Inline Table-Valued Functions</h1>
       <p class="lede">
         Inline table-valued functions (inline TVFs) are permanent, reusable table expressions that accept input parameters—effectively functioning as parameterized views. This unit explains their syntax, how they differ from multi-statement TVFs, how to join them, and how to pick among all four named table expressions.
@@ -59,7 +56,6 @@ FROM dbo.GetCustOrders(1) AS O
       <figure class="diagram-figure">
         <div class="diagram-head">
           <span class="diagram-title">Figure 5.3 · Comparing All Four T-SQL Named Table Expressions</span>
-          <span class="diagram-tag">Decision Matrix</span>
         </div>
         <div class="diagram-canvas">
           <svg class="diagram-svg" viewBox="0 0 760 156" role="img" aria-labelledby="svg-t-53 svg-d-53">
@@ -141,12 +137,10 @@ FROM dbo.GetCustOrders(1) AS O
       <section class="quick-check" aria-labelledby="h-qc-5-4">
         <div class="quick-check-head">
           <h2 id="h-qc-5-4">Quick Check · Unit 5.4</h2>
-          <p>Verify inline TVF syntax and selection criteria.</p>
         </div>
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="a"
           data-explanation="A multi-statement TVF populates and returns a table variable across procedural statements rather than expanding a single query, so it is not classified as a virtual table expression.">
-          <div class="quiz-q-num">Question 1 of 2</div>
           <p class="quiz-prompt">Why is a multi-statement TVF <em>not</em> considered a table expression in T-SQL?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 1 choices</legend>
@@ -159,7 +153,6 @@ FROM dbo.GetCustOrders(1) AS O
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="d"
           data-explanation="When a table expression must be stored permanently for reuse across queries and accept input parameters such as @supid and @n, an inline TVF is the exact right choice.">
-          <div class="quiz-q-num">Question 2 of 2</div>
           <p class="quiz-prompt">You need a permanent database object that returns the top <code>@n</code> most expensive products for a given <code>@supid</code> so multiple reports can query it. Which table expression should you create?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 2 choices</legend>
@@ -185,7 +178,7 @@ FROM dbo.GetCustOrders(1) AS O
       </nav>
 
       <footer class="colophon">
-        <p>Chapter 5 · Unit 5.4 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

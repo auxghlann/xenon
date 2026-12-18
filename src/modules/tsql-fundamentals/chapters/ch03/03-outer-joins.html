@@ -12,7 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch03" data-unit="unit-3-3" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-3-3">
-        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 3</span><span>Unit 3.3 · ~15 min</span></div>
+        <div class="unit-meta-line"><span>~15 min read</span></div>
         <h1 id="h-unit-3-3" style="margin-block-end: var(--sp-5);">Outer Joins and Subtle Outer-Join Traps</h1>
 
         <p class="lede">
@@ -41,7 +41,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 3.4 · Where Does the Nonpreserved-Side Predicate Belong?</span>
-            <span class="diagram-tag">Decision Flowchart</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 198" role="img" aria-labelledby="svg-t-33a svg-d-33a">
@@ -96,10 +95,8 @@
         <div class="lab-panel" data-lab="ch3-on-vs-where" aria-labelledby="lab-3b-title">
           <div class="lab-header">
             <div>
-              <div class="lab-kicker">Interactive Lab 3B · Outer-Join Filter Trap</div>
               <h3 id="lab-3b-title">ON vs. WHERE vs. WHERE ... OR O.orderid IS NULL</h3>
             </div>
-            <span class="chapter-meta-line">3-Customer Trace</span>
           </div>
           <p class="chapter-summary">
             Goal: <em>Return all customers, matching their orders only if placed on 2022-02-12.</em> Compare how three predicate placements behave on Customer 48 (ordered Feb 12), Customer 1 (ordered in 2021 only), and Customer 22 (zero orders).
@@ -145,7 +142,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 3.5 · Preserving Outer Rows Across Three-Table Joins</span>
-            <span class="diagram-tag">Comparison</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 186" role="img" aria-labelledby="svg-t-33b svg-d-33b">
@@ -287,12 +283,10 @@ GROUP BY T.tenant_id, T.org_name;</code></pre>
         <section class="quick-check" aria-labelledby="h-qc33">
           <div class="quick-check-head">
             <h2 id="h-qc33">Quick Check · Unit 3.3</h2>
-            <p>Check your grasp of outer-join filtering, chaining, and counting.</p>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
             data-explanation="COUNT(*) counts every row in the group including the NULL-padded outer row for a customer with no orders, returning 1 instead of 0. COUNT(O.orderid) ignores the NULL outer row and returns 0.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">In <code>SELECT C.custid, COUNT(*) AS numorders FROM Sales.Customers AS C LEFT OUTER JOIN Sales.Orders AS O ON C.custid = O.custid GROUP BY C.custid</code>, what does <code>numorders</code> return for a customer with zero orders?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 3.3 Question 1</legend>
@@ -305,7 +299,6 @@ GROUP BY T.tenant_id, T.org_name;</code></pre>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
             data-explanation="When a LEFT OUTER JOIN is followed by an INNER JOIN comparing O.orderid = OD.orderid, outer rows have O.orderid = NULL, so NULL = OD.orderid yields UNKNOWN and the inner join discards every outer row.">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">What happens to customers with no orders in <code>FROM Sales.Customers AS C LEFT OUTER JOIN Sales.Orders AS O ON C.custid = O.custid INNER JOIN Sales.OrderDetails AS OD ON O.orderid = OD.orderid</code>?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 3.3 Question 2</legend>
@@ -332,9 +325,7 @@ GROUP BY T.tenant_id, T.org_name;</code></pre>
       </nav>
 
       <footer class="colophon">
-        <p>
-          Chapter 3 · Unit 3.3 · Joins. Progress persists locally in browser storage.
-        </p>
+        <p>xenon</p>
       </footer>
     </main>
 

@@ -12,10 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch07" data-unit="unit-7-3" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit-single" aria-labelledby="h-unit-7-3">
-        <div class="unit-meta-line">
-          <span class="unit-meta-pill">Unit 7.3</span>
-          <span>Chapter 7 · ~10 min</span>
-        </div>
+        <div class="unit-meta-line"><span>~10 min read</span></div>
         <h1 id="h-unit-7-3">Unpivoting Data</h1>
         <p class="lede">
           <strong>Unpivoting</strong> rotates wide columnar data—such as imported spreadsheet matrices with columns <code>A</code>, <code>B</code>, <code>C</code>, and <code>D</code>—back into normalized rows with one column for the source attribute name and one column for its value. This unit compares <code>CROSS APPLY</code> with <code>VALUES</code> against T-SQL's <code>UNPIVOT</code> operator.
@@ -29,7 +26,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 7.4 · Three Logical Phases of Unpivoting dbo.EmpCustOrders</span>
-            <span class="diagram-tag">Transformation Flow</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 156" role="img" aria-labelledby="svg-t-74 svg-d-74">
@@ -160,12 +156,10 @@ FROM dbo.EmpCustOrders
         <section class="quick-check" aria-labelledby="h-qc-7-3">
           <div class="quick-check-head">
             <h2 id="h-qc-7-3">Quick Check · Unit 7.3</h2>
-            <p>Check your grasp of unpivoting mechanics before moving to grouping sets.</p>
           </div>
 
           <article class="qc-card" data-quiz-type="mcq" data-answer="c"
             data-explanation="A join treats its left and right inputs as an unordered set, so the right-side VALUES constructor cannot reference columns from the left table (Msg 207). CROSS APPLY evaluates left-to-right.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">Why does <code>FROM dbo.EmpCustOrders CROSS JOIN (VALUES('A', A), ('B', B)) AS C(custid, qty)</code> fail with <code>Msg 207</code>?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Question 1 choices</legend>
@@ -178,7 +172,6 @@ FROM dbo.EmpCustOrders
 
           <article class="qc-card" data-quiz-type="mcq" data-answer="b"
             data-explanation="UNPIVOT removes rows where the extracted value is NULL as a mandatory internal step, whereas CROSS APPLY lets you choose whether to add WHERE qty IS NOT NULL.">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">What key behavioral difference separates <code>UNPIVOT</code> from <code>CROSS APPLY (VALUES ...)</code>?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Question 2 choices</legend>
@@ -205,7 +198,7 @@ FROM dbo.EmpCustOrders
       </section>
 
       <footer class="colophon">
-        <p>Chapter 7 · Unit 7.3 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 
