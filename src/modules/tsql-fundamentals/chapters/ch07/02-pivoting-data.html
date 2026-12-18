@@ -12,10 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch07" data-unit="unit-7-2" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit-single" aria-labelledby="h-unit-7-2">
-        <div class="unit-meta-line">
-          <span class="unit-meta-pill">Unit 7.2</span>
-          <span>Chapter 7 · ~12 min · Includes Lab 7B</span>
-        </div>
+        <div class="unit-meta-line"><span>~12 min read</span></div>
         <h1 id="h-unit-7-2">Pivoting Data</h1>
         <p class="lede">
           <strong>Pivoting</strong> rotates data from rows into columns while aggregating values at each row-column intersection. This unit breaks pivoting into its three logical phases and compares the standard grouped <code>CASE</code> approach against T-SQL's proprietary <code>PIVOT</code> table operator.
@@ -32,7 +29,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 7.3 · Three Logical Phases of Pivoting dbo.Orders</span>
-            <span class="diagram-tag">Transformation Flow</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 156" role="img" aria-labelledby="svg-t-73 svg-d-73">
@@ -105,10 +101,8 @@ GROUP BY empid;</code></pre>
         <div class="lab-panel" data-lab="ch7-pivot-builder">
           <div class="lab-header">
             <div>
-              <span class="lab-kicker">Interactive Lab 7B</span>
               <h3>Pivoting Patterns &amp; Implicit-Grouping Trap Explorer</h3>
             </div>
-            <span class="chapter-meta-line">dbo.Orders (11 rows) · Safe vs. Broken Pivot</span>
           </div>
 
           <div class="scenario-list" role="group" aria-label="Select pivoting query pattern">
@@ -187,12 +181,10 @@ GROUP BY empid;</code></pre>
         <section class="quick-check" aria-labelledby="h-qc-7-2">
           <div class="quick-check-head">
             <h2 id="h-qc-7-2">Quick Check · Unit 7.2</h2>
-            <p>Verify the mechanics of pivoting before moving to unpivoting.</p>
           </div>
 
           <article class="qc-card" data-quiz-type="mcq" data-answer="d"
             data-explanation="PIVOT determines grouping columns by elimination: every attribute from the input table other than the spreading and aggregation elements becomes part of the implicit GROUP BY.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">How does T-SQL's <code>PIVOT</code> operator determine which columns form the grouping (on-rows) element?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Question 1 choices</legend>
@@ -205,7 +197,6 @@ GROUP BY empid;</code></pre>
 
           <article class="qc-card" data-quiz-type="mcq" data-answer="a"
             data-explanation="Values listed in PIVOT(... FOR empid IN([1], [2], [3])) become output column identifiers. Identifiers starting with digits are irregular in T-SQL and must be delimited with brackets or quotes.">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">Why must numeric employee IDs be written as <code>IN([1], [2], [3])</code> instead of <code>IN(1, 2, 3)</code> inside a <code>PIVOT</code> clause?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Question 2 choices</legend>
@@ -232,7 +223,7 @@ GROUP BY empid;</code></pre>
       </section>
 
       <footer class="colophon">
-        <p>Chapter 7 · Unit 7.2 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

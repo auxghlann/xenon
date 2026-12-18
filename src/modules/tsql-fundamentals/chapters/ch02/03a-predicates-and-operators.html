@@ -12,7 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-3a" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-3a">
-        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 2</span><span>Sub-Lesson 2.3a · ~12 min</span></div>
+        <div class="unit-meta-line"><span>~12 min read</span></div>
         <h1 id="h-unit-2-3a">Predicates, Data-Type Precedence, and Operator Precedence</h1>
 
         <p class="lede">
@@ -154,12 +154,10 @@ WHERE
         <section class="quick-check" aria-labelledby="h-qc23a">
           <div class="quick-check-head">
             <h2 id="h-qc23a">Quick Check · Sub-Lesson 2.3a</h2>
-            <p>Confirm integer division promotion and operator precedence rules.</p>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
             data-explanation="Without parentheses, AND binds tighter than OR, grouping (shipcountry = N'USA' AND freight > 50) together and matching ANY UK order regardless of freight.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">How does SQL Server parse <code>WHERE shipcountry = N'UK' OR shipcountry = N'USA' AND freight &gt; 50</code>?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Sub-Lesson 2.3a Question 1</legend>
@@ -172,7 +170,6 @@ WHERE
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
             data-explanation="BETWEEN is inclusive of both boundary values, whereas 5 / 2.0 promotes INT 5 to NUMERIC 5.0 because NUMERIC outranks INT in data-type precedence.">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">Why does <code>SELECT 5 / 2.0;</code> return <code>2.5</code> instead of <code>2</code>?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Sub-Lesson 2.3a Question 2</legend>
@@ -200,7 +197,7 @@ WHERE
       </nav>
 
       <footer class="colophon">
-        <p>Chapter 2 · 2.3a Predicates & Operators · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

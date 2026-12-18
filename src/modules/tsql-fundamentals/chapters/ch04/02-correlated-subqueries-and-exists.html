@@ -12,7 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch04" data-unit="unit-4-2" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-4-2">
-        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 4</span><span>Unit 4.2</span><span>~15 min</span></div>
+        <div class="unit-meta-line"><span>~15 min read</span></div>
         <h1 id="h-unit-4-2" style="margin-block-end: var(--sp-6);">Correlated Subqueries and EXISTS</h1>
 
         <p class="lede">
@@ -28,7 +28,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 4.3 · Self-Contained Runs Once; Correlated Evaluates Per Outer Row</span>
-            <span class="diagram-tag">Execution Flow</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 172" role="img" aria-labelledby="svg-t-42 svg-d-42">
@@ -83,10 +82,8 @@
         <div class="lab-panel" data-lab="ch4-subquery-trace" aria-labelledby="lab-4a-title">
           <div class="lab-header">
             <div>
-              <div class="lab-kicker">Interactive Lab 4A · Row-by-Row Tracer</div>
               <h3 id="lab-4a-title">Trace Self-Contained vs. Correlated Evaluation</h3>
             </div>
-            <span class="chapter-meta-line">Step Through Outer Rows</span>
           </div>
           <p class="chapter-summary">
             Switch modes, then click individual outer rows to see what the inner query computes and whether that row survives <code>WHERE</code>.
@@ -231,12 +228,10 @@ WHERE EXISTS
         <section class="quick-check" aria-labelledby="h-qc42">
           <div class="quick-check-head">
             <h2 id="h-qc42">Quick Check · Unit 4.2</h2>
-            <p>Check your grasp of correlation scope and EXISTS semantics.</p>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
             data-explanation="Highlighting and running a correlated subquery alone fails with Msg 4104 because outer alias O1 is not defined inside the subquery. Substitute a constant for O1.custid to test it standalone.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">You highlight only the inner query <code>SELECT MAX(O2.orderid) FROM Sales.Orders AS O2 WHERE O2.custid = O1.custid</code> in SSMS and run it. What happens?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 4.2 Question 1</legend>
@@ -249,7 +244,6 @@ WHERE EXISTS
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
             data-explanation="EXISTS uses two-valued logic: a query either returns at least one row (TRUE) or returns zero rows (FALSE). It never evaluates to UNKNOWN.">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">Which set of truth values can an <code>EXISTS</code> predicate return in T-SQL?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 4.2 Question 2</legend>
@@ -276,9 +270,7 @@ WHERE EXISTS
       </nav>
 
       <footer class="colophon">
-        <p>
-          Chapter 4 · Unit 4.2 · Subqueries. Progress persists locally in browser storage.
-        </p>
+        <p>xenon</p>
       </footer>
     </main>
 

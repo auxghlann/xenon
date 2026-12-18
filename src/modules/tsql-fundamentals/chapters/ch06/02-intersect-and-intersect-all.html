@@ -11,10 +11,7 @@
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch06" data-unit="unit-6-2" data-root="../../../..">
   <main id="main-content" class="lesson-main">
-      <div class="unit-meta-line">
-        <span class="unit-meta-pill">Unit 6.2</span>
-        <span>~12 min</span>
-      </div>
+      <div class="unit-meta-line"><span>~12 min read</span></div>
       <h1>INTERSECT &amp; Simulating INTERSECT ALL</h1>
       <p class="lede">
         The <code>INTERSECT</code> operator returns distinct rows that appear in both input queries using built-in distinctness comparison for <code>NULL</code>s. This unit explains why <code>INTERSECT</code> simplifies multi-column nullable matching and demonstrates how to simulate standard <code>INTERSECT ALL</code> in T-SQL using <code>ROW_NUMBER()</code>.
@@ -108,12 +105,10 @@ FROM INTERSECT_ALL;</code></pre>
       <section class="quick-check" aria-labelledby="h-qc-6-2">
         <div class="quick-check-head">
           <h2 id="h-qc-6-2">Quick Check · Unit 6.2</h2>
-          <p>Confirm INTERSECT distinctness and multiset numbering.</p>
         </div>
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="c"
           data-explanation="INTERSECT ALL matches occurrences one-to-one, returning min(x, y) copies: min(3, 5) = 3 rows.">
-          <div class="quiz-q-num">Question 1 of 2</div>
           <p class="quiz-prompt">Row <code>R</code> appears 3 times in Input 1 and 5 times in Input 2. How many times does <code>R</code> appear in <code>INTERSECT</code> vs. simulated <code>INTERSECT ALL</code>?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 1 choices</legend>
@@ -126,7 +121,6 @@ FROM INTERSECT_ALL;</code></pre>
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="b"
           data-explanation="Window ranking functions require a window ORDER BY clause; ORDER BY (SELECT 0) satisfies the parser while letting SQL Server recognize that row order inside identical-value partitions does not matter.">
-          <div class="quiz-q-num">Question 2 of 2</div>
           <p class="quiz-prompt">Why is <code>ORDER BY (SELECT 0)</code> used inside <code>ROW_NUMBER() OVER(PARTITION BY country, region, city ORDER BY (SELECT 0))</code>?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 2 choices</legend>
@@ -152,7 +146,7 @@ FROM INTERSECT_ALL;</code></pre>
       </nav>
 
       <footer class="colophon">
-        <p>Chapter 6 · Unit 6.2 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

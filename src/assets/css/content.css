@@ -1,0 +1,748 @@
+/* ==================================================================
+ * Lesson Reading Column & Clear Header-to-Body Breathing Room
+ * ================================================================== */
+.lesson-main {
+  min-width: 0;
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: clamp(2rem, 4vw, 3rem) clamp(1.15rem, 4vw, 3rem) var(--sp-12);
+}
+
+.lesson-main h1 {
+  margin-block: var(--sp-2) var(--sp-5);
+}
+
+.unit-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  font-size: 0.79rem;
+  font-style: italic;
+  color: var(--text-muted);
+  margin-block-end: var(--sp-2);
+}
+
+.unit-meta-pill {
+  font-style: normal;
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+
+.lede {
+  font-size: 1.075rem;
+  color: var(--text-secondary);
+  line-height: 1.68;
+  margin-block: 0 var(--sp-7);
+}
+
+.lesson-unit-single > .lede,
+.lesson-unit > .lede {
+  padding-block-end: var(--sp-6);
+  border-block-end: 1px solid var(--border-subtle);
+  margin-block-end: var(--sp-8);
+}
+
+.module-header {
+  padding-block-end: var(--sp-8);
+  border-block-end: 1px solid var(--border-subtle);
+  margin-block-end: var(--sp-10);
+}
+
+.module-header .lede {
+  margin-block-end: var(--sp-4);
+}
+
+.objectives-box {
+  margin-block-start: var(--sp-7);
+  padding: var(--sp-5) var(--sp-6);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-elevated);
+  box-shadow: var(--shadow-xs);
+}
+
+.objectives-box h2 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-block-end: var(--sp-3);
+}
+
+.objectives-box ul {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--text-secondary);
+}
+
+.lesson-unit-single {
+  padding-block-end: var(--sp-6);
+}
+
+.lesson-unit {
+  padding-block-end: var(--sp-8);
+  margin-block-end: var(--sp-8);
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.lesson-unit:last-of-type {
+  border-block-end: none;
+  margin-block-end: 0;
+}
+
+.unit-subhead {
+  margin-block: var(--sp-10) var(--sp-4);
+  padding-block-start: var(--sp-2);
+  scroll-margin-block-start: calc(var(--topbar-h) + 1.25rem);
+}
+
+/* ==================================================================
+ * Connected Vertical Learning Stepper (Pure CSS Counters, Zero DOM Rewrite)
+ * ================================================================== */
+.subtopic-list {
+  list-style: none;
+  counter-reset: step;
+  margin: var(--sp-6) 0 0;
+  padding: 0 0 0 3.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.subtopic-row {
+  counter-increment: step;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--sp-4);
+  align-items: center;
+  padding: var(--sp-4) var(--sp-5);
+  margin: 0;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-elevated);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+/* Numbered circular step node in left track */
+.subtopic-row::before {
+  content: counter(step);
+  position: absolute;
+  inset-inline-start: -3.25rem;
+  inset-block-start: 1.05rem;
+  z-index: 1;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  border: 2px solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+/* Vertical connecting track line between step nodes */
+.subtopic-row::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: -2.31rem;
+  inset-block-start: 3.05rem;
+  inset-block-end: calc(-1 * var(--sp-4) - 1.05rem);
+  width: 2px;
+  background-color: var(--border-default);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.subtopic-row:last-child::after {
+  display: none;
+}
+
+.subtopic-row.is-step-current::before {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.subtopic-row.is-step-done::before {
+  content: "";
+  border-color: var(--status-ok);
+  background-color: var(--status-ok);
+  background-image: var(--step-check-icon);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 1rem;
+}
+
+.subtopic-row.is-step-done::after {
+  background-color: var(--status-ok);
+}
+
+.subtopic-row:hover,
+.subtopic-row:has(.subtopic-title:focus-visible) {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-sm);
+  transform: translateX(2px);
+}
+
+.subtopic-row:hover::before {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.subtopic-row.is-step-done:hover::before {
+  border-color: var(--status-ok);
+}
+
+.subtopic-code {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.subtopic-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.03rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-block-end: 0.2rem;
+}
+
+/* Stretched full-card link so clicking anywhere on the step row navigates */
+.subtopic-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+}
+
+.subtopic-title:focus-visible {
+  outline: none;
+}
+
+.subtopic-row:has(.subtopic-title:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.subtopic-title:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.subtopic-desc {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.subtopic-row [data-subtopic-status] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.32rem 0.72rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-border);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.subtopic-row:hover [data-subtopic-status] {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.subtopic-row [data-subtopic-status].is-complete {
+  border-color: var(--status-ok-border);
+  background-color: var(--status-ok-bg);
+  color: var(--status-ok);
+}
+
+.subtopic-row:hover [data-subtopic-status].is-complete {
+  background-color: var(--status-ok);
+  border-color: var(--status-ok);
+  color: var(--accent-fg);
+}
+
+/* Status Indicators (flat Microsoft Learn rectangular tags, no pill clutter) */
+.status-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.16rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.status-tag.is-ready {
+  border-color: var(--accent-border);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.status-tag.is-complete {
+  border-color: var(--status-ok-border);
+  background-color: var(--status-ok-bg);
+  color: var(--status-ok);
+}
+
+/* ==================================================================
+ * Callouts, Practical Takes & High-Affordance Predict Cards
+ * (Distinct full-framed surfaces — zero generic 3px left-stripe tells)
+ * ================================================================== */
+.callout {
+  margin-block: var(--sp-7);
+  padding: var(--sp-5) var(--sp-6);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-elevated);
+  box-shadow: var(--shadow-xs);
+}
+
+.callout-pitfall {
+  border-color: var(--status-err-border);
+  background-color: var(--status-err-bg);
+}
+
+.callout-pitfall .callout-title {
+  color: var(--status-err);
+}
+
+.callout-standard {
+  border-color: var(--accent-border);
+  background-color: var(--accent-soft);
+}
+
+.callout-standard .callout-title {
+  color: var(--accent);
+}
+
+/* Practical Take — Distinct Light-Blue Editorial Callout */
+.callout-take {
+  border: 1px solid var(--accent-border);
+  border-inline-start: 4px solid var(--accent);
+  background-color: var(--accent-soft);
+  box-shadow: var(--shadow-xs);
+}
+
+.callout-take .callout-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-block-end: var(--sp-2);
+}
+
+.subtopic-conclusion {
+  margin-block-start: var(--sp-10);
+  padding-block-start: var(--sp-6);
+  border-block-start: 1px solid var(--border-default);
+}
+
+.subtopic-conclusion h2 {
+  font-size: 1.15rem;
+  margin-block: 0 var(--sp-3);
+}
+
+.subtopic-conclusion p {
+  color: var(--text-secondary);
+  line-height: 1.7;
+  margin-block: 0 var(--sp-3);
+}
+
+.subtopic-conclusion p:last-child {
+  margin-block-end: 0;
+}
+
+.callout-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-block-end: 0.3rem;
+}
+
+.callout p:last-child {
+  margin-block-end: 0;
+}
+
+blockquote.book-quote {
+  margin: var(--sp-6) 0;
+  padding: var(--sp-4) var(--sp-5);
+  border-inline-start: 3px solid var(--border-strong);
+  background-color: var(--bg-subtle);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 0.98rem;
+  color: var(--text-primary);
+}
+
+blockquote.book-quote footer {
+  margin-block-start: var(--sp-2);
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+/* ==================================================================
+ * Code Blocks (Microsoft Learn Light+/Dark+ adaptive code container)
+ * ================================================================== */
+.code-figure {
+  margin: var(--sp-6) 0;
+  border: 1px solid var(--border-code);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-code);
+  color: var(--text-code);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 0.52rem var(--sp-4);
+  border-block-end: 1px solid var(--border-code);
+  background-color: var(--bg-code-head);
+}
+
+.code-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-code-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-header .btn {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.code-header .btn:hover {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+.code-figure pre {
+  margin: 0;
+  padding: var(--sp-4) var(--sp-5);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.845rem;
+  line-height: 1.62;
+  color: var(--text-code);
+  tab-size: 2;
+}
+
+.code-figure pre code {
+  color: var(--text-code);
+}
+
+.tok-kw { color: var(--tok-kw); font-weight: 600; }
+.tok-fn { color: var(--tok-fn); }
+.tok-type { color: var(--tok-type); }
+.tok-str { color: var(--tok-str); }
+.tok-num { color: var(--tok-num); }
+.tok-cmt { color: var(--tok-cmt); font-style: italic; }
+
+/* ==================================================================
+ * Responsive Data Tables (Modern Web Guidance)
+ * ================================================================== */
+.table-wrapper {
+  margin-block: var(--sp-5);
+  overflow: auto;
+  max-inline-size: 100%;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  container-type: inline-size;
+  background-color: var(--bg-elevated);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.data-table caption {
+  text-align: left;
+  padding: 0.65rem var(--sp-4);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background-color: var(--bg-subtle);
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.data-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background-color: var(--bg-subtle);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 0.65rem var(--sp-4);
+  border-block-end: 1px solid var(--border-default);
+  white-space: nowrap;
+}
+
+.data-table tbody th {
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-elevated);
+}
+
+.data-table td,
+.data-table tbody th {
+  padding: 0.65rem var(--sp-4);
+  border-block-end: 1px solid var(--border-subtle);
+  vertical-align: top;
+}
+
+.data-table tbody tr:last-child td,
+.data-table tbody tr:last-child th {
+  border-block-end: none;
+}
+
+@container (width < 520px) {
+  .data-table.is-stackable,
+  .data-table.is-stackable thead,
+  .data-table.is-stackable tbody,
+  .data-table.is-stackable tr,
+  .data-table.is-stackable th,
+  .data-table.is-stackable td {
+    display: block;
+  }
+
+  .data-table.is-stackable thead {
+    display: none;
+  }
+
+  .data-table.is-stackable tr {
+    border-block-end: 1px solid var(--border-default);
+    padding: 0.5rem 0;
+  }
+
+  .data-table.is-stackable td,
+  .data-table.is-stackable tbody th {
+    border-block-end: none;
+    padding: 0.25rem var(--sp-4);
+  }
+
+  .data-table.is-stackable td[data-label]::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+}
+
+/* ==================================================================
+ * Native <details> Accordions & Accessible ARIA Tabs
+ * ================================================================== */
+.disclosure-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-block: var(--sp-4);
+}
+
+details.disclosure {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-elevated);
+}
+
+details.disclosure > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem var(--sp-4);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+details.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.disclosure > summary::before {
+  content: "";
+  inline-size: 0.48rem;
+  block-size: 0.48rem;
+  flex-shrink: 0;
+  border-right: 1.8px solid var(--text-muted);
+  border-bottom: 1.8px solid var(--text-muted);
+  transform: rotate(-45deg);
+  transition: transform 0.16s ease;
+}
+
+details.disclosure[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+details.disclosure > summary:hover {
+  background-color: var(--bg-subtle);
+}
+
+details.disclosure::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+details.disclosure:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  details.disclosure::details-content {
+    transition: block-size 0.22s ease, content-visibility 0.22s ease;
+    transition-behavior: allow-discrete;
+  }
+}
+
+.disclosure-body {
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  border-block-start: 1px solid var(--border-subtle);
+  font-size: 0.9rem;
+}
+
+.tabs {
+  margin-block: var(--sp-6);
+}
+
+.tablist {
+  display: flex;
+  overflow-x: auto;
+  gap: var(--sp-1);
+  border-block-end: 1px solid var(--border-subtle);
+  margin-block-end: var(--sp-4);
+}
+
+.tablist [role="tab"] {
+  position: relative;
+  flex: none;
+  background: transparent;
+  border: none;
+  padding: 0.6rem var(--sp-3);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tablist [role="tab"]:hover {
+  color: var(--text-primary);
+}
+
+.tablist [role="tab"][aria-selected="true"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.tablist [role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2px solid var(--accent);
+}
+
+.tab-panels {
+  display: grid;
+}
+
+.tab-panels > [role="tabpanel"] {
+  grid-area: 1 / 1;
+}
+
+.tab-panel-body {
+  padding: var(--sp-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+}
+
+/* ==================================================================
+ * Subtopic Footer Pager (Microsoft Learn / Docusaurus Style)
+ * ================================================================== */
+.unit-pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--sp-4);
+  margin-block-start: var(--sp-10);
+  padding-block-start: var(--sp-6);
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.unit-pager > .pager-card.is-next:first-child {
+  grid-column: 2;
+}
+
+.pager-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.pager-card:hover {
+  border-color: var(--accent);
+  background-color: var(--bg-subtle);
+  text-decoration: none;
+}
+
+.pager-card.is-next {
+  text-align: right;
+  align-items: flex-end;
+}
+
+.pager-dir {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.pager-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent);
+}

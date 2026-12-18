@@ -61,7 +61,6 @@
     host.innerHTML =
       `<div class="anim-head">` +
         `<div class="anim-head-copy">` +
-          `<span class="anim-kicker">Animated Walkthrough</span>` +
           `<h3 class="anim-title">${esc(cfg.title)}</h3>` +
         `</div>` +
         `<div class="anim-head-nav">` +
@@ -81,7 +80,6 @@
             `<button type="button" class="btn btn-sm" data-anim-next>Next</button>` +
             `<button type="button" class="btn btn-ghost btn-sm" data-anim-reset>Reset</button>` +
           `</div>` +
-          `<span class="anim-hint">Use Play or step manually (Left / Right arrows)</span>` +
         `</div>` +
       `</div>`;
 

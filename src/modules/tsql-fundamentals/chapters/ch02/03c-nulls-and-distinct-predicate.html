@@ -12,7 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-3c" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-3c">
-        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 2</span><span>Sub-Lesson 2.3c · ~14 min · Includes Lab 2C</span></div>
+        <div class="unit-meta-line"><span>~14 min read</span></div>
         <h1 id="h-unit-2-3c">NULLs, Three-Valued Logic, and SQL Server 2022 Distinct Predicate</h1>
 
         <p class="lede">
@@ -94,10 +94,8 @@ WHERE region IS DISTINCT FROM @region</code></pre>
         <div class="lab-panel" data-lab="ch2-nulls" aria-labelledby="lab-2c-title">
           <div class="lab-header">
             <div>
-              <div class="lab-kicker">Interactive Lab 2C · NULL Filtering &amp; SQL Server 2022</div>
               <h3 id="lab-2c-title">Compare =, &lt;&gt;, IS NULL, and IS [NOT] DISTINCT FROM on Sales.Customers</h3>
             </div>
-            <span class="chapter-meta-line">Interactive Filter Lab</span>
           </div>
 
           <div class="lab-controls">
@@ -191,12 +189,10 @@ WHERE region IS DISTINCT FROM @region</code></pre>
         <section class="quick-check" aria-labelledby="h-qc23c">
           <div class="quick-check-head">
             <h2 id="h-qc23c">Quick Check · Sub-Lesson 2.3c</h2>
-            <p>Verify 3VL filtering, the distinct predicate, and NULL sorting rules.</p>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
             data-explanation="IS DISTINCT FROM uses two-valued logic: comparing NULL against N'WA' evaluates to TRUE, and comparing BC against N'WA' evaluates to TRUE, returning all 88 non-WA rows.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">In SQL Server 2022, which predicate on <code>Sales.Customers</code> is logically equivalent to <code>WHERE region &lt;&gt; N'WA' OR region IS NULL</code>?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Sub-Lesson 2.3c Question 1</legend>
@@ -209,7 +205,6 @@ WHERE region IS DISTINCT FROM @region</code></pre>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
             data-explanation="T-SQL consistently sorts NULL markers before non-NULL values when ordering ascending (ASC).">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">By default in T-SQL, where do <code>NULL</code> values appear when you run <code>SELECT custid, region FROM Sales.Customers ORDER BY region ASC;</code>?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Sub-Lesson 2.3c Question 2</legend>
@@ -237,7 +232,7 @@ WHERE region IS DISTINCT FROM @region</code></pre>
       </nav>
 
       <footer class="colophon">
-        <p>Chapter 2 · 2.3c NULLs & Distinct · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

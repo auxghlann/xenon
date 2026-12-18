@@ -11,10 +11,7 @@
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch06" data-unit="unit-6-3" data-root="../../../..">
   <main id="main-content" class="lesson-main">
-      <div class="unit-meta-line">
-        <span class="unit-meta-pill">Unit 6.3</span>
-        <span>~12 min</span>
-      </div>
+      <div class="unit-meta-line"><span>~12 min read</span></div>
       <h1>EXCEPT &amp; Simulating EXCEPT ALL</h1>
       <p class="lede">
         The <code>EXCEPT</code> operator performs set difference, returning distinct rows present in the first input query but absent from the second. This unit explains why <code>EXCEPT</code> is noncommutative, how it outperforms verbose outer-join null logic, and how to simulate multiset <code>EXCEPT ALL</code> with <code>ROW_NUMBER()</code>.
@@ -37,10 +34,8 @@
       <div class="lab-panel" data-lab="ch6-set-ops-lab">
         <div class="lab-header">
           <div>
-            <span class="lab-kicker">Interactive Lab 6A</span>
             <h3>Set Operator &amp; Multiset ALL Playground</h3>
           </div>
-          <span class="chapter-meta-line">Employees (9) vs. Sample Customers (9)</span>
         </div>
         <div class="lab-controls">
           <div class="filter-group" role="group" aria-label="Choose set operator">
@@ -110,12 +105,10 @@
       <section class="quick-check" aria-labelledby="h-qc-6-3">
         <div class="quick-check-head">
           <h2 id="h-qc-6-3">Quick Check · Unit 6.3</h2>
-          <p>Verify EXCEPT commutativity and multiset subtraction.</p>
         </div>
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="d"
           data-explanation="UNION and INTERSECT are commutative (A op B equals B op A), whereas EXCEPT is noncommutative: swapping its inputs switches which unmatched rows are returned.">
-          <div class="quiz-q-num">Question 1 of 2</div>
           <p class="quiz-prompt">Which T-SQL set operator is <em>noncommutative</em> (reversing Query 1 and Query 2 changes the logical result)?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 1 choices</legend>
@@ -128,7 +121,6 @@
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="a"
           data-explanation="In EXCEPT ALL, a row occurring x times in Input 1 and y times in Input 2 appears max(0, x - y) times: 4 - 6 is negative, so 0 rows of London survive.">
-          <div class="quiz-q-num">Question 2 of 2</div>
           <p class="quiz-prompt">Row <code>(UK, NULL, London)</code> appears 4 times in Input 1 and 6 times in Input 2. How many times does it appear in simulated <code>Input1 EXCEPT ALL Input2</code>?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 2 choices</legend>
@@ -154,7 +146,7 @@
       </nav>
 
       <footer class="colophon">
-        <p>Chapter 6 · Unit 6.3 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

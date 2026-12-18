@@ -11,10 +11,7 @@
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch05" data-unit="unit-5-2" data-root="../../../..">
   <main id="main-content" class="lesson-main">
-      <div class="unit-meta-line">
-        <span class="unit-meta-pill">Unit 5.2</span>
-        <span>~15 min</span>
-      </div>
+      <div class="unit-meta-line"><span>~15 min read</span></div>
       <h1>Common Table Expressions (CTEs)</h1>
       <p class="lede">
         Common table expressions (CTEs) define named single-statement table expressions in a <code>WITH</code> clause ahead of the outer query. This unit covers comma-separated multi-CTE modularity, multi-reference self-joins, and recursive CTEs that traverse hierarchical trees safely.
@@ -40,10 +37,8 @@
       <div class="lab-panel" data-lab="ch5-cte-compare">
         <div class="lab-header">
           <div>
-            <span class="lab-kicker">Interactive Lab 5A</span>
             <h3>CTE Patterns: Multi-CTE, Self-Join &amp; Recursive Traversal</h3>
           </div>
-          <span class="chapter-meta-line">TSQLV6 Live Patterns</span>
         </div>
         <div class="lab-controls">
           <div class="filter-group" role="group" aria-label="Choose CTE pattern">
@@ -118,12 +113,10 @@
       <section class="quick-check" aria-labelledby="h-qc-5-2">
         <div class="quick-check-head">
           <h2 id="h-qc-5-2">Quick Check · Unit 5.2</h2>
-          <p>Verify CTE scoping, expansion, and recursion mechanics.</p>
         </div>
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="d"
           data-explanation="SQL Server uses WITH for table hints as well as CTEs, so any statement preceding a WITH CTE in the same batch must be terminated with a semicolon to eliminate syntax ambiguity.">
-          <div class="quiz-q-num">Question 1 of 2</div>
           <p class="quiz-prompt">Why does a CTE following a <code>DECLARE @empid AS INT = 3</code> statement fail if you omit the semicolon after <code>3</code>?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 1 choices</legend>
@@ -136,7 +129,6 @@
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="a"
           data-explanation="By default SQL Server limits recursive CTE invocations to 100 to prevent infinite loops from filling tempdb; OPTION(MAXRECURSION 0) removes the cap, and valid values span 0 through 32,767.">
-          <div class="quiz-q-num">Question 2 of 2</div>
           <p class="quiz-prompt">What is SQL Server's default recursion limit for a recursive CTE, and what does <code>OPTION(MAXRECURSION 0)</code> do?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 2 choices</legend>
@@ -162,7 +154,7 @@
       </nav>
 
       <footer class="colophon">
-        <p>Chapter 5 · Unit 5.2 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

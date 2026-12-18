@@ -130,8 +130,10 @@
     return `<button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Toggle color theme" title="Toggle color theme">${iconUse("i-moon", "ui-icon icon-moon")}${iconUse("i-sun", "ui-icon icon-sun")}</button>`;
   }
 
-  function globalHeaderHtml(root, hasRail) {
+  function globalHeaderHtml(root, hasRail, activeNav) {
     const coursesHref = `${root}/index.html`;
+    const practiceHref = `${root}/practice/index.html`;
+    const isPractice = activeNav === "practice";
     const mobileBtn = hasRail
       ? `<button type="button" class="icon-btn rail-open-mobile" data-rail-toggle aria-expanded="false" aria-controls="module-rail" aria-label="Open navigation" title="Open navigation">${iconUse("i-menu", "ui-icon")}</button>`
       : "";
@@ -140,12 +142,12 @@
         `<div class="topbar-left">` +
           mobileBtn +
           `<a class="brand-mark" href="${coursesHref}" aria-label="xenon home">` +
-            `<span class="brand-tile" aria-hidden="true"><span class="brand-tile-num">54</span><span class="brand-tile-sym">Xe</span></span>` +
+            `<span class="brand-tile" aria-hidden="true">Xe</span>` +
             `<span class="brand-wordmark">xenon</span>` +
           `</a>` +
           `<nav class="topbar-nav" aria-label="Primary">` +
-            `<a class="topbar-nav-link" href="${coursesHref}" aria-current="page">Courses</a>` +
-            `<span class="topbar-nav-link is-disabled" role="link" aria-disabled="true" title="Practice — Coming soon">Practice</span>` +
+            `<a class="topbar-nav-link" href="${coursesHref}"${isPractice ? "" : ' aria-current="page"'}>Courses</a>` +
+            `<a class="topbar-nav-link" href="${practiceHref}"${isPractice ? ' aria-current="page"' : ""}>Practice</a>` +
           `</nav>` +
         `</div>` +
         `<div class="topbar-right">${themeToggleHtml()}</div>` +
@@ -179,13 +181,24 @@
 
     const root = body.dataset.root || ".";
     const isCatalog = body.dataset.platformCatalog === "true";
+    const isPractice = body.dataset.pagePractice === "true";
     const isHub = body.dataset.pageHub === "true";
     const { course, chapter } = getCourseContext();
 
     if (isCatalog) {
       const headerHtml =
         `<a class="skip-link" href="#main-content">Skip to learning tracks</a>` +
-        globalHeaderHtml(root, false);
+        globalHeaderHtml(root, false, "courses");
+      const main = document.getElementById("main-content");
+      if (main && !document.querySelector(".topbar")) main.insertAdjacentHTML("beforebegin", headerHtml);
+      return;
+    }
+
+    if (isPractice) {
+      const headerHtml =
+        `<a class="skip-link" href="#main-content">Skip to practice problems</a>` +
+        globalHeaderHtml(root, false, "practice") +
+        `<div id="practice-breadcrumb-slot"></div>`;
       const main = document.getElementById("main-content");
       if (main && !document.querySelector(".topbar")) main.insertAdjacentHTML("beforebegin", headerHtml);
       return;
@@ -300,7 +313,6 @@
           `<div class="meter-track" aria-hidden="true"><div class="meter-fill" data-chapter-meter></div></div>` +
         `</div>` +
         `<nav aria-label="Chapter ${chapter.num} subtopics">` +
-          `<div class="rail-group-label">Topics &amp; Sub-Lessons</div>` +
           `<ul class="rail-nav-list">${navHtml}</ul>` +
         `</nav>` +
         `<div class="rail-footer-links">${footerLinksHtml}</div>` +
@@ -434,14 +446,19 @@
     return out;
   }
 
-  function initCodeBlocks() {
-    document.querySelectorAll("pre > code.lang-tsql").forEach((codeEl) => {
+  function initCodeBlocks(scope) {
+    const root = scope || document;
+    root.querySelectorAll("pre > code.lang-tsql").forEach((codeEl) => {
+      if (codeEl.dataset.codeInit) return;
+      codeEl.dataset.codeInit = "1";
       const raw = codeEl.textContent;
       codeEl.dataset.rawSql = raw;
       codeEl.innerHTML = highlightTSQL(raw);
     });
 
-    document.querySelectorAll("[data-copy-sql]").forEach((btn) => {
+    root.querySelectorAll("[data-copy-sql]").forEach((btn) => {
+      if (btn.dataset.copyInit) return;
+      btn.dataset.copyInit = "1";
       btn.addEventListener("click", async () => {
         const figure = btn.closest(".code-figure");
         const codeEl = figure ? figure.querySelector("pre > code") : null;
@@ -1200,11 +1217,14 @@
     });
 
     const platUnitsEl = document.querySelector("[data-platform-units]");
+    const platCoursesEl = document.querySelector("[data-platform-courses]");
     const platPctEl = document.querySelector("[data-platform-pct]");
     const platMeterEl = document.querySelector("[data-platform-meter]");
     const platPct = platformUnitsAvail > 0 ? Math.round((platformUnitsDone / platformUnitsAvail) * 100) : 0;
+    const courseCount = window.LM_COURSES.list.length;
 
     if (platUnitsEl) platUnitsEl.textContent = `${platformUnitsDone}/${platformUnitsAvail}`;
+    if (platCoursesEl) platCoursesEl.textContent = `${courseCount} ${courseCount === 1 ? "course" : "courses"}`;
     if (platPctEl) platPctEl.textContent = `${platPct}%`;
     if (platMeterEl) platMeterEl.style.width = `${platPct}%`;
   }
@@ -1217,7 +1237,9 @@
     calcChapterProgress,
     resetQuizCards,
     loadState,
-    saveState
+    saveState,
+    initCodeBlocks,
+    breadcrumbBarHtml
   });
 
   // Mount navigation shell synchronously before first paint when loaded at end of <body>

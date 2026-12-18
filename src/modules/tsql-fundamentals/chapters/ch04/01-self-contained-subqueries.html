@@ -12,7 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch04" data-unit="unit-4-1" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-4-1">
-        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 4</span><span>Unit 4.1</span><span>~12 min</span></div>
+        <div class="unit-meta-line"><span>~12 min read</span></div>
         <h1 id="h-unit-4-1" style="margin-block-end: var(--sp-6);">Self-Contained Subqueries</h1>
 
         <p class="lede">
@@ -22,7 +22,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 4.1 · Every Subquery Fits Two Axes: Dependency and Shape</span>
-            <span class="diagram-tag">Taxonomy</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 182" role="img" aria-labelledby="svg-t-41a svg-d-41a">
@@ -92,7 +91,6 @@ WHERE orderid = (SELECT MAX(O.orderid)
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 4.2 · What Happens When a Scalar Subquery Returns 0, 1, or 2+ Rows</span>
-            <span class="diagram-tag">Runtime Rule</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 112" role="img" aria-labelledby="svg-t-41b svg-d-41b">
@@ -238,12 +236,10 @@ WHERE status = N'Open'
         <section class="quick-check" aria-labelledby="h-qc41">
           <div class="quick-check-head">
             <h2 id="h-qc41">Quick Check · Unit 4.1</h2>
-            <p>Check your grasp of scalar vs. multivalued self-contained subqueries.</p>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
             data-explanation="An equality predicate (=) expects a scalar operand. When the subquery returns two employee IDs (Davis and Doyle), SQL Server fails at runtime with Msg 512.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">Two employees have last names starting with <code>D</code>. What happens when you run <code>SELECT orderid FROM Sales.Orders WHERE empid = (SELECT E.empid FROM HR.Employees AS E WHERE E.lastname LIKE N'D%')</code>?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 4.1 Question 1</legend>
@@ -256,7 +252,6 @@ WHERE status = N'Open'
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
             data-explanation="Self-contained subqueries have no dependency on outer table aliases, so you can highlight the inner SELECT in SSMS and run it standalone to test its exact output.">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">Why is a self-contained subquery simpler to test in SSMS than a correlated subquery?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 4.1 Question 2</legend>
@@ -283,9 +278,7 @@ WHERE status = N'Open'
       </nav>
 
       <footer class="colophon">
-        <p>
-          Chapter 4 · Unit 4.1 · Subqueries. Progress persists locally in browser storage.
-        </p>
+        <p>xenon</p>
       </footer>
     </main>
 

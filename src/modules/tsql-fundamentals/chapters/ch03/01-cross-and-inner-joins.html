@@ -12,7 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch03" data-unit="unit-3-1" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-3-1">
-        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 3</span><span>Unit 3.1 · ~12 min</span></div>
+        <div class="unit-meta-line"><span>~12 min read</span></div>
         <h1 id="h-unit-3-1" style="margin-block-end: var(--sp-5);">Cross Joins and Inner Joins</h1>
 
         <p class="lede">
@@ -30,7 +30,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 3.1 · Logical Query Processing Phases of the Three Join Types</span>
-            <span class="diagram-tag">Flowchart</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 218" role="img" aria-labelledby="svg-t-31 svg-d-31">
@@ -179,10 +178,8 @@ WHERE A.shift_date = '20250501';</code></pre>
         <div class="lab-panel" data-lab="ch3-joins" aria-labelledby="lab-3a-title">
           <div class="lab-header">
             <div>
-              <div class="lab-kicker">Interactive Lab 3A · Join Row-Matching Visualizer</div>
               <h3 id="lab-3a-title">Compare All Five Join Types on Sample Customers &amp; Orders</h3>
             </div>
-            <span class="chapter-meta-line">Live Row Simulator</span>
           </div>
           <p class="chapter-summary">
             Sample inputs: <strong>Customers</strong> has <code>1</code>, <code>22</code> (no orders), and <code>48</code>; <strong>Orders</strong> has <code>10835</code> (cust 1), <code>10883</code> (cust 48), <code>10952</code> (cust 1), and <code>10999</code> (cust <code>NULL</code>). Switch join types to watch how Phases 1–3 build the result set.
@@ -236,12 +233,10 @@ WHERE A.shift_date = '20250501';</code></pre>
         <section class="quick-check" aria-labelledby="h-qc31">
           <div class="quick-check-head">
             <h2 id="h-qc31">Quick Check · Unit 3.1</h2>
-            <p>Check your grasp of join phases, aliasing, and SQL-92 safety.</p>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
             data-explanation="In SQL-89 comma syntax (FROM A, B), omitting the join predicate in WHERE leaves a syntactically valid cross join that silently multiplies rows. SQL-92 INNER JOIN requires an ON clause and raises a syntax error if omitted.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">What happens if you intend an inner join in SQL-89 comma syntax (<code>FROM HR.Employees AS E, Sales.Orders AS O</code>) and accidentally omit the join predicate?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 3.1 Question 1</legend>
@@ -254,7 +249,6 @@ WHERE A.shift_date = '20250501';</code></pre>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
             data-explanation="Once you assign an alias (Sales.Customers AS C) in the FROM clause, the table is renamed for the rest of the query; referencing the original table name Customers.custid fails with a multi-part identifier error.">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">A query defines <code>FROM Sales.Customers AS C INNER JOIN Sales.Orders AS O</code> and then writes <code>ON Customers.custid = O.custid</code>. What is the result?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 3.1 Question 2</legend>
@@ -281,9 +275,7 @@ WHERE A.shift_date = '20250501';</code></pre>
       </nav>
 
       <footer class="colophon">
-        <p>
-          Chapter 3 · Unit 3.1 · Joins. Progress persists locally in browser storage.
-        </p>
+        <p>xenon</p>
       </footer>
     </main>
 

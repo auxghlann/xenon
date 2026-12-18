@@ -12,7 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-1b" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-1b">
-        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 2</span><span>Sub-Lesson 2.1b · ~13 min · Includes Lab 2B</span></div>
+        <div class="unit-meta-line"><span>~13 min read</span></div>
         <h1 id="h-unit-2-1b">SELECT, DISTINCT, ORDER BY, and Cursors vs. Relations</h1>
 
         <p class="lede">
@@ -135,10 +135,8 @@ ORDER BY empid;</code></pre>
         <div class="lab-panel" data-lab="ch2-parsons" aria-labelledby="lab-2b-title">
           <div class="lab-header">
             <div>
-              <div class="lab-kicker">Interactive Lab 2B · Clause Order Drill</div>
               <h3 id="lab-2b-title">Arrange All 8 Logical Query Processing Phases</h3>
             </div>
-            <span class="chapter-meta-line">Keyboard-accessible ordering</span>
           </div>
           <p class="chapter-summary">
             The list starts in keyed-in SQL syntax order. Use Up / Down to place every phase in exact <strong>logical evaluation order</strong> (1 = first evaluated, 8 = last evaluated).
@@ -171,12 +169,10 @@ ORDER BY empid;</code></pre>
         <section class="quick-check" aria-labelledby="h-qc21b">
           <div class="quick-check-head">
             <h2 id="h-qc21b">Quick Check · Sub-Lesson 2.1b</h2>
-            <p>Check your understanding of aliasing traps, cursors, and SELECT/ORDER BY scoping.</p>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
             data-explanation="Because T-SQL accepts space-separated aliases, omitting a comma between orderid and orderdate aliases orderid as orderdate and returns a single column of order IDs.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">What does <code>SELECT orderid orderdate FROM Sales.Orders;</code> return when a comma is omitted?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Sub-Lesson 2.1b Question 1</legend>
@@ -189,7 +185,6 @@ ORDER BY empid;</code></pre>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
             data-explanation="Adding ORDER BY produces an ordered cursor rather than an unordered relational table, which is why constructs requiring table inputs (views, CTEs, set operators) reject bare presentation ORDER BY.">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">Why does standard SQL classify a query with a presentation <code>ORDER BY</code> as returning a <em>cursor</em> instead of a table?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Sub-Lesson 2.1b Question 2</legend>
@@ -217,7 +212,7 @@ ORDER BY empid;</code></pre>
       </nav>
 
       <footer class="colophon">
-        <p>Chapter 2 · 2.1b SELECT–ORDER BY · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

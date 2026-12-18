@@ -11,10 +11,7 @@
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch05" data-unit="unit-5-1" data-root="../../../..">
   <main id="main-content" class="lesson-main">
-      <div class="unit-meta-line">
-        <span class="unit-meta-pill">Unit 5.1</span>
-        <span>~12 min</span>
-      </div>
+      <div class="unit-meta-line"><span>~12 min read</span></div>
       <h1>Derived Tables</h1>
       <p class="lede">
         Derived tables are single-statement named table expressions defined directly inside the <code>FROM</code> clause of an outer query. This unit explains how SQL Server virtually unnests table expressions, the three relational rules every inner query must obey, inline versus external aliasing, and where derived tables hit maintainability limits.
@@ -36,7 +33,6 @@
       <figure class="diagram-figure">
         <div class="diagram-head">
           <span class="diagram-title">Figure 5.1 · Three Mandatory Requirements for Every Table Expression Inner Query</span>
-          <span class="diagram-tag">Relational Contract</span>
         </div>
         <div class="diagram-canvas">
           <svg class="diagram-svg" viewBox="0 0 760 124" role="img" aria-labelledby="svg-t-51 svg-d-51">
@@ -159,12 +155,10 @@ FROM (SELECT YEAR(orderdate) AS orderyear, COUNT(DISTINCT custid) AS numcusts
       <section class="quick-check" aria-labelledby="h-qc-5-1">
         <div class="quick-check-head">
           <h2 id="h-qc-5-1">Quick Check · Unit 5.1</h2>
-          <p>Confirm the rules and limits of derived tables.</p>
         </div>
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="c"
           data-explanation="Every column returned by a derived table must have a unique name. An unnamed expression like YEAR(orderdate) without an alias violates that requirement unless external aliasing names all output columns.">
-          <div class="quiz-q-num">Question 1 of 2</div>
           <p class="quiz-prompt">Which inner query fails to compile as a derived table <code>AS D</code> without external column aliases?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 1 choices</legend>
@@ -177,7 +171,6 @@ FROM (SELECT YEAR(orderdate) AS orderyear, COUNT(DISTINCT custid) AS numcusts
 
         <article class="qc-card" data-quiz-type="mcq" data-answer="b"
           data-explanation="A JOIN treats both inputs as an unordered set evaluated conceptually together, so a derived table defined on the left cannot be referenced by name on the right—forcing query duplication.">
-          <div class="quiz-q-num">Question 2 of 2</div>
           <p class="quiz-prompt">Why must you duplicate a derived table's inner query when joining current-year totals to previous-year totals?</p>
           <fieldset class="quiz-options">
             <legend class="sr-only">Question 2 choices</legend>
@@ -203,7 +196,7 @@ FROM (SELECT YEAR(orderdate) AS orderyear, COUNT(DISTINCT custid) AS numcusts
       </nav>
 
       <footer class="colophon">
-        <p>Chapter 5 · Unit 5.1 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

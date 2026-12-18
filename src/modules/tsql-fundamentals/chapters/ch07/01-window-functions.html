@@ -12,10 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch07" data-unit="unit-7-1" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit-single" aria-labelledby="h-unit-7-1">
-        <div class="unit-meta-line">
-          <span class="unit-meta-pill">Unit 7.1</span>
-          <span>Chapter 7 · ~15 min · Includes Lab 7A</span>
-        </div>
+        <div class="unit-meta-line"><span>~15 min read</span></div>
         <h1 id="h-unit-7-1">Window Functions</h1>
         <p class="lede">
           A <strong>window function</strong> computes a scalar result for each row against a subset of rows—called a window—defined by an <code>OVER</code> clause over the underlying query result set. This unit covers the three window clauses, ranking, offset (including SQL Server 2022 <code>IGNORE NULLS</code>), aggregate windows, and reusable named windows via the <code>WINDOW</code> clause.
@@ -32,7 +29,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 7.1 · Restricting the Window Inside OVER(...)</span>
-            <span class="diagram-tag">Progressive Scope</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 164" role="img" aria-labelledby="svg-t-71 svg-d-71">
@@ -162,7 +158,6 @@ ORDER BY custid, orderdate, orderid;</code></pre>
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 7.2 · Comparing ROWS vs. RANGE on Tied Ordering Keys</span>
-            <span class="diagram-tag">Frame Semantics</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 154" role="img" aria-labelledby="svg-t-72 svg-d-72">
@@ -197,10 +192,8 @@ ORDER BY custid, orderdate, orderid;</code></pre>
         <div class="lab-panel" data-lab="ch7-window-frame">
           <div class="lab-header">
             <div>
-              <span class="lab-kicker">Interactive Lab 7A</span>
               <h3>Window Partition, Ranking &amp; Frame Simulator</h3>
             </div>
-            <span class="chapter-meta-line">dbo.Orders (11 rows) · Live Window Evaluator</span>
           </div>
 
           <div class="lab-controls">
@@ -310,12 +303,10 @@ ORDER BY custid, orderdate, orderid;</code></pre>
         <section class="quick-check" aria-labelledby="h-qc-7-1">
           <div class="quick-check-head">
             <h2 id="h-qc-7-1">Quick Check · Unit 7.1</h2>
-            <p>Confirm your windowing intuition before moving to pivoting.</p>
           </div>
 
           <article class="qc-card" data-quiz-type="mcq" data-answer="b"
             data-explanation="When ORDER BY is specified without an explicit frame, the default frame ends at CURRENT ROW. LAST_VALUE therefore returns the current row unless you extend the frame to UNBOUNDED FOLLOWING.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">Why does <code>LAST_VALUE(val) OVER(PARTITION BY custid ORDER BY orderdate, orderid)</code> usually return the current row's <code>val</code> instead of the customer's final order value?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Question 1 choices</legend>
@@ -328,7 +319,6 @@ ORDER BY custid, orderdate, orderid;</code></pre>
 
           <article class="qc-card" data-quiz-type="mcq" data-answer="c"
             data-explanation="In SQL Server 2022 (compatibility level 160+), the WINDOW clause sits between HAVING and ORDER BY, and you omit parentheses after OVER when referencing a complete named window (OVER W).">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">In SQL Server 2022, where does the <code>WINDOW</code> clause appear in a query, and how do you reference a complete named window <code>W</code>?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Question 2 choices</legend>
@@ -355,7 +345,7 @@ ORDER BY custid, orderdate, orderid;</code></pre>
       </section>
 
       <footer class="colophon">
-        <p>Chapter 7 · Unit 7.1 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

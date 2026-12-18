@@ -12,7 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-4a" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-4a">
-        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 2</span><span>Sub-Lesson 2.4a · ~13 min</span></div>
+        <div class="unit-meta-line"><span>~13 min read</span></div>
         <h1 id="h-unit-2-4a">Character Data Types, Unicode Encoding, and Collation</h1>
 
         <p class="lede">
@@ -77,7 +77,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 2.3 · Four-Level Collation Resolution Hierarchy (Lowest Level Wins)</span>
-            <span class="diagram-tag">Hierarchy</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 156" role="img" aria-labelledby="svg-t-24a svg-d-24a">
@@ -181,12 +180,10 @@ WHERE lastname COLLATE Latin1_General_CS_AS = N'davis';</code></pre>
         <section class="quick-check" aria-labelledby="h-qc24a">
           <div class="quick-check-head">
             <h2 id="h-qc24a">Quick Check · Sub-Lesson 2.4a</h2>
-            <p>Check your mastery of UTF-8/UTF-16 sizing and collation precedence.</p>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
             data-explanation="NVARCHAR(10) allocates up to 10 byte pairs (20 bytes), whereas VARCHAR(10) allocates up to 10 bytes—neither strictly guarantees 10 characters when multi-byte encodings or surrogate pairs are used.">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">What does the number <code>10</code> specify in <code>VARCHAR(10)</code> versus <code>NVARCHAR(10)</code>?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Sub-Lesson 2.4a Question 1</legend>
@@ -199,7 +196,6 @@ WHERE lastname COLLATE Latin1_General_CS_AS = N'davis';</code></pre>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
             data-explanation="An expression-level COLLATE clause sits at the bottom of the four-level hierarchy and overrides column, database, and instance collations for that comparison.">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">Column <code>lastname</code> uses <code>Latin1_General_CI_AS</code>. How do you run a one-off case-sensitive search for <code>N'davis'</code> without altering the table?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Sub-Lesson 2.4a Question 2</legend>
@@ -227,7 +223,7 @@ WHERE lastname COLLATE Latin1_General_CS_AS = N'davis';</code></pre>
       </nav>
 
       <footer class="colophon">
-        <p>Chapter 2 · 2.4a Types & Collation · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+        <p>xenon</p>
       </footer>
     </main>
 

@@ -1,0 +1,272 @@
+/* Interactive Learning Modules - Education Platform Design System
+ * Palette follows Microsoft Learn: white surfaces, neutral greys, one light-blue accent.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* Surfaces */
+  --bg-canvas: light-dark(#ffffff, #1b1b1b);
+  --bg-subtle: light-dark(#f7f7f7, #232323);
+  --bg-muted: light-dark(#efefef, #2c2c2c);
+  --bg-elevated: light-dark(#ffffff, #222222);
+
+  /* Code (VS Code Light+/Dark+ convention used by Microsoft Learn) */
+  --bg-code: light-dark(#f5f5f5, #1e1e1e);
+  --bg-code-head: light-dark(#ededed, #262626);
+  --border-code: light-dark(#e1e1e1, #333333);
+  --text-code: light-dark(#171717, #e6e6e6);
+  --text-code-muted: light-dark(#505050, #a8a8a8);
+
+  /* Text */
+  --text-primary: light-dark(#171717, #f2f2f2);
+  --text-secondary: light-dark(#454545, #cccccc);
+  --text-muted: light-dark(#5e5e5e, #a6a6a6);
+
+  /* Borders */
+  --border-subtle: light-dark(#e6e6e6, #333333);
+  --border-default: light-dark(#d1d1d1, #444444);
+  --border-strong: light-dark(#a8a8a8, #6e6e6e);
+
+  /* Single light-blue accent */
+  --accent: light-dark(#0065b3, #75b6e7);
+  --accent-hover: light-dark(#005a9e, #8fc5ee);
+  --accent-fg: light-dark(#ffffff, #111111);
+  --accent-soft: light-dark(#eff6fc, #1d2a36);
+  --accent-border: light-dark(#b9d7f2, #2e5170);
+  --focus-ring: light-dark(#0078d4, #8fc5ee);
+
+  /* Status (reserved for right/wrong feedback) */
+  --status-ok: light-dark(#107c10, #6ccb5f);
+  --status-ok-bg: light-dark(#f1faf1, #1c2a1c);
+  --status-ok-border: light-dark(#9fd89f, #2f5a2f);
+  --status-err: light-dark(#c42b1c, #ff9a8f);
+  --status-err-bg: light-dark(#fdf3f2, #351e1c);
+  --status-err-border: light-dark(#eeaca5, #6a332e);
+  --status-warn: light-dark(#8a5a00, #fcd17a);
+  --status-warn-bg: light-dark(#fff8e6, #33291a);
+
+  /* Sequential diagram ramp: light-to-deep blue tints for ordered stages */
+  --seq-1-bg: light-dark(#f5f9fd, #1f2731);
+  --seq-1-bd: light-dark(#b9d7f2, #35536f);
+  --seq-1-fg: light-dark(#204a72, #b9d7f2);
+  --seq-2-bg: light-dark(#ecf4fc, #1d2a36);
+  --seq-2-bd: light-dark(#8cbde9, #3e6589);
+  --seq-2-fg: light-dark(#164a7a, #a9cdf0);
+  --seq-3-bg: light-dark(#e2eefa, #1c2d3d);
+  --seq-3-bd: light-dark(#5aa0dd, #4b7aa5);
+  --seq-3-fg: light-dark(#0f4a80, #9cc6ee);
+  --seq-4-bg: light-dark(#d8e8f8, #1b3044);
+  --seq-4-bd: light-dark(#2b84cf, #5b8fc0);
+  --seq-4-fg: light-dark(#0a4378, #8fc0ec);
+  --seq-5-bg: light-dark(#cde1f5, #1a334b);
+  --seq-5-bd: light-dark(#0065b3, #75b6e7);
+  --seq-5-fg: light-dark(#053a68, #8fc5ee);
+
+  /* Syntax tokens */
+  --tok-kw: light-dark(#0000ff, #569cd6);
+  --tok-fn: light-dark(#795e26, #dcdcaa);
+  --tok-type: light-dark(#267f99, #4ec9b0);
+  --tok-str: light-dark(#a31515, #ce9178);
+  --tok-num: light-dark(#098658, #b5cea8);
+  --tok-cmt: light-dark(#008000, #6a9955);
+
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.25rem;
+  --sp-6: 1.5rem;
+  --sp-7: 1.75rem;
+  --sp-8: 2rem;
+  --sp-10: 2.5rem;
+  --sp-12: 3rem;
+
+  --topbar-h: 3.5rem;
+  --sidebar-w: 17.5rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-sm: 0 2px 6px rgb(0 0 0 / 0.08);
+  --scrim: rgb(0 0 0 / 0.45);
+  --body-weight: 400;
+  --step-check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5L20 7'/%3E%3C/svg%3E");
+}
+
+/* Color-scheme override wiring (Modern Web Guidance) */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+  --body-weight: 380;
+  --step-check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5L20 7'/%3E%3C/svg%3E");
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+  --body-weight: 400;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:has(> head > meta[name="color-scheme"][content="light dark"]) {
+    --body-weight: 380;
+    --step-check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5L20 7'/%3E%3C/svg%3E");
+  }
+}
+
+/* Base Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-weight: var(--body-weight);
+  font-size: 1rem;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Typography — Clean Sans-Serif Hierarchy */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-style: normal;
+  color: var(--text-primary);
+  margin: 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+h2 {
+  font-size: clamp(1.28rem, 2vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.018em;
+}
+
+h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+h4 {
+  font-family: var(--font-body);
+  font-size: 0.975rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+p {
+  margin: 0 0 var(--sp-4);
+  color: var(--text-primary);
+}
+
+ul,
+ol {
+  margin: 0 0 var(--sp-5);
+  padding-inline-start: 1.35rem;
+}
+
+li + li {
+  margin-block-start: 0.4rem;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.25rem;
+  padding: 0.08em 0.36em;
+  color: var(--text-primary);
+}
+
+pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  inset-block-start: -100%;
+  inset-inline-start: var(--sp-4);
+  z-index: 100;
+  background: var(--accent);
+  color: var(--accent-fg);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+}
+
+.skip-link:focus {
+  inset-block-start: var(--sp-2);
+  text-decoration: none;
+}
+
+/* ==================================================================
+ * SVG Icon Sizing Discipline (consistent 16px / 18px 1.75px stroke)
+ * ================================================================== */
+.ui-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.ui-icon-sm {
+  width: 0.95rem;
+  height: 0.95rem;
+}

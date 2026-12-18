@@ -12,7 +12,7 @@
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch01" data-unit="unit-1-2" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-2">
-        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 1</span><span>Unit 1.2</span><span>~15 min</span></div>
+        <div class="unit-meta-line"><span>~15 min read</span></div>
         <h1 id="h-unit-1-2" style="margin-block-end: var(--sp-6);">The Relational Model, Missing Values, Normalization, and Workloads</h1>
 
         <!-- HOOK -->
@@ -101,7 +101,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 1.2 · Three-Valued Logic Gates: WHERE Filter vs. CHECK Constraint</span>
-            <span class="diagram-tag">Flowchart</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 220" role="img" aria-labelledby="svg-t-12 svg-d-12">
@@ -179,10 +178,8 @@
         <div class="lab-panel" data-lab="ch1-3vl" aria-labelledby="lab-1a-title">
           <div class="lab-header">
             <div>
-              <div class="lab-kicker">Interactive Lab 1A · Three-Valued Logic</div>
               <h3 id="lab-1a-title">3VL Truth Evaluator: WHERE Filter vs. CHECK Constraint</h3>
             </div>
-            <span class="chapter-meta-line">Interactive Evaluator</span>
           </div>
           <p class="chapter-summary">
             Build a predicate involving regular values or <code>NULL</code> and compare how SQL Server maps three truth values (<code>TRUE</code>, <code>FALSE</code>, <code>UNKNOWN</code>) into two distinct engine actions.
@@ -289,10 +286,8 @@
         <div class="lab-panel" data-lab="ch1-norm" aria-labelledby="lab-1b-title">
           <div class="lab-header">
             <div>
-              <div class="lab-kicker">Interactive Lab 1B · Normalization Step-Through</div>
               <h3 id="lab-1b-title">Decomposing Orders into 3NF</h3>
             </div>
-            <span class="chapter-meta-line">3-Stage Walkthrough</span>
           </div>
 
           <div class="filter-group" role="group" aria-label="Normalization stage selector">
@@ -324,7 +319,6 @@
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 1.3 · Data Pipeline: Normalized OLTP to Analytical Star Schema</span>
-            <span class="diagram-tag">Data Flow</span>
           </div>
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 190" role="img" aria-labelledby="svg-t-13 svg-d-13">
@@ -449,12 +443,10 @@
         <section class="quick-check" aria-labelledby="h-qc12">
           <div class="quick-check-head">
             <h2 id="h-qc12">Quick Check · Unit 1.2</h2>
-            <p>Verify 3VL behavior and normal-form diagnostics.</p>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
             data-explanation="NULL > 0 evaluates to UNKNOWN. WHERE uses 'accept TRUE' (discarding FALSE and UNKNOWN), whereas CHECK uses 'reject FALSE' (accepting both TRUE and UNKNOWN).">
-            <div class="quiz-q-num">Question 1 of 2</div>
             <p class="quiz-prompt">A nullable column <code>bonus</code> contains <code>NULL</code>. How do <code>WHERE bonus &gt; 0</code> and <code>CHECK (bonus &gt; 0)</code> treat that row?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 1.2 Question 1</legend>
@@ -467,7 +459,6 @@
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
             data-explanation="In Invoices(invoiceid [PK], clientid, client_country), the PK is single-column (so partial dependencies cannot exist; 2NF holds). However, client_country depends on nonkey attribute clientid — a transitive dependency violating 3NF.">
-            <div class="quiz-q-num">Question 2 of 2</div>
             <p class="quiz-prompt">In <code>Invoices(invoiceid [PK], issuedate, clientid, client_country)</code>, which normal form is first violated?</p>
             <fieldset class="quiz-options">
               <legend class="sr-only">Unit 1.2 Question 2</legend>
@@ -494,9 +485,7 @@
       </nav>
 
       <footer class="colophon">
-        <p>
-          Chapter 1 · Unit 1.2 · Background to T-SQL Querying and Programming. Progress persists locally in browser storage.
-        </p>
+        <p>xenon</p>
       </footer>
     </main>
 
