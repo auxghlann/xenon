@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 3.1: Cross Joins &amp; Inner Joins — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch03" data-unit="unit-3-1" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-3-1">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 3</span><span>Unit 3.1 · ~12 min</span></div>
+        <h1 id="h-unit-3-1" style="margin-block-end: var(--sp-5);">Cross Joins and Inner Joins</h1>
+
+        <p class="lede">
+          <strong>Cross joins</strong> produce the Cartesian product of two table inputs, while <strong>inner joins</strong> filter those paired rows using a matching predicate in the <code>ON</code> clause. This unit introduces the three logical join phases, compares ANSI SQL-92 and legacy SQL-89 syntax, and covers self joins and table aliasing.
+        </p>
+
+        <h2 class="unit-subhead">1. The Three Logical Join Phases</h2>
+        <p>
+          Inside the <code>FROM</code> clause, <strong>table operators</strong> combine input tables into a new virtual table. T-SQL supports four table operators: standard <code>JOIN</code>, plus <code>APPLY</code>, <code>PIVOT</code>, and <code>UNPIVOT</code>.
+        </p>
+        <p>
+          Every <code>JOIN</code> takes two tables and belongs to one of three types—<strong>cross</strong>, <strong>inner</strong>, or <strong>outer</strong>—defined purely by how many logical phases it runs. (Physically, SQL Server's optimizer still chooses fast seeks, merge joins, or hash joins as long as the result matches logical evaluation.)
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 3.1 · Logical Query Processing Phases of the Three Join Types</span>
+            <span class="diagram-tag">Flowchart</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 218" role="img" aria-labelledby="svg-t-31 svg-d-31">
+              <title id="svg-t-31">Logical Phases of Cross, Inner, and Outer Joins</title>
+              <desc id="svg-d-31">Shows Cross Join running Phase 1 (Cartesian Product), Inner Join running Phases 1 and 2 (ON Filter), and Outer Join running Phases 1, 2, and 3 (Add Outer Rows).</desc>
+              <defs>
+                <marker id="arr-31" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="svg-arrow-accent"/>
+                </marker>
+              </defs>
+
+              <!-- Phase 1 -->
+              <rect x="20" y="16" width="214" height="72" rx="8" class="svg-seq-1"/>
+              <text x="127" y="39" text-anchor="middle" class="svg-title svg-text-seq-1">Phase 1 · Cartesian Product</text>
+              <text x="127" y="58" text-anchor="middle" class="svg-sub">Pairs every row of Left (m)</text>
+              <text x="127" y="73" text-anchor="middle" class="svg-sub">with every row of Right (n) &rarr; m &times; n</text>
+
+              <line x1="234" y1="52" x2="269" y2="52" class="svg-line-accent" marker-end="url(#arr-31)"/>
+
+              <!-- Phase 2 -->
+              <rect x="273" y="16" width="214" height="72" rx="8" class="svg-seq-3"/>
+              <text x="380" y="39" text-anchor="middle" class="svg-title svg-text-seq-3">Phase 2 · ON Filter</text>
+              <text x="380" y="58" text-anchor="middle" class="svg-sub">Keeps pairs where ON is TRUE</text>
+              <text x="380" y="73" text-anchor="middle" class="svg-sub">(discards FALSE and UNKNOWN)</text>
+
+              <line x1="487" y1="52" x2="522" y2="52" class="svg-line-accent" marker-end="url(#arr-31)"/>
+
+              <!-- Phase 3 -->
+              <rect x="526" y="16" width="214" height="72" rx="8" class="svg-seq-5"/>
+              <text x="633" y="39" text-anchor="middle" class="svg-title svg-text-seq-5">Phase 3 · Add Outer Rows</text>
+              <text x="633" y="58" text-anchor="middle" class="svg-sub">Re-adds unmatched preserved rows</text>
+              <text x="633" y="73" text-anchor="middle" class="svg-sub">with NULLs on nonpreserved side</text>
+
+              <!-- Join Type Coverage Bars (building cumulatively: seq-1 -> seq-3 -> seq-5) -->
+              <rect x="20" y="108" width="214" height="28" rx="6" class="svg-seq-1"/>
+              <text x="127" y="126" text-anchor="middle" class="svg-mono-sm svg-text-seq-1">CROSS JOIN (Phase 1 only)</text>
+
+              <rect x="20" y="144" width="467" height="28" rx="6" class="svg-seq-3"/>
+              <text x="253" y="162" text-anchor="middle" class="svg-mono-sm svg-text-seq-3">INNER JOIN (Phases 1 + 2)</text>
+
+              <rect x="20" y="180" width="720" height="28" rx="6" class="svg-seq-5"/>
+              <text x="380" y="198" text-anchor="middle" class="svg-mono-sm svg-text-seq-5">LEFT / RIGHT / FULL OUTER JOIN (Phases 1 + 2 + 3)</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Every join builds cleanly on the same logical pipeline: <code>CROSS JOIN</code> stops after Phase 1, <code>INNER JOIN</code> adds the <code>ON</code> filter, and <code>OUTER JOIN</code> appends unmatched preserved rows with <code>NULL</code> placeholders in Phase 3.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">2. Cross Joins, Aliasing, and Number Sequences</h2>
+        <p>
+          A <strong>cross join</strong> executes only Phase 1 (Cartesian Product), pairing every row on the left with every row on the right (<code>m &times; n</code> rows; 91 customers &times; 9 employees = 819 pairs). Prefer standard <strong>SQL-92</strong> syntax (<code>FROM A CROSS JOIN B</code>) over legacy <strong>SQL-89</strong> comma syntax (<code>FROM A, B</code>).
+        </p>
+        <p>
+          <strong>Table aliasing rule:</strong> Once you alias a table (<code>Sales.Customers AS C</code>), its original name goes out of scope for the rest of the query—referencing <code>Customers.custid</code> fails. Aliasing is mandatory in a <strong>self join</strong> (<code>HR.Employees AS E1 CROSS JOIN HR.Employees AS E2</code>) so every column reference is unambiguous.
+        </p>
+        <p>
+          One practical use of cross joins is generating integer sequences (<code>1..1000</code>) by cross-joining a 10-row <code>dbo.Digits</code> table with itself three times. On SQL Server 2022+, <code>GENERATE_SERIES(1, 1000)</code> handles this directly, while the <code>Digits</code> pattern works on every version.
+        </p>
+
+        <h2 class="unit-subhead">3. Inner Joins and SQL-92 Safety</h2>
+        <p>
+          An <strong>inner join</strong> runs Phase 1 (Cartesian Product) followed by Phase 2 (<code>ON</code> Filter). Like <code>WHERE</code> and <code>HAVING</code>, <code>ON</code> uses three-valued logic—keeping only pairs where the predicate evaluates to <code>TRUE</code> and discarding <code>FALSE</code> and <code>UNKNOWN</code> (so <code>NULL</code> keys never match). The keyword <code>INNER</code> is optional, though writing <code>INNER JOIN</code> explicitly makes intent unmistakable.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking the Pitfall</div>
+          <p class="predict-prompt">
+            Someone writes a legacy SQL-89 join—<code>SELECT E.empid, O.orderid FROM HR.Employees AS E, Sales.Orders AS O;</code>—and forgets the <code>WHERE E.empid = O.empid</code> line. What does SQL Server do?
+          </p>
+          <div class="predict-options" role="group" aria-label="SQL-89 missing predicate prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Only SQL-92 INNER JOIN catches a missing join predicate at parse time! SQL-89 comma syntax treats a missing WHERE predicate as a valid cross join.">Raises a syntax error for a missing join condition</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. SQL-89 comma syntax silently runs a valid cross join (9 x 830 = 7,470 rows) with no warning. Always use SQL-92 INNER JOIN ... ON.">Silently runs a cross join and multiplies rows</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-pitfall">
+          <div class="callout-title">Pitfall · Why SQL-89 Comma Joins Are Dangerous</div>
+          <p>
+            In SQL-92 syntax (<code>FROM HR.Employees AS E INNER JOIN Sales.Orders AS O</code>), forgetting the <code>ON</code> clause causes an immediate parse error (<code>Msg 102</code>) so you catch the bug right away. In SQL-89 comma syntax (<code>FROM HR.Employees AS E, Sales.Orders AS O</code>), forgetting the join condition in <code>WHERE</code> silently produces a valid <strong>cross join</strong> — returning multiplied, wrong data without raising a single error! Stick strictly to ANSI SQL-92 join syntax everywhere.
+          </p>
+        </div>
+
+        <div class="tabs">
+          <div class="tablist" role="tablist" aria-label="Cross and inner join examples">
+            <button type="button" role="tab" id="tab-31-core" aria-selected="true">TSQLV6 · Cross, Digits &amp; Inner Joins</button>
+            <button type="button" role="tab" id="tab-31-applied" aria-selected="false">Scheduling · Staff &amp; Shift Roster</button>
+          </div>
+          <div class="tab-panels">
+            <div role="tabpanel" aria-labelledby="tab-31-core">
+              <div class="tab-panel-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header">
+                    <span class="code-label">TSQLV6 · SQL-92 Cross Join, Number Generator &amp; Inner Join</span>
+                    <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+                  </div>
+                  <pre><code class="lang-tsql">USE TSQLV6;
+
+-- 1. Cross join (91 customers x 9 employees = 819 pairs)
+SELECT C.custid, E.empid
+FROM Sales.Customers AS C
+  CROSS JOIN HR.Employees AS E;
+
+-- 2. Generating integers 1..1000 via 3-way self cross join (pre-SQL 2022 pattern)
+SELECT D3.digit * 100 + D2.digit * 10 + D1.digit + 1 AS n
+FROM       dbo.Digits AS D1
+  CROSS JOIN dbo.Digits AS D2
+  CROSS JOIN dbo.Digits AS D3
+ORDER BY n;
+
+-- 3. SQL-92 Inner join (9 employees x 830 orders -> filtered to 830 matches)
+SELECT E.empid, E.firstname, E.lastname, O.orderid
+FROM HR.Employees AS E
+  INNER JOIN Sales.Orders AS O
+    ON E.empid = O.empid;</code></pre>
+                </figure>
+              </div>
+            </div>
+            <div role="tabpanel" aria-labelledby="tab-31-applied" hidden="until-found">
+              <div class="tab-panel-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header">
+                    <span class="code-label">Scheduling · Generating Shift Slots (CROSS) &amp; Matching Assignments (INNER)</span>
+                    <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+                  </div>
+                  <pre><code class="lang-tsql">-- Build every (ClinicRoom, ShiftSlot) combination for a daily schedule matrix
+SELECT R.room_code, S.slot_name, S.start_time
+FROM Clinic.Rooms AS R
+  CROSS JOIN Clinic.ShiftSlots AS S
+ORDER BY R.room_code, S.start_time;
+
+-- Match only rooms that actually have an assigned doctor today
+SELECT R.room_code, A.doctor_id, A.shift_date
+FROM Clinic.Rooms AS R
+  INNER JOIN Clinic.RoomAssignments AS A
+    ON R.room_id = A.room_id
+WHERE A.shift_date = '20250501';</code></pre>
+                </figure>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE LAB 3A -->
+        <div class="lab-panel" data-lab="ch3-joins" aria-labelledby="lab-3a-title">
+          <div class="lab-header">
+            <div>
+              <div class="lab-kicker">Interactive Lab 3A · Join Row-Matching Visualizer</div>
+              <h3 id="lab-3a-title">Compare All Five Join Types on Sample Customers &amp; Orders</h3>
+            </div>
+            <span class="chapter-meta-line">Live Row Simulator</span>
+          </div>
+          <p class="chapter-summary">
+            Sample inputs: <strong>Customers</strong> has <code>1</code>, <code>22</code> (no orders), and <code>48</code>; <strong>Orders</strong> has <code>10835</code> (cust 1), <code>10883</code> (cust 48), <code>10952</code> (cust 1), and <code>10999</code> (cust <code>NULL</code>). Switch join types to watch how Phases 1–3 build the result set.
+          </p>
+
+          <div class="filter-group" role="group" aria-label="Select join type" style="margin-block-end: var(--sp-4);">
+            <button type="button" class="filter-btn" data-join-type="cross" aria-pressed="false">CROSS JOIN</button>
+            <button type="button" class="filter-btn" data-join-type="inner" aria-pressed="false">INNER JOIN</button>
+            <button type="button" class="filter-btn" data-join-type="left" aria-pressed="true">LEFT OUTER</button>
+            <button type="button" class="filter-btn" data-join-type="right" aria-pressed="false">RIGHT OUTER</button>
+            <button type="button" class="filter-btn" data-join-type="full" aria-pressed="false">FULL OUTER</button>
+          </div>
+
+          <pre class="lqp-sql-lines" style="white-space: pre-wrap; margin-block-end: var(--sp-3);" data-out="join-sql"></pre>
+          <p class="chapter-summary" style="margin-block-end: 0.35rem;"><strong data-out="join-phases"></strong></p>
+          <p class="chapter-summary" style="margin-block-end: var(--sp-3);"><span data-out="join-note"></span> · <strong data-out="join-count"></strong></p>
+
+          <div tabindex="0" role="region" aria-label="Join visualizer output" class="table-wrapper" style="margin: 0;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>C.custid</th>
+                  <th>C.companyname</th>
+                  <th>O.orderid</th>
+                  <th>O.orderdate</th>
+                  <th>Row Origin</th>
+                </tr>
+              </thead>
+              <tbody data-out="join-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take · Always Alias Tables and Prefix Every Column</div>
+          <p>
+            Even when a column name like <code>orderdate</code> exists in only one joined table today, always prefix it with its table alias (<code>O.orderdate</code>). Six months later, if someone adds an <code>orderdate</code> column to another table in the join, unprefixed queries suddenly break with <code>Msg 209: Ambiguous column name</code>. Consistent two-letter aliases plus explicit SQL-92 <code>INNER JOIN</code> / <code>CROSS JOIN</code> syntax prevent both accidental cross joins and future schema-change regressions.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c31">
+          <h2 id="h-c31">Conclusion</h2>
+          <p>
+            That covers the foundation of the <code>JOIN</code> table operator: how logical join phases build from a Cartesian product to filtered inner matches, why SQL-92 syntax protects against accidental cross joins, and how table aliases govern column qualification across self joins and multi-table queries.
+          </p>
+          <p>
+            Next, we look at richer join patterns — composite multi-column keys, non-equi comparisons for unique pairs, and chaining three or more tables together cleanly.
+          </p>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc31">
+          <div class="quick-check-head">
+            <h2 id="h-qc31">Quick Check · Unit 3.1</h2>
+            <p>Check your grasp of join phases, aliasing, and SQL-92 safety.</p>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="In SQL-89 comma syntax (FROM A, B), omitting the join predicate in WHERE leaves a syntactically valid cross join that silently multiplies rows. SQL-92 INNER JOIN requires an ON clause and raises a syntax error if omitted.">
+            <div class="quiz-q-num">Question 1 of 2</div>
+            <p class="quiz-prompt">What happens if you intend an inner join in SQL-89 comma syntax (<code>FROM HR.Employees AS E, Sales.Orders AS O</code>) and accidentally omit the join predicate?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Unit 3.1 Question 1</legend>
+              <label class="quiz-option" data-feedback="SQL-89 comma syntax never uses an ON clause; omitting a WHERE predicate is still completely valid SQL syntax."><input type="radio" name="qc31-1" value="a"> SQL Server raises a parse error for a missing <code>ON</code> clause.</label>
+              <label class="quiz-option"><input type="radio" name="qc31-1" value="b"> SQL Server executes a valid cross join and multiplies the rows.</label>
+              <label class="quiz-option" data-feedback="T-SQL never auto-joins tables by matching column names when a predicate is omitted."><input type="radio" name="qc31-1" value="c"> SQL Server automatically joins on columns sharing the same name.</label>
+              <label class="quiz-option" data-feedback="Without a filter predicate, every row combination passes rather than producing zero rows."><input type="radio" name="qc31-1" value="d"> SQL Server returns zero rows until a <code>WHERE</code> clause is supplied.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="Once you assign an alias (Sales.Customers AS C) in the FROM clause, the table is renamed for the rest of the query; referencing the original table name Customers.custid fails with a multi-part identifier error.">
+            <div class="quiz-q-num">Question 2 of 2</div>
+            <p class="quiz-prompt">A query defines <code>FROM Sales.Customers AS C INNER JOIN Sales.Orders AS O</code> and then writes <code>ON Customers.custid = O.custid</code>. What is the result?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Unit 3.1 Question 2</legend>
+              <label class="quiz-option" data-feedback="Once a table alias is assigned in FROM, the original table name is no longer valid anywhere in that query."><input type="radio" name="qc31-2" value="a"> It succeeds because both the table name and alias remain in scope.</label>
+              <label class="quiz-option" data-feedback="ANSI_NULLS controls NULL comparison behavior, not table alias scoping; SQL Server treats this as an error, not a warning."><input type="radio" name="qc31-2" value="b"> It succeeds with a warning unless <code>SET ANSI_NULLS ON</code> is active.</label>
+              <label class="quiz-option"><input type="radio" name="qc31-2" value="c"> It fails because aliasing hides the original table name in the query.</label>
+              <label class="quiz-option" data-feedback="SQL Server does not silently downgrade an invalid table identifier in ON into a cross join."><input type="radio" name="qc31-2" value="d"> It silently falls back to a cross join between both input tables.</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="index.html"><span class="pager-dir">Previous</span><span class="pager-title">Chapter 3 Overview</span></a>
+        <a class="pager-card is-next" href="02-composite-non-equi-multi-joins.html" data-complete-unit="unit-3-1"><span class="pager-dir">Next</span><span class="pager-title">Unit 3.2 — Composite &amp; Multi-Joins</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>
+          Chapter 3 · Unit 3.1 · Joins. Progress persists locally in browser storage.
+        </p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/labs.js"></script>
+  <script src="../../labs.js"></script>
+</body>
+</html>

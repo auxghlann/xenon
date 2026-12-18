@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 6.5: Quiz &amp; Practice Exercises — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch06" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <div class="unit-meta-line">
+        <span class="unit-meta-pill">Unit 6.5 · Mastery Workbench</span>
+        <span>8 Quiz Items · 6 Guided Exercises</span>
+        <span>~15–25 min</span>
+      </div>
+      <h1>Chapter 6 Knowledge Check &amp; Practice Exercises</h1>
+      <p class="lede">
+        Check your command of <code>UNION</code>, <code>UNION ALL</code>, <code>INTERSECT</code>, <code>EXCEPT</code>, simulated multiset <code>ALL</code> operators, precedence, and table-expression wrappers in Part 1, then complete all 6 <code>TSQLV6</code> exercises in Part 2.
+      </p>
+
+      <h2 class="unit-subhead">Part 1 · Chapter 6 Knowledge Check (8 Items)</h2>
+      <section class="quiz-section" data-quiz-section aria-label="Chapter 6 Knowledge Check">
+        <!-- Q1 -->
+        <article class="quiz-card" data-quiz-id="ch6-q1" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Unit 6.1: Set operators require equal column counts and implicitly convertible (compatible) data types, with the lower-precedence type converted to the higher-precedence type.">
+          <div class="quiz-q-num">Question 1 of 8</div>
+          <p class="quiz-prompt">Which condition is required for two queries to be valid inputs to a T-SQL set operator?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1 choices</legend>
+            <label class="quiz-option" data-feedback="Identical column names are good practice, not a requirement—Query 1 supplies the output column names automatically."><input type="radio" name="ch6-q1" value="a"> Identical column names and identical data types in both queries.</label>
+            <label class="quiz-option" data-feedback="Individual input queries to a set operator are forbidden from having presentation ORDER BY clauses."><input type="radio" name="ch6-q1" value="b"> Matching presentation ORDER BY clauses on both queries.</label>
+            <label class="quiz-option"><input type="radio" name="ch6-q1" value="c"> Equal column counts and compatible (implicitly convertible) corresponding data types.</label>
+            <label class="quiz-option" data-feedback="Set operators routinely combine rows from completely different tables (such as HR.Employees and Sales.Customers)."><input type="radio" name="ch6-q1" value="d"> Both input queries must read from the same base table or schema.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q2 -->
+        <article class="quiz-card" data-quiz-id="ch6-q2" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Unit 6.1: Set operators use distinctness-based comparison (not equality =), treating NULL as not distinct from NULL so matching NULL rows intersect and deduplicate cleanly.">
+          <div class="quiz-q-num">Question 2 of 8</div>
+          <p class="quiz-prompt">Why does <code>(UK, NULL, London)</code> appear in <code>HR.Employees INTERSECT Sales.Customers</code> without any <code>IS NULL</code> check?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 2 choices</legend>
+            <label class="quiz-option" data-feedback="Set operators preserve NULL values untouched—they never substitute empty strings for NULL."><input type="radio" name="ch6-q2" value="a"> Because INTERSECT converts NULL strings into empty strings before comparing.</label>
+            <label class="quiz-option"><input type="radio" name="ch6-q2" value="b"> Because set operators use distinctness-based comparison, where NULL is not distinct from NULL.</label>
+            <label class="quiz-option" data-feedback="INTERSECT compares all projected columns, including nullable columns like region."><input type="radio" name="ch6-q2" value="c"> Because INTERSECT ignores nullable columns and compares only NOT NULL columns.</label>
+            <label class="quiz-option" data-feedback="Standard three-valued logic evaluates NULL = NULL to UNKNOWN; set operators specifically use distinctness instead of =."><input type="radio" name="ch6-q2" value="d"> Because SQL Server evaluates NULL = NULL to TRUE inside FROM and INTERSECT.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q3 -->
+        <article class="quiz-card" data-quiz-id="ch6-q3" data-quiz-type="mcq" data-answer="a"
+          data-explanation="Unit 6.1: T-SQL provides implicit DISTINCT for UNION, INTERSECT, and EXCEPT, but only implements the built-in ALL modifier for UNION (UNION ALL).">
+          <div class="quiz-q-num">Question 3 of 8</div>
+          <p class="quiz-prompt">Which set operator flavors are built directly into T-SQL syntax?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 3 choices</legend>
+            <label class="quiz-option"><input type="radio" name="ch6-q3" value="a"> UNION, UNION ALL, INTERSECT, and EXCEPT.</label>
+            <label class="quiz-option" data-feedback="T-SQL does not support built-in INTERSECT ALL or EXCEPT ALL; both must be simulated with ROW_NUMBER()."><input type="radio" name="ch6-q3" value="b"> UNION, UNION ALL, INTERSECT, INTERSECT ALL, EXCEPT, and EXCEPT ALL.</label>
+            <label class="quiz-option" data-feedback="T-SQL does not allow typing the keyword DISTINCT explicitly after UNION, INTERSECT, or EXCEPT."><input type="radio" name="ch6-q3" value="c"> UNION DISTINCT, INTERSECT DISTINCT, and EXCEPT DISTINCT.</label>
+            <label class="quiz-option" data-feedback="T-SQL uses EXCEPT rather than MINUS, and supports INTERSECT natively."><input type="radio" name="ch6-q3" value="d"> UNION, UNION ALL, and MINUS.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q4 -->
+        <article class="quiz-card" data-quiz-id="ch6-q4" data-quiz-type="mcq" data-answer="d"
+          data-explanation="Unit 6.2 &amp; 6.3: Partitioning ROW_NUMBER() by all compared columns numbers occurrences 1..x and 1..y; INTERSECT then matches min(x, y) pairs and EXCEPT retains surplus x - y rows.">
+          <div class="quiz-q-num">Question 4 of 8</div>
+          <p class="quiz-prompt">When simulating <code>INTERSECT ALL</code> or <code>EXCEPT ALL</code> in T-SQL, which columns must appear inside <code>ROW_NUMBER() OVER(PARTITION BY ...)</code>?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 4 choices</legend>
+            <label class="quiz-option" data-feedback="Partitioning only by the primary key gives every row rownum = 1 and fails to distinguish duplicate attribute combinations."><input type="radio" name="ch6-q4" value="a"> Only the primary key column of each base table.</label>
+            <label class="quiz-option" data-feedback="Omitting PARTITION BY numbers the entire table sequentially instead of counting occurrences of each identical row."><input type="radio" name="ch6-q4" value="b"> No PARTITION BY clause—only ORDER BY (SELECT 0).</label>
+            <label class="quiz-option" data-feedback="Partitioning only by nullable columns merges rows that have different non-NULL columns like country or city."><input type="radio" name="ch6-q4" value="c"> Only the nullable columns that might contain NULL values.</label>
+            <label class="quiz-option"><input type="radio" name="ch6-q4" value="d"> All participating attributes being compared across the two input queries.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q5 -->
+        <article class="quiz-card" data-quiz-id="ch6-q5" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Unit 6.4: INTERSECT has higher precedence than EXCEPT, so Suppliers EXCEPT Employees INTERSECT Customers evaluates (Employees INTERSECT Customers) first (28 rows) instead of (Suppliers EXCEPT Employees) first (3 rows).">
+          <div class="quiz-q-num">Question 5 of 8</div>
+          <p class="quiz-prompt">How does SQL Server group <code>Suppliers EXCEPT Employees INTERSECT Customers</code> when no parentheses are present?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 5 choices</legend>
+            <label class="quiz-option" data-feedback="Left-to-right order applies only to operators of equal precedence (UNION and EXCEPT); INTERSECT outranks both."><input type="radio" name="ch6-q5" value="a"> (Suppliers EXCEPT Employees) INTERSECT Customers.</label>
+            <label class="quiz-option"><input type="radio" name="ch6-q5" value="b"> Suppliers EXCEPT (Employees INTERSECT Customers).</label>
+            <label class="quiz-option" data-feedback="The query compiles without error using standard SQL set-operator precedence rules."><input type="radio" name="ch6-q5" value="c"> It fails with a syntax error until parentheses are added.</label>
+            <label class="quiz-option" data-feedback="EXCEPT is noncommutative and is never rewritten as a symmetric intersection with Suppliers."><input type="radio" name="ch6-q5" value="d"> (Suppliers INTERSECT Customers) EXCEPT Employees.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q6 (Spaced Review from Ch 5) -->
+        <article class="quiz-card" data-quiz-id="ch6-q6" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Spaced Review (Chapter 5, Unit 5.3): WITH SCHEMABINDING prevents dropping or altering referenced base tables/columns, requiring explicit column lists (no *) and two-part schema-qualified names.">
+          <div class="quiz-q-num">Question 6 of 8 · Spaced Review</div>
+          <p class="quiz-prompt">Which view option prevents someone from dropping a base-table column referenced by a view?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 6 choices</legend>
+            <label class="quiz-option" data-feedback="WITH ENCRYPTION obfuscates view source text in metadata; it does not block DDL changes on base tables."><input type="radio" name="ch6-q6" value="a"> WITH ENCRYPTION</label>
+            <label class="quiz-option" data-feedback="WITH CHECK OPTION guards INSERT/UPDATE data modifications against the view's WHERE filter—not base-table DDL drops."><input type="radio" name="ch6-q6" value="b"> WITH CHECK OPTION</label>
+            <label class="quiz-option"><input type="radio" name="ch6-q6" value="c"> WITH SCHEMABINDING</label>
+            <label class="quiz-option" data-feedback="MAXRECURSION is a query hint for recursive CTEs, not a view schema-protection option."><input type="radio" name="ch6-q6" value="d"> OPTION (MAXRECURSION 0)</label>
+          </fieldset>
+        </article>
+
+        <!-- Q7 (Text) -->
+        <article class="quiz-card" data-quiz-id="ch6-q7" data-quiz-type="text"
+          data-wrong-hint="Name the single set operator that has higher precedence than UNION and EXCEPT in SQL."
+          data-answer="intersect"
+          data-explanation="Unit 6.4: INTERSECT has higher precedence than UNION and EXCEPT, so it evaluates first unless overridden by parentheses.">
+          <div class="quiz-q-num">Question 7 of 8</div>
+          <p class="quiz-prompt">Which single set operator has higher precedence than both <code>UNION</code> and <code>EXCEPT</code>?</p>
+          <div class="quiz-input-row">
+            <input type="text" class="quiz-text-input" aria-label="Question 7 answer" placeholder="Type one keyword...">
+          </div>
+        </article>
+
+        <!-- Q8 (Text) -->
+        <article class="quiz-card" data-quiz-id="ch6-q8" data-quiz-type="text"
+          data-wrong-hint="Specify the two-word operator you should default to when unifying disjoint sets so SQL Server skips duplicate elimination."
+          data-answer="union all"
+          data-explanation="Unit 6.1: When combining disjoint sets where duplicates cannot exist, UNION ALL produces the same rows as UNION without paying duplicate-removal overhead.">
+          <div class="quiz-q-num">Question 8 of 8</div>
+          <p class="quiz-prompt">Which two-word set operator should you choose by default when unifying two disjoint datasets where duplicates are impossible?</p>
+          <div class="quiz-input-row">
+            <input type="text" class="quiz-text-input" aria-label="Question 8 answer" placeholder="Type two words...">
+          </div>
+        </article>
+
+        <div class="quiz-summary-bar">
+          <div><strong data-quiz-score>Answer the questions above and select Check answers.</strong></div>
+          <div style="display:flex; gap:0.5rem;">
+            <button type="button" class="btn btn-primary btn-sm" data-quiz-grade>Check answers</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-quiz-reset>Reset quiz</button>
+          </div>
+        </div>
+      </section>
+
+      <h2 class="unit-subhead">Part 2 · Guided Practice Exercises (1–6)</h2>
+      <p>
+        Connect to <code>TSQLV6</code> to test Exercises 2 through 6 (Exercise 1 is conceptual; Exercise 2 needs no base table).
+      </p>
+
+      <div class="exercise-list">
+        <!-- Ex 1 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 1: UNION ALL vs. UNION Equivalence and Choice</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch6-ex1"> Mark solved</label>
+          </div>
+          <p>
+            Explain the difference between <code>UNION ALL</code> and <code>UNION</code>. When are the two logically equivalent, and which should you use in that situation?
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Think about sets vs. multisets, disjoint inputs (like 2021 sales vs. 2022 sales), and duplicate-removal work in the execution plan.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution</summary>
+            <div class="disclosure-body">
+              <p>
+                <code>UNION ALL</code> combines both inputs as a multiset without eliminating duplicates; <code>UNION</code> (implied <code>DISTINCT</code>) eliminates duplicates and returns a set. They are equivalent whenever duplicates cannot occur (such as unifying disjoint sets like 2021 sales and 2022 sales). In that case, always use <code>UNION ALL</code> to avoid paying an unnecessary performance penalty for duplicate checking.
+              </p>
+            </div>
+          </details>
+        </article>
+
+        <!-- Ex 2 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 2: Generate a Virtual 1–10 Numbers Table Without Loops or GENERATE_SERIES</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch6-ex2"> Mark solved</label>
+          </div>
+          <p>
+            Write a query that produces a single column <code>n</code> containing integers 1 through 10 without using loops or <code>GENERATE_SERIES</code> (expected: 10 rows; presentation order not required).
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Chain constant <code>SELECT</code> statements (with no <code>FROM</code> clause) via <code>UNION ALL</code>, aliasing <code>1 AS n</code> in the first query—or use a multi-row <code>VALUES</code> table value constructor.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution (UNION ALL &amp; VALUES Alternative)</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 2 Solutions</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">-- Approach 1: UNION ALL of constant SELECT queries
+SELECT 1 AS n
+UNION ALL SELECT 2
+UNION ALL SELECT 3
+UNION ALL SELECT 4
+UNION ALL SELECT 5
+UNION ALL SELECT 6
+UNION ALL SELECT 7
+UNION ALL SELECT 8
+UNION ALL SELECT 9
+UNION ALL SELECT 10;
+
+-- Approach 2: Standard VALUES table value constructor
+SELECT n
+FROM (VALUES(1),(2),(3),(4),(5),(6),(7),(8),(9),(10)) AS Nums(n);</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+
+        <!-- Ex 3 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 3: Customer-Employee Pairs Active in Jan 2022 But Not Feb 2022</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch6-ex3"> Mark solved</label>
+          </div>
+          <p>
+            Query <code>Sales.Orders</code> to return distinct <code>(custid, empid)</code> pairs with order activity in January 2022 but not in February 2022 (expected: 50 rows).
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Use half-open date predicates (<code>&gt;= '20220101' AND &lt; '20220201'</code> vs. <code>&gt;= '20220201' AND &lt; '20220301'</code>) separated by <code>EXCEPT</code>.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 3 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">USE TSQLV6;
+
+SELECT custid, empid
+FROM Sales.Orders
+WHERE orderdate &gt;= '20220101' AND orderdate &lt; '20220201'
+
+EXCEPT
+
+SELECT custid, empid
+FROM Sales.Orders
+WHERE orderdate &gt;= '20220201' AND orderdate &lt; '20220301';</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+
+        <!-- Ex 4 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 4: Customer-Employee Pairs Active in Both Jan 2022 and Feb 2022</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch6-ex4"> Mark solved</label>
+          </div>
+          <p>
+            Query <code>Sales.Orders</code> to return distinct <code>(custid, empid)</code> pairs active in <em>both</em> January 2022 and February 2022 (expected: 5 rows: <code>(20,3), (39,9), (46,5), (67,1), (71,4)</code>).
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Replace <code>EXCEPT</code> from Exercise 3 with <code>INTERSECT</code>.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 4 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">SELECT custid, empid
+FROM Sales.Orders
+WHERE orderdate &gt;= '20220101' AND orderdate &lt; '20220201'
+
+INTERSECT
+
+SELECT custid, empid
+FROM Sales.Orders
+WHERE orderdate &gt;= '20220201' AND orderdate &lt; '20220301';</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+
+        <!-- Ex 5 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 5: Active in Jan 2022 and Feb 2022, But Not in 2021</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch6-ex5"> Mark solved</label>
+          </div>
+          <p>
+            Extend Exercise 4 to exclude pairs that had any order activity during calendar year 2021 (expected: 2 rows: <code>(67,1)</code> and <code>(46,5)</code>).
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Chain <code>EXCEPT</code> with a 2021 query after the <code>INTERSECT</code>. Default precedence already runs <code>INTERSECT</code> first, and adding parentheses makes the intent unmistakable.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 5 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">(SELECT custid, empid
+ FROM Sales.Orders
+ WHERE orderdate &gt;= '20220101' AND orderdate &lt; '20220201'
+
+ INTERSECT
+
+ SELECT custid, empid
+ FROM Sales.Orders
+ WHERE orderdate &gt;= '20220201' AND orderdate &lt; '20220301')
+
+EXCEPT
+
+SELECT custid, empid
+FROM Sales.Orders
+WHERE orderdate &gt;= '20210101' AND orderdate &lt; '20220101';</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+
+        <!-- Ex 6 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 6: Segment-Preserving Sort on Employees UNION ALL Suppliers</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch6-ex6"> Mark solved</label>
+          </div>
+          <p>
+            Modify <code>SELECT country, region, city FROM HR.Employees UNION ALL SELECT country, region, city FROM Production.Suppliers;</code> so all Employee rows are guaranteed to appear before all Supplier rows, sorted by <code>country, region, city</code> within each segment (expected: 38 rows, 3 columns returned).
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Project <code>1 AS sortcol</code> in the Employees branch and <code>2</code> in the Suppliers branch inside a derived table, then select only <code>country, region, city</code> in the outer query with <code>ORDER BY sortcol, country, region, city</code>.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 6 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">SELECT country, region, city
+FROM (SELECT 1 AS sortcol, country, region, city
+      FROM HR.Employees
+
+      UNION ALL
+
+      SELECT 2, country, region, city
+      FROM Production.Suppliers) AS D
+ORDER BY sortcol, country, region, city;</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+      </div>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="04-precedence-and-logical-phases.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 6.4 — Precedence &amp; Logical Phases</span></a>
+        <a class="pager-card is-next" href="../ch07/index.html"><span class="pager-dir">Next Chapter</span><span class="pager-title">Chapter 7 — T-SQL for Data Analysis</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>Chapter 6 · Set Operators · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

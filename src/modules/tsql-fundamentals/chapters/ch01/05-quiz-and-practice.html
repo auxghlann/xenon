@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 1.5: Knowledge Check & Practice — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch01" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header" style="margin-block-end: var(--sp-8);">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 1</span><span>Unit 1.5</span><span>Mastery Assessment</span></div>
+        <h1>Knowledge Check and Applied Practice Workbench</h1>
+        <p class="lede">
+          Test your understanding across all four Chapter 1 units with 8 graded questions, then work through 3 hands-on DDL and normalization exercises.
+        </p>
+      </header>
+
+      <section id="knowledge-check" class="lesson-unit" aria-labelledby="h-quiz">
+        <div class="unit-header">
+          <span class="unit-code">Check</span>
+          <h2 id="h-quiz">Chapter 1 Knowledge Check</h2>
+        </div>
+        <p>
+          Verify your mastery of Chapter 1 fundamentals. Score at least 6/8 (70%) to mark the knowledge check complete in your module progress.
+        </p>
+
+        <!-- Q1 -->
+        <article class="quiz-card" data-quiz-id="ch1-q1" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Unit 1.1: Both SELECT and TRUNCATE belong to DML (Data Manipulation Language), alongside INSERT, UPDATE, DELETE, and MERGE. Classifying TRUNCATE as DDL or excluding SELECT from DML are common misconceptions.">
+          <div class="quiz-q-num">Question 1 of 8 · SQL Categories</div>
+          <p class="quiz-prompt">Which pair of statements both belong strictly to DML (Data Manipulation Language)?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1 options</legend>
+            <label class="quiz-option" data-feedback="CREATE defines schema objects and belongs to DDL, not DML."><input type="radio" name="ch1-q1" value="a"> <code>CREATE</code> and <code>TRUNCATE</code></label>
+            <label class="quiz-option"><input type="radio" name="ch1-q1" value="b"> <code>SELECT</code> and <code>TRUNCATE</code></label>
+            <label class="quiz-option" data-feedback="ALTER modifies object definitions and belongs to DDL, not DML."><input type="radio" name="ch1-q1" value="c"> <code>ALTER</code> and <code>MERGE</code></label>
+            <label class="quiz-option" data-feedback="GRANT manages security permissions and belongs to DCL, not DML."><input type="radio" name="ch1-q1" value="d"> <code>GRANT</code> and <code>DELETE</code></label>
+          </fieldset>
+        </article>
+
+        <!-- Q2 -->
+        <article class="quiz-card" data-quiz-id="ch1-q2" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Unit 1.1: Cantor's definition of a set requires distinct elements (enforced by keys; otherwise a table is a multiset/bag) and defines no order among elements. Columns are identified by name and rows by key, never by implicit position.">
+          <div class="quiz-q-num">Question 2 of 8 · Set Theory</div>
+          <p class="quiz-prompt">A table in SQL Server has no primary key or unique constraint and contains duplicate rows. Under set theory, what does this table actually represent?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 2 options</legend>
+            <label class="quiz-option" data-feedback="A relation requires unique tuples and has no implicit row ordering; duplicates disqualify it from being a mathematical set."><input type="radio" name="ch1-q2" value="a"> A relation in 1NF with implicit ordering</label>
+            <label class="quiz-option" data-feedback="A closed-world relation cannot contain duplicate propositions; repeating identical rows violates set distinctness."><input type="radio" name="ch1-q2" value="b"> A closed-world proposition relation</label>
+            <label class="quiz-option"><input type="radio" name="ch1-q2" value="c"> A multiset (or bag) instead of a set</label>
+            <label class="quiz-option" data-feedback="Snowflake dimensions describe data warehouse schema topology, not the set-theory name for a collection with duplicates."><input type="radio" name="ch1-q2" value="d"> A denormalized snowflake dimension</label>
+          </fieldset>
+        </article>
+
+        <!-- Q3 -->
+        <article class="quiz-card" data-quiz-id="ch1-q3" data-quiz-type="mcq" data-answer="a"
+          data-explanation="Unit 1.2: Defining columns like qty2020, qty2021, and qty2022 does not violate 1NF; it simply imposes a model constraint limiting the table to three specific years.">
+          <div class="quiz-q-num">Question 3 of 8 · Normalization</div>
+          <p class="quiz-prompt">How does relational normalization classify a <code>YearlySales(salesperson, qty2020, qty2021, qty2022)</code> table?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 3 options</legend>
+            <label class="quiz-option"><input type="radio" name="ch1-q3" value="a"> It does not violate 1NF; it imposes a constraint restricting data to those three years.</label>
+            <label class="quiz-option" data-feedback="Separate scalar columns per year do not violate atomicity; relational theory does not classify fixed scalar columns as a 1NF violation."><input type="radio" name="ch1-q3" value="b"> It violates 1NF because mimicking arrays is forbidden in relational theory.</label>
+            <label class="quiz-option" data-feedback="Each year column depends directly on salesperson, not transitively through another nonkey column."><input type="radio" name="ch1-q3" value="c"> It violates 3NF due to transitive dependencies among the year columns.</label>
+            <label class="quiz-option" data-feedback="SQL Server&#x27;s CREATE TABLE parser accepts this table definition without any syntax or normalization error."><input type="radio" name="ch1-q3" value="d"> It is rejected automatically by SQL Server's CREATE TABLE parser.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q4 -->
+        <article class="quiz-card" data-quiz-id="ch1-q4" data-quiz-type="mcq" data-answer="d"
+          data-explanation="Unit 1.2: When Orders has PK (orderid) and contains both customerid and companyname, both depend on the whole key (2NF holds), but companyname depends on nonkey attribute customerid — a transitive dependency that violates 3NF.">
+          <div class="quiz-q-num">Question 4 of 8 · 2NF vs. 3NF</div>
+          <p class="quiz-prompt">In <code>Orders(orderid [PK], orderdate, customerid, companyname)</code>, why does keeping <code>companyname</code> inside <code>Orders</code> violate 3NF (even though 2NF is satisfied)?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 4 options</legend>
+            <label class="quiz-option" data-feedback="Having a single-column primary key actually guarantees 2NF holds; it is not the reason 3NF fails."><input type="radio" name="ch1-q4" value="a"> Because <code>orderid</code> is a single-column rather than composite key</label>
+            <label class="quiz-option" data-feedback="Storing a company name string is an atomic text value, not a 1NF or 3NF atomicity violation."><input type="radio" name="ch1-q4" value="b"> Because <code>companyname</code> is a compound non-atomic text column</label>
+            <label class="quiz-option" data-feedback="A partial dependency on part of the primary key violates 2NF and is impossible when the primary key has only one column."><input type="radio" name="ch1-q4" value="c"> Because <code>companyname</code> depends on only part of the primary key</label>
+            <label class="quiz-option"><input type="radio" name="ch1-q4" value="d"> Because <code>companyname</code> depends transitively on <code>customerid</code></label>
+          </fieldset>
+        </article>
+
+        <!-- Q5 -->
+        <article class="quiz-card" data-quiz-id="ch1-q5" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Unit 1.3: SQL Server can write to multiple data files (.mdf/.ndf) in parallel, but writes to only one transaction log file (.ldf) sequentially at a time, so multiple log files give no performance benefit.">
+          <div class="quiz-q-num">Question 5 of 8 · Physical Storage</div>
+          <p class="quiz-prompt">Adding a second transaction log file (<code>.ldf</code>) on another disk drive improves write throughput by letting SQL Server stripe log writes in parallel. True or false?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 5 options</legend>
+            <label class="quiz-option" data-feedback="Transaction log writes are strictly sequential to one file at a time rather than striped in parallel, so extra .ldf files do not improve write throughput."><input type="radio" name="ch1-q5" value="a"> True — SQL Server stripes writes across multiple log files in parallel.</label>
+            <label class="quiz-option"><input type="radio" name="ch1-q5" value="b"> False — SQL Server writes sequentially to only one log file at a time.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q6 -->
+        <article class="quiz-card" data-quiz-id="ch1-q6" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Unit 1.3: The Resource database is hidden and read-only, storing definitions of all system objects (which appear in the sys schema of each database). tempdb is recreated from model on every restart.">
+          <div class="quiz-q-num">Question 6 of 8 · System Databases</div>
+          <p class="quiz-prompt">Which SQL Server system database is hidden and read-only, holding the definitions of all system objects surfaced in every database's <code>sys</code> schema?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 6 options</legend>
+            <label class="quiz-option" data-feedback="master stores instance-level metadata such as logins, configuration, and database catalog entries, and it is visible rather than hidden."><input type="radio" name="ch1-q6" value="a"> <code>master</code></label>
+            <label class="quiz-option" data-feedback="model serves as the template for newly created user databases, not the hidden store of system object definitions."><input type="radio" name="ch1-q6" value="b"> <code>model</code></label>
+            <label class="quiz-option"><input type="radio" name="ch1-q6" value="c"> <code>Resource</code></label>
+            <label class="quiz-option" data-feedback="msdb stores SQL Server Agent jobs, schedules, alerts, and backup history rather than system object definitions."><input type="radio" name="ch1-q6" value="d"> <code>msdb</code></label>
+          </fieldset>
+        </article>
+
+        <!-- Q7 (Fill-in-the-blank) -->
+        <article class="quiz-card" data-quiz-id="ch1-q7" data-quiz-type="text" data-wrong-hint="Think about SQL&#x27;s three-valued logic for table integrity: CHECK constraints accept both TRUE and UNKNOWN, rejecting only one truth value." data-answer="false"
+          data-explanation="Unit 1.4: In SQL's three-valued logic, a CHECK constraint rejects an INSERT or UPDATE ONLY when the predicate evaluates to FALSE; both TRUE and UNKNOWN are accepted.">
+          <div class="quiz-q-num">Question 7 of 8 · Fill in the Blank (3VL &amp; Constraints)</div>
+          <p class="quiz-prompt">A <code>CHECK</code> constraint rejects a row modification only when its predicate evaluates to what truth value? (Enter one word: TRUE, FALSE, or UNKNOWN)</p>
+          <div class="quiz-input-row">
+            <label class="sr-only" for="ch1-q7-in">Truth value rejected by CHECK</label>
+            <input id="ch1-q7-in" class="quiz-text-input" type="text" placeholder="Type truth value..." autocomplete="off">
+          </div>
+        </article>
+
+        <!-- Q8 (Fill-in-the-blank T-SQL) -->
+        <article class="quiz-card" data-quiz-id="ch1-q8" data-quiz-type="text" data-wrong-hint="Filtered unique indexes exclude missing values with a WHERE clause on the nullable column ssn."
+          data-answer="where ssn is not null|where ssn is not null;"
+          data-explanation="Unit 1.4: To emulate Standard SQL's behavior (allowing multiple NULLs while enforcing uniqueness on non-NULL values) in SQL Server, add the filter clause WHERE ssn IS NOT NULL to a unique index.">
+          <div class="quiz-q-num">Question 8 of 8 · Fill in the Blank (T-SQL Filtered Unique Index)</div>
+          <p class="quiz-prompt">Complete the filtered unique index that emulates a Standard SQL single-column unique constraint on nullable column <code>ssn</code>: <code>CREATE UNIQUE INDEX idx_ssn_notnull ON dbo.Employees(ssn) _______________;</code></p>
+          <div class="quiz-input-row">
+            <label class="sr-only" for="ch1-q8-in">Missing WHERE clause</label>
+            <input id="ch1-q8-in" class="quiz-text-input" type="text" placeholder="WHERE ..." autocomplete="off">
+          </div>
+        </article>
+
+        <div class="quiz-summary-bar">
+          <div style="display: flex; gap: var(--sp-2); flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary" data-quiz-grade>Check answers</button>
+            <button type="button" class="btn btn-ghost" data-quiz-reset>Clear quiz</button>
+          </div>
+          <span class="chapter-meta-line" data-quiz-score aria-live="polite">Answer the questions above and select Check answers.</span>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           APPLIED PRACTICE WORKBENCH
+           ============================================================ -->
+      <section id="exercises" class="lesson-unit" aria-labelledby="h-exercises">
+        <div class="unit-header">
+          <span class="unit-code">Practice</span>
+          <h2 id="h-exercises">Applied Practice Workbench</h2>
+        </div>
+        <p>
+          Complete these three hands-on architecture, normalization, and DDL labs based on Chapter 1's schemas and rules, then reveal the progressive hints and verified T-SQL solutions.
+        </p>
+
+        <!-- Exercise 1 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 1-1: Diagnose Azure SQL vs. On-Premises &amp; System Database Scenarios</h3>
+            <label class="exercise-check">
+              <input type="checkbox" data-exercise-check="ch1-ex1">
+              <span>Mark solved</span>
+            </label>
+          </div>
+          <p>
+            A developer migrates an on-premises reporting script to <strong>Azure SQL Database (PaaS)</strong>. The script runs <code>USE TSQLV6;</code>, queries <code>ArchiveDB.Sales.Orders</code> using a three-part name, and creates a permanent helper table inside <code>tempdb</code> by connecting directly to <code>tempdb</code>. Identify which three behaviors change or fail in Azure SQL Database, and state which PaaS alternative preserves closest on-premises parity.
+          </p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint 1: Check cross-database naming and USE behavior</summary>
+              <div class="disclosure-body">
+                Review Unit 1.3: Azure SQL Database scopes each connection to a single database. Can you switch databases or use three-part names there?
+              </div>
+            </details>
+            <details class="disclosure">
+              <summary>Hint 2: Check system database connection limits</summary>
+              <div class="disclosure-body">
+                In Azure SQL Database, only one system database allows direct connections. Also remember what happens to <code>tempdb</code> on every restart in on-premises SQL Server.
+              </div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <ol>
+                  <li><strong>Three-part cross-database query (<code>ArchiveDB.Sales.Orders</code>):</strong> Fails — Azure SQL Database does not support cross-database / three-part name queries.</li>
+                  <li><strong><code>USE TSQLV6;</code>:</strong> Cannot switch between databases in Azure SQL Database (it only succeeds as a safety check if the session is already connected to <code>TSQLV6</code>).</li>
+                  <li><strong>Direct connection to <code>tempdb</code>:</strong> Fails — in Azure SQL Database you can connect directly only to <code>master</code> among system databases (temporary tables still execute inside <code>tempdb</code> implicitly, and even on-premises you should never store permanent objects in <code>tempdb</code> because it is recreated from <code>model</code> on every restart).</li>
+                  <li><strong>PaaS alternative with closest parity:</strong> <strong>Azure SQL Managed Instance</strong> supports cross-database three-part queries, <code>USE</code> switching, and direct connections to <code>master</code>, <code>model</code>, <code>tempdb</code>, and <code>msdb</code>.</li>
+                </ol>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Exercise 1-2 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 1-2: Normalize a Course Enrollment Table to 3NF</h3>
+            <label class="exercise-check">
+              <input type="checkbox" data-exercise-check="ch1-ex2">
+              <span>Mark solved</span>
+            </label>
+          </div>
+          <p>
+            Consider the relation <code>Enrollments(studentid, courseid, studentname, enrolldate, deptid, deptname)</code> with composite primary key <code>(studentid, courseid)</code>. Assume each student has one <code>studentname</code>, each course belongs to one department (<code>deptid</code>), and each department has one <code>deptname</code>. Decompose this schema step-by-step into <strong>2NF</strong> and then <strong>3NF</strong>, naming every primary key and foreign key.
+          </p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint 1: Find partial dependencies on (studentid, courseid)</summary>
+              <div class="disclosure-body">
+                Which attributes depend only on <code>studentid</code>? Which depend only on <code>courseid</code>? Which genuinely require both <code>(studentid, courseid)</code>?
+              </div>
+            </details>
+            <details class="disclosure">
+              <summary>Hint 2: Spot the transitive dependency left after 2NF</summary>
+              <div class="disclosure-body">
+                Once you pull <code>Courses(courseid, deptid, deptname)</code> into its own table, notice that <code>deptname</code> depends on the nonkey attribute <code>deptid</code>.
+              </div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <p><strong>After 2NF (removing partial dependencies):</strong></p>
+                <ul>
+                  <li><code>Students(studentid [PK], studentname)</code></li>
+                  <li><code>Courses(courseid [PK], deptid, deptname)</code> — still violates 3NF because <code>deptname</code> depends transitively on <code>deptid</code>.</li>
+                  <li><code>Enrollments(studentid [PK, FK -&gt; Students], courseid [PK, FK -&gt; Courses], enrolldate)</code></li>
+                </ul>
+                <p><strong>After 3NF (removing transitive dependency):</strong></p>
+                <ul>
+                  <li><code>Students(studentid [PK], studentname)</code></li>
+                  <li><code>Departments(deptid [PK], deptname)</code></li>
+                  <li><code>Courses(courseid [PK], deptid [FK -&gt; Departments])</code></li>
+                  <li><code>Enrollments(studentid [PK, FK -&gt; Students], courseid [PK, FK -&gt; Courses], enrolldate)</code></li>
+                </ul>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Exercise 1-3 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 1-3: Author Declarative DDL for Employees and Orders</h3>
+            <label class="exercise-check">
+              <input type="checkbox" data-exercise-check="ch1-ex3">
+              <span>Mark solved</span>
+            </label>
+          </div>
+          <p>
+            Write an idempotent T-SQL script targeting <code>TSQLV6</code> in the <code>dbo</code> schema that creates <code>dbo.Employees</code> and <code>dbo.Orders</code> with:
+          </p>
+          <ul>
+            <li>Explicit nullability (only <code>mgrid</code> and <code>ssn</code> nullable), statement-terminating semicolons, and <code>DROP TABLE IF EXISTS</code> cleanup ordering (child table dropped before parent table!).</li>
+            <li>Primary keys on <code>Employees.empid</code> and <code>Orders.orderid</code>.</li>
+            <li>Standard-SQL-style uniqueness on nullable <code>Employees.ssn</code> (allowing multiple <code>NULL</code>s but no duplicate non-NULL SSNs).</li>
+            <li>Foreign keys: <code>Orders.empid -&gt; Employees.empid</code> with explicit <code>ON DELETE NO ACTION</code>, and self-referencing <code>Employees.mgrid -&gt; Employees.empid</code>.</li>
+            <li>Check constraint ensuring <code>salary &gt; 0.00</code>, and default constraint setting <code>Orders.orderts</code> to <code>SYSDATETIME()</code>.</li>
+          </ul>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint 1: Drop order and nullable UNIQUE workaround</summary>
+              <div class="disclosure-body">
+                Because <code>dbo.Orders</code> references <code>dbo.Employees</code> via a foreign key, drop <code>dbo.Orders</code> before <code>dbo.Employees</code>. For nullable <code>ssn</code> allowing multiple <code>NULL</code>s, use a filtered unique index (<code>WHERE ssn IS NOT NULL</code>) instead of a <code>UNIQUE</code> constraint.
+              </div>
+            </details>
+            <details class="disclosure">
+              <summary>Verified T-SQL Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header">
+                    <span class="code-label">TSQLV6 · Exercise 1-3 Solution (ready for SSMS)</span>
+                    <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+                  </div>
+                  <pre><code class="lang-tsql">USE TSQLV6;
+
+DROP TABLE IF EXISTS dbo.Orders, dbo.Employees;
+
+CREATE TABLE dbo.Employees
+(
+  empid     INT         NOT NULL,
+  firstname VARCHAR(30) NOT NULL,
+  lastname  VARCHAR(30) NOT NULL,
+  hiredate  DATE        NOT NULL,
+  mgrid     INT         NULL,
+  ssn       VARCHAR(20) NULL,
+  salary    MONEY       NOT NULL,
+  CONSTRAINT PK_Employees
+    PRIMARY KEY(empid),
+  CONSTRAINT FK_Employees_Employees
+    FOREIGN KEY(mgrid) REFERENCES dbo.Employees(empid),
+  CONSTRAINT CHK_Employees_salary
+    CHECK(salary &gt; 0.00)
+);
+
+-- Emulate Standard SQL UNIQUE on nullable column (allows multiple NULLs)
+CREATE UNIQUE INDEX idx_ssn_notnull
+  ON dbo.Employees(ssn)
+  WHERE ssn IS NOT NULL;
+
+CREATE TABLE dbo.Orders
+(
+  orderid   INT         NOT NULL,
+  empid     INT         NOT NULL,
+  custid    VARCHAR(10) NOT NULL,
+  orderts   DATETIME2   NOT NULL
+    CONSTRAINT DFT_Orders_orderts DEFAULT(SYSDATETIME()),
+  qty       INT         NOT NULL,
+  CONSTRAINT PK_Orders
+    PRIMARY KEY(orderid),
+  CONSTRAINT FK_Orders_Employees
+    FOREIGN KEY(empid) REFERENCES dbo.Employees(empid)
+    ON DELETE NO ACTION
+);
+
+-- Cleanup when done testing:
+-- DROP TABLE IF EXISTS dbo.Orders, dbo.Employees;</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="04-tables-and-data-integrity.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 1.4 — Tables & Integrity</span></a>
+        <a class="pager-card is-next" href="../ch02/index.html"><span class="pager-dir">Next</span><span class="pager-title">Chapter 2 — Single-Table Queries</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>
+          Chapter 1 · Background to T-SQL Querying and Programming · Sample database: TSQLV6. Progress persists locally in browser storage.
+        </p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

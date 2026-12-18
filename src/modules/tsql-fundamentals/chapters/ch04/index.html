@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Chapter 4 Overview: Subqueries — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch04" data-unit="overview" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Module 04</span><span>5 Subtopics · 2 Labs · 10 Exercises</span></div>
+        <h1>Subqueries</h1>
+        <p class="lede">
+          <strong>Subqueries</strong> are nested <code>SELECT</code> statements embedded inside an outer query to supply scalar values, value lists, or existence tests dynamically at runtime. This chapter covers self-contained and correlated subqueries, <code>EXISTS</code>, running aggregates, and common subquery pitfalls.
+        </p>
+
+        <div class="module-meta-strip">
+          <span>Estimated study: 50–65 min</span>
+          <span>5 Subtopics (10–15 min each) · 2 Labs</span>
+          <span>Audience: Completed Chapters 1–3</span>
+        </div>
+
+        <div class="objectives-box">
+          <h2>What You Will Be Able to Do</h2>
+          <ul>
+            <li><strong>Write</strong> self-contained scalar and multivalued subqueries (<code>=</code>, <code>IN</code>, <code>BETWEEN</code>) to filter rows dynamically.</li>
+            <li><strong>Trace</strong> correlated subqueries row-by-row to compute per-group maxima, previous/next rows, and running totals.</li>
+            <li><strong>Choose</strong> between <code>EXISTS</code> / <code>NOT EXISTS</code> (two-valued logic) and <code>IN</code> / <code>NOT IN</code> (three-valued logic) safely when columns allow <code>NULL</code>.</li>
+            <li><strong>Diagnose</strong> silent subquery bugs caused by <code>NULL</code> propagation in <code>NOT IN</code> and unprefixed column substitution errors.</li>
+          </ul>
+        </div>
+      </header>
+
+      <section aria-labelledby="h-syllabus">
+        <h2 id="h-syllabus">Chapter 4 Roadmap</h2>
+        <p>Each unit stays focused on one core mental model with built-in predictions and interactive traces.</p>
+
+        <ol class="subtopic-list">
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 4.1</span>
+            <div>
+              <a class="subtopic-title" href="01-self-contained-subqueries.html">Self-Contained Subqueries (~12 min)</a>
+              <p class="subtopic-desc">Scalar vs. multivalued subqueries, single-value runtime rules, IN vs. joins, and finding missing ID gaps.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-4-1">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 4.2</span>
+            <div>
+              <a class="subtopic-title" href="02-correlated-subqueries-and-exists.html">Correlated Subqueries &amp; EXISTS (~15 min)</a>
+              <p class="subtopic-desc">Row-by-row outer dependency, Interactive Tracer Lab 4A, debugging via constant substitution, and two-valued EXISTS.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-4-2">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 4.3</span>
+            <div>
+              <a class="subtopic-title" href="03-previous-next-and-running-aggregates.html">Previous, Next &amp; Running Totals (~10 min)</a>
+              <p class="subtopic-desc">Finding neighboring rows without intrinsic row order, cumulative running sums, and composite tiebreaker recency.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-4-3">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 4.4</span>
+            <div>
+              <a class="subtopic-title" href="04-misbehaving-subqueries.html">Misbehaving Subqueries (~15 min)</a>
+              <p class="subtopic-desc">Interactive NULL-Trap Lab 4B (NOT IN vs. NOT EXISTS) and unprefixed inner-to-outer column substitution bugs.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-4-4">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 4.5</span>
+            <div>
+              <a class="subtopic-title" href="05-quiz-and-exercises.html">Knowledge Check &amp; Practice Exercises (1–10)</a>
+              <p class="subtopic-desc">8 graded mastery questions (including spaced review) plus 10 hands-on subquery exercises with hints and verified solutions.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
+          </li>
+        </ol>
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="../ch03/04-quiz-and-exercises.html"><span class="pager-dir">Previous</span><span class="pager-title">Chapter 3 Quiz &amp; Exercises</span></a>
+        <a class="pager-card is-next" href="01-self-contained-subqueries.html"><span class="pager-dir">Next</span><span class="pager-title">Unit 4.1 — Self-Contained Subqueries</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>
+          Chapter 4 · Subqueries · Sample database: TSQLV6. Progress persists locally in browser storage.
+        </p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

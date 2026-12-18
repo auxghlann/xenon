@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 1.4: Chapter 1 Quiz &amp; Case Exercises — Fundamentals of Data Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="fundamentals-of-data-engineering" data-storage-key="fde1e_progress_v1" data-chapter="ch01" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit" aria-labelledby="h-quiz-1">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 1 Assessment</span><span>Unit 1.4 · ~18 min</span></div>
+        <h1 id="h-quiz-1" style="margin-block-end: var(--sp-3);">Knowledge Check &amp; Applied Case Exercises</h1>
+        <p class="lede">
+          Score 70% or higher (6/8) on the Knowledge Check and work through the five architecture case studies below to master Chapter 1.
+        </p>
+
+        <h2 class="unit-subhead">Part 1 · Chapter 1 Knowledge Check (8 Questions)</h2>
+
+        <div class="quiz-stack">
+          <article class="quiz-card" data-quiz-id="fde-q1-1" data-quiz-type="mcq" data-answer="b"
+            data-explanation="The five stages are Generation, Storage, Ingestion, Transformation, and Serving. Security, data management, DataOps, data architecture, orchestration, and software engineering are the six cross-cutting undercurrents.">
+            <div class="quiz-q-num">Question 1 of 8</div>
+            <p class="quiz-prompt">Which set accurately lists the five core stages of the data engineering lifecycle?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Question 1</legend>
+              <label class="quiz-option" data-feedback="Security, DataOps, and Orchestration are cross-cutting undercurrents rather than the five sequential lifecycle stages."><input type="radio" name="fde-q1-1" value="a"> Security, DataOps, Orchestration, Modeling, and Dashboarding</label>
+              <label class="quiz-option"><input type="radio" name="fde-q1-1" value="b"> Generation, Storage, Ingestion, Transformation, and Serving</label>
+              <label class="quiz-option" data-feedback="Feature labeling, training, and scoring describe an ML workflow rather than the core data engineering lifecycle."><input type="radio" name="fde-q1-1" value="c"> Extraction, Cleansing, Feature Labeling, Training, and Scoring</label>
+              <label class="quiz-option" data-feedback="Procurement, cluster tuning, and governance mix business processes and undercurrents instead of lifecycle stages."><input type="radio" name="fde-q1-1" value="d"> Architecture, Procurement, Cluster Tuning, Governance, and BI</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card" data-quiz-id="fde-q1-2" data-quiz-type="mcq" data-answer="d"
+            data-explanation="Google's 2003 Google File System and 2004 MapReduce papers inspired Yahoo engineers to build and open-source Apache Hadoop in 2006, catalyzing the distributed open-source big data ecosystem alongside AWS public cloud services.">
+            <div class="quiz-q-num">Question 2 of 8</div>
+            <p class="quiz-prompt">Which mid-2000s milestones catalyzed the transition from monolithic relational systems to distributed "big data" engineering?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Question 2</legend>
+              <label class="quiz-option" data-feedback="Mainframe COBOL batch schedulers and tape archives belong to an earlier pre-distributed era of enterprise computing."><input type="radio" name="fde-q1-2" value="a"> Mainframe COBOL batch schedulers and proprietary tape-archive appliances</label>
+              <label class="quiz-option" data-feedback="Desktop spreadsheets and client-server GUI suites predate distributed scale-out data processing."><input type="radio" name="fde-q1-2" value="b"> Client-server GUI reporting suites and single-node desktop spreadsheets</label>
+              <label class="quiz-option" data-feedback="GDPR and serverless reverse-ETL connectors arrived more than a decade later, in the late 2010s and 2020s."><input type="radio" name="fde-q1-2" value="c"> GDPR privacy mandates and serverless reverse-ETL SaaS connectors</label>
+              <label class="quiz-option"><input type="radio" name="fde-q1-2" value="d"> GFS and MapReduce papers, Apache Hadoop, and AWS elastic cloud primitives</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card" data-quiz-id="fde-q1-3" data-quiz-type="mcq" data-answer="a"
+            data-explanation="Data maturity depends strictly on how effectively an organization integrates and leverages data for competitive advantage—not on its age, headcount, or annual revenue.">
+            <div class="quiz-q-num">Question 3 of 8</div>
+            <p class="quiz-prompt">A 90-year-old logistics firm earns $3B annually while departments reconcile KPIs manually in isolated spreadsheets. What determines its data maturity?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Question 3</legend>
+              <label class="quiz-option"><input type="radio" name="fde-q1-3" value="a"> How effectively it integrates and uses data for competitive advantage</label>
+              <label class="quiz-option" data-feedback="Company age and annual revenue do not measure data maturity; large established firms often remain at early maturity stages."><input type="radio" name="fde-q1-3" value="b"> Its total annual revenue combined with years operating in its market</label>
+              <label class="quiz-option" data-feedback="Raw data volume alone does not indicate maturity if that data sits siloed or unused for decisions."><input type="radio" name="fde-q1-3" value="c"> The raw terabyte volume stored inside its legacy ERP transaction logs</label>
+              <label class="quiz-option" data-feedback="Hiring researchers without reliable data foundations and adoption does not equate to organizational data maturity."><input type="radio" name="fde-q1-3" value="d"> The number of full-time PhD researchers hired into its R&amp;D division</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card" data-quiz-id="fde-q1-4" data-quiz-type="mcq" data-answer="c"
+            data-explanation="Quick wins in Stage 1 help prove value and maintain organizational willpower, but they almost always introduce technical debt—you need an explicit plan to pay down that debt before it throttles future delivery.">
+            <div class="quiz-q-num">Question 4 of 8</div>
+            <p class="quiz-prompt">When delivering early "quick wins" during Stage 1 (<em>Starting with Data</em>), what hidden risk must a data engineer actively manage?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Question 4</legend>
+              <label class="quiz-option" data-feedback="Heavy lineage catalog automation is typically a later-stage concern, not the main hidden hazard of fast early wins."><input type="radio" name="fde-q1-4" value="a"> Over-automating data lineage catalogs before stakeholders view reports</label>
+              <label class="quiz-option" data-feedback="Quick wins help sustain executive sponsorship rather than eliminating the need for ongoing alignment and funding."><input type="radio" name="fde-q1-4" value="b"> Eliminating all future need for executive sponsorship or funding</label>
+              <label class="quiz-option"><input type="radio" name="fde-q1-4" value="c"> Accumulating technical debt without a deliberate plan to reduce it</label>
+              <label class="quiz-option" data-feedback="Early turnkey SQL pipelines do not inherently lock an organization out of migrating to cloud warehouses later."><input type="radio" name="fde-q1-4" value="d"> Making SQL queries impossible to migrate onto cloud warehouses later</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card" data-quiz-id="fde-q1-5" data-quiz-type="mcq" data-answer="b"
+            data-explanation="Complacency and expensive hobby-project distractions are prime Stage 3 hazards: without continuous maintenance and strict focus on business value, even a Stage 3 leader can regress to an earlier stage.">
+            <div class="quiz-q-num">Question 5 of 8</div>
+            <p class="quiz-prompt">Which two hazards become especially dangerous once an organization reaches Stage 3 (<em>Leading with Data</em>)?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Question 5</legend>
+              <label class="quiz-option" data-feedback="Lacking executive awareness and basic cloud storage describes early-stage starting conditions, not a mature data leader."><input type="radio" name="fde-q1-5" value="a"> Lack of basic executive awareness and zero access to cloud storage</label>
+              <label class="quiz-option"><input type="radio" name="fde-q1-5" value="b"> Complacency in maintenance and pursuing expensive hobby tech projects</label>
+              <label class="quiz-option" data-feedback="Seamless source onboarding and self-service analytics are defining capabilities already achieved by this maturity stage."><input type="radio" name="fde-q1-5" value="c"> Inability to onboard new data sources or run self-service analytics</label>
+              <label class="quiz-option" data-feedback="Metadata catalogs, lineage, and governance are core practices established at high maturity rather than absent there."><input type="radio" name="fde-q1-5" value="d"> Complete absence of metadata catalogs, lineage, or governance rules</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card" data-quiz-id="fde-q1-6" data-quiz-type="mcq" data-answer="d"
+            data-explanation="SQL excels at declarative set-based analytics and transformations across warehouses and streaming engines, whereas tasks like stemming and tokenizing raw NLP text are far cleaner in Python or native Spark code.">
+            <div class="quiz-q-num">Question 6 of 8</div>
+            <p class="quiz-prompt">Which statement reflects a pragmatic engineering stance on SQL within the primary data engineering language stack?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Question 6</legend>
+              <label class="quiz-option" data-feedback="Distributed engines such as Spark and Flink added rich SQL interfaces instead of making SQL obsolete."><input type="radio" name="fde-q1-6" value="a"> SQL became obsolete once distributed Spark and Flink engines emerged.</label>
+              <label class="quiz-option" data-feedback="Forcing every task—such as raw NLP tokenization or custom text stemming—into SQL creates brittle, hard-to-maintain code."><input type="radio" name="fde-q1-6" value="b"> SQL should be used for every workload, including raw NLP tokenization.</label>
+              <label class="quiz-option" data-feedback="Modern analytical warehouses and query engines run SQL at petabyte scale and support semi-structured JSON parsing."><input type="radio" name="fde-q1-6" value="c"> SQL works only on small OLTP databases and cannot parse nested JSON.</label>
+              <label class="quiz-option"><input type="radio" name="fde-q1-6" value="d"> SQL is the core data lingua franca, paired with code when SQL fits poorly.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card" data-quiz-id="fde-q1-7" data-quiz-type="mcq" data-answer="a"
+            data-explanation="Type B (Build) engineers build custom scalable data tools and infrastructure specifically when those systems leverage the organization's core competency and competitive advantage—most often in Stages 2 and 3.">
+            <div class="quiz-q-num">Question 7 of 8</div>
+            <p class="quiz-prompt">When is hiring or operating as a <strong>Type B (Build)</strong> data engineer most justified?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Question 7</legend>
+              <label class="quiz-option"><input type="radio" name="fde-q1-7" value="a"> When custom data systems directly power a core competitive advantage</label>
+              <label class="quiz-option" data-feedback="Rebuilding commodity SaaS ingestion connectors that already exist off the shelf wastes time on undifferentiated heavy lifting."><input type="radio" name="fde-q1-7" value="b"> Whenever an off-the-shelf connector already solves standard SaaS ELT</label>
+              <label class="quiz-option" data-feedback="Building custom infrastructure before business goals are clear adds maintenance drag without proven return."><input type="radio" name="fde-q1-7" value="c"> Before an organization defines initial business goals in early Stage 1</label>
+              <label class="quiz-option" data-feedback="Copying hyperscaler tools for resume appeal rather than real business need creates unnecessary operational complexity."><input type="radio" name="fde-q1-7" value="d"> When the team wants to replicate hyperscaler frameworks for resumes</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card" data-quiz-id="fde-q1-8" data-quiz-type="mcq" data-answer="c"
+            data-explanation="Data analysts work daily with historical and current business metrics, making them domain experts who quickly spot definition drift, anomalies, and data quality bugs.">
+            <div class="quiz-q-num">Question 8 of 8</div>
+            <p class="quiz-prompt">How do downstream data analysts and data scientists typically differ in temporal focus and collaboration with data engineers?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Question 8</legend>
+              <label class="quiz-option" data-feedback="Data analysts do not typically build real-time deep learning systems, nor do data scientists own operational ERP schemas."><input type="radio" name="fde-q1-8" value="a"> Analysts build real-time deep learning, while scientists own ERP schemas.</label>
+              <label class="quiz-option" data-feedback="Cloud networking and PM sprint gatekeeping fall outside the core analyst versus scientist collaboration split."><input type="radio" name="fde-q1-8" value="b"> Analysts manage cloud networking, while scientists gatekeep PM sprints.</label>
+              <label class="quiz-option"><input type="radio" name="fde-q1-8" value="c"> Analysts examine past/present trends, while scientists model predictions.</label>
+              <label class="quiz-option" data-feedback="Serving external IoT apps and writing OLTP microcode are infrastructure and systems engineering concerns, not this role split."><input type="radio" name="fde-q1-8" value="d"> Analysts serve external IoT apps, while scientists write OLTP microcode.</label>
+            </fieldset>
+          </article>
+        </div>
+
+        <div class="quiz-summary-bar" style="margin-block-start: var(--sp-5);">
+          <div style="display: flex; gap: var(--sp-2);">
+            <button type="button" class="btn btn-primary" data-quiz-grade>Check answers</button>
+            <button type="button" class="btn btn-ghost" data-quiz-reset>Reset quiz</button>
+          </div>
+          <span class="chapter-meta-line" data-quiz-score aria-live="polite">Answer all 8 questions and select Check answers.</span>
+        </div>
+      </section>
+
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-ex-1">
+        <h2 id="h-ex-1" style="margin-block-end: var(--sp-3);">Part 2 · Applied Architecture Case Exercises (1–5)</h2>
+        <p>
+          Draft your architectural assessment or action plan for each scenario before opening the hint and reference solution. Check off each exercise as you complete it.
+        </p>
+
+        <div class="exercise-stack">
+          <!-- Exercise 1 -->
+          <article class="exercise-card">
+            <div class="exercise-head">
+              <div>
+                <span class="unit-meta-pill">Case Exercise 1 · Hierarchy of Needs &amp; Stage 1 Triage</span>
+                <h3>Rescuing a Premature Machine Learning Initiative</h3>
+              </div>
+              <label class="exercise-done-label"><input type="checkbox" data-exercise-check="fde-ex1-1"> Mark solved</label>
+            </div>
+            <p>
+              A mid-sized healthcare clinic chain hired two data scientists four months ago to predict patient no-shows. Booking records live across three clinic databases with inconsistent patient IDs, manual CSV dumps run only on Fridays, and neither data scientist has deployed a model. Leadership asks whether to hire a third data scientist. Write a 3-point recommendation explaining the real bottleneck and the immediate 90-day roadmap.
+            </p>
+            <details class="disclosure">
+              <summary>Hint</summary>
+              <div class="disclosure-body">
+                <p>Map the clinic's symptoms onto the Data Science Hierarchy of Needs (Tiers 1–3 vs. Tier 5) and Stage 1 data maturity rules.</p>
+              </div>
+            </details>
+            <details class="disclosure">
+              <summary>Reference Architecture Solution</summary>
+              <div class="disclosure-body">
+                <ol>
+                  <li><strong>Pause hiring another data scientist—hire or assign a Type A data engineer instead:</strong> The bottleneck sits in Tiers 1–3 of the Hierarchy of Needs (unreliable collection, manual weekly CSV movement, uncleaned entity IDs), forcing existing data scientists into 80% manual data prep.</li>
+                  <li><strong>Establish a Stage 1 turnkey foundation with executive sponsorship:</strong> Use managed connectors and a cloud warehouse (avoiding custom framework builds) to ingest all three clinic databases daily with a canonical, deduplicated patient identifier and basic data-quality checks.</li>
+                  <li><strong>Deliver visible quick wins first, then unlock ML:</strong> Ship an automated daily no-show rate dashboard by clinic/specialty within 30–45 days (documenting any quick-win debt to clean up), giving data scientists clean, automated historical training tables so they can spend &gt;90% of their time modeling and validating predictions.</li>
+                </ol>
+              </div>
+            </details>
+          </article>
+
+          <!-- Exercise 2 -->
+          <article class="exercise-card">
+            <div class="exercise-head">
+              <div>
+                <span class="unit-meta-pill">Case Exercise 2 · Type A vs. Type B Scope Boundary</span>
+                <h3>Auditing a Build-vs.-Buy Pipeline Proposal</h3>
+              </div>
+              <label class="exercise-done-label"><input type="checkbox" data-exercise-check="fde-ex1-2"> Mark solved</label>
+            </div>
+            <p>
+              At a Stage 2 fintech lender (4 data engineers), an engineer proposes building two systems from scratch in Go and Scala: (a) a custom ingestion framework to pull billing/support records from Stripe, Salesforce, and Zendesk, and (b) a proprietary sub-second credit-risk feature aggregator using unique partner telemetry that competitors lack. Classify each proposal on the Type A / Type B continuum and decide what to approve or reject.
+            </p>
+            <details class="disclosure">
+              <summary>Hint</summary>
+              <div class="disclosure-body">
+                <p>Remember what constrains Stage 2 scaling (team throughput) and the golden test: does custom code create competitive differentiation or undifferentiated heavy lifting?</p>
+              </div>
+            </details>
+            <details class="disclosure">
+              <summary>Reference Architecture Solution</summary>
+              <div class="disclosure-body">
+                <ul>
+                  <li><strong>Reject custom build for (a) SaaS ingestion — handle via Type A Abstraction:</strong> Pulling Stripe, Salesforce, and Zendesk schemas is commodity work with frequent upstream API churn. Hand-rolling and maintaining connectors consumes scarce Stage 2 team throughput for zero competitive advantage; buy a managed ELT connector or turnkey open-source tool.</li>
+                  <li><strong>Approve targeted Type B Build for (b) proprietary credit-risk feature aggregation:</strong> Sub-second underwriting over unique telemetry directly powers the lender's competitive moat and revenue margin. Reclaiming engineering hours from (a) lets the 4-person team invest production software engineering, automated testing, and DataOps rigor where custom building actually differentiates the business.</li>
+                </ul>
+              </div>
+            </details>
+          </article>
+
+          <!-- Exercise 3 -->
+          <article class="exercise-card">
+            <div class="exercise-head">
+              <div>
+                <span class="unit-meta-pill">Case Exercise 3 · External vs. Internal Serving Constraints</span>
+                <h3>Hardening an In-App Merchant Analytics Feature</h3>
+              </div>
+              <label class="exercise-done-label"><input type="checkbox" data-exercise-check="fde-ex1-3"> Mark solved</label>
+            </div>
+            <p>
+              Your internal BI team queries a single `fact_orders` table containing 12,000 merchants (20 internal analysts run ~150 queries/day). Product Management now wants to embed a live analytics tab inside the merchant web portal so all 12,000 merchants can slice their own sales every morning. Identify the three primary architectural shifts required before exposing this workload externally.
+            </p>
+            <details class="disclosure">
+              <summary>Hint</summary>
+              <div class="disclosure-body">
+                <p>Contrast internal BI concurrency, blast radius, and table tenancy against external-facing application feedback loops.</p>
+              </div>
+            </details>
+            <details class="disclosure">
+              <summary>Reference Architecture Solution</summary>
+              <div class="disclosure-body">
+                <ol>
+                  <li><strong>Concurrency &amp; Serving Engine Separation:</strong> Moving from 20 internal analysts to thousands of simultaneous merchant page loads changes the concurrency profile by orders of magnitude—serve pre-aggregated marts or a low-latency serving store rather than letting raw portal traffic hammer the internal analytical warehouse.</li>
+                  <li><strong>Strict Per-User Query &amp; Blast-Radius Limits:</strong> Constrain external queries to parameterized templates, bounded date windows, pagination, and timeout/resource quotas so one large merchant cannot starve shared compute.</li>
+                  <li><strong>Watertight Multitenant Security Isolation:</strong> Because all 12,000 merchants share multitenant storage, enforce server-side authenticated tenant scoping (row-level security / signed tenant claims, never client-supplied merchant IDs) audited with CTO/CDO security review.</li>
+                </ol>
+              </div>
+            </details>
+          </article>
+
+          <!-- Exercise 4 -->
+          <article class="exercise-card">
+            <div class="exercise-head">
+              <div>
+                <span class="unit-meta-pill">Case Exercise 4 · Upstream Software Engineering Collaboration</span>
+                <h3>Drafting an Inception-Time Event Checklist</h3>
+              </div>
+              <label class="exercise-done-label"><input type="checkbox" data-exercise-check="fde-ex1-4"> Mark solved</label>
+            </div>
+            <p>
+              An application squad is kicking off a new subscription-upgrade checkout flow next sprint. Previously, app teams shipped features first and data engineers discovered missing fields or breaking JSON changes weeks later. List four concrete items you should align on with the software engineers during sprint inception.
+            </p>
+            <details class="disclosure">
+              <summary>Hint</summary>
+              <div class="disclosure-body">
+                <p>Think about generation mechanics: payload structure/keys, volume &amp; cadence, schema-evolution workflow, and privacy/compliance tags.</p>
+              </div>
+            </details>
+            <details class="disclosure">
+              <summary>Reference Architecture Solution</summary>
+              <div class="disclosure-body">
+                <ol>
+                  <li><strong>Explicit Schema &amp; Entity Identifiers:</strong> Agree on stable business keys (`account_id`, `subscription_id`, `plan_tier`), UTC event timestamps, and idempotency keys required by downstream finance BI and churn models.</li>
+                  <li><strong>Volume, Frequency &amp; Delivery Semantics:</strong> Confirm expected peak event rate, payload size, and whether records arrive via CDC from OLTP tables or an asynchronous event stream.</li>
+                  <li><strong>Change-Management &amp; Versioning Contract:</strong> Require backward-compatible additive changes (or versioned schemas + CI notifications) so app deploys never break ingestion silently.</li>
+                  <li><strong>Security, PII &amp; Compliance Classification:</strong> Flag payment/PII fields at generation time so encryption, masking, retention, and GDPR/CCPA deletion workflows work cleanly across the lifecycle.</li>
+                </ol>
+              </div>
+            </details>
+          </article>
+
+          <!-- Exercise 5 -->
+          <article class="exercise-card">
+            <div class="exercise-head">
+              <div>
+                <span class="unit-meta-pill">Case Exercise 5 · Language Stack &amp; C-Suite Alignment</span>
+                <h3>Choosing the Right Tool per Lifecycle Step and Pitching Leadership</h3>
+              </div>
+              <label class="exercise-done-label"><input type="checkbox" data-exercise-check="fde-ex1-5"> Mark solved</label>
+            </div>
+            <p>
+              A pipeline must: (1) orchestrate daily ingestion from REST APIs and trigger downstream tasks, (2) join and aggregate 400M order rows into dimensional finance marts, and (3) run custom linguistic entity extraction over raw support-ticket transcripts. Assign the best primary language/runtime to each step, and state which two C-suite executives care most if this initiative spans internal finance ERP reporting and customer-facing support automation.
+            </p>
+            <details class="disclosure">
+              <summary>Hint</summary>
+              <div class="disclosure-body">
+                <p>Match Python, SQL, and Python/Spark (or JVM) to their natural strengths—and separate inward IT executive ownership from outward product/data ownership.</p>
+              </div>
+            </details>
+            <details class="disclosure">
+              <summary>Reference Architecture Solution</summary>
+              <div class="disclosure-body">
+                <ul>
+                  <li><strong>Step (1) API ingestion &amp; DAG orchestration &rarr; Python (plus Bash/CLI hooks):</strong> First-class language for REST clients and orchestration frameworks like Airflow.</li>
+                  <li><strong>Step (2) 400M-row dimensional joins &amp; aggregations &rarr; SQL (e.g., warehouse/lakehouse SQL + dbt):</strong> Set-theoretic declarative optimizers handle large relational joins and marts with maximum team productivity.</li>
+                  <li><strong>Step (3) Raw support-ticket NLP entity extraction &rarr; Python / PySpark (or JVM Spark):</strong> Avoid forcing complex linguistic tokenization into masochistic regex SQL; use native Python/Spark NLP libraries and write structured outputs back to tables.</li>
+                  <li><strong>Executive alignment:</strong> Align with the <strong>CIO</strong> (or CDO) on internal finance ERP governance and reporting standards, and with the <strong>CTO</strong> (plus Product Management) on the outward-facing customer support automation loop.</li>
+                </ul>
+              </div>
+            </details>
+          </article>
+        </div>
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="03-stakeholders-and-organization.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 1.3 — Stakeholders &amp; Organization</span></a>
+        <a class="pager-card is-next" href="../ch02/index.html"><span class="pager-dir">Next Chapter</span><span class="pager-title">Chapter 2 — The Data Engineering Lifecycle</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>
+          Chapter 1 · Unit 1.4 · Data Engineering Described. Progress persists locally in browser storage.
+        </p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

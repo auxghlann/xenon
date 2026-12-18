@@ -1,0 +1,24 @@
+<!-- saw-harness: 2.0.0 -->
+# Project Agent Rules (`.agents/AGENTS.md`)
+
+Project-specific context for the `learning_modules` multi-course interactive web platform. Global `saw-harness` workflow rules and safety hooks load automatically from the plugin; keep this file strictly focused on this codebase.
+
+## Living Specifications
+Read only the `.spec/` document relevant to the current task:
+- `.spec/architecture.md` — Multi-course `src/` layout, shared runtime (`src/assets/`), routing, and `localStorage` isolation
+- `.spec/development.md` — Local HTTP preview, static audit, Playwright verification, and Definition of Done
+- `.spec/decisions/` — Architecture Decision Records (ADRs)
+
+## Key Commands
+- Serve locally (for Playwright / HTTP preview): `python -m http.server 8778 --bind 127.0.0.1`
+- Static integrity audit (links, CSS vars, MCQ balance, non-spoiler `data-feedback`, zero book refs, zero emojis): run a Python verification script over `index.html` and `src/**/*.html`
+- Browser verification: Playwright MCP (`1440x900` desktop + `375x812` mobile; verify `0px` horizontal overflow, `0` console errors, interactive labs, Predict cards, and SVG bounding boxes)
+
+## Project-Specific Constraints
+1. **Zero External Runtime Dependencies (`file://` First)**: All HTML, CSS (`src/assets/css/styles.css`), and JavaScript (`src/assets/js/app.js`, `src/assets/js/labs.js`, `src/assets/js/animations.js`) must execute cleanly offline via `file://` as well as local HTTP without npm bundlers, external JS CDNs, or backend servers.
+2. **Pedagogy, Depth Budget & Show-vs.-Tell Balance (`learning-module-designer`)**: Scale sub-lessons to source density (roughly 1 focused sub-lesson per 3–6 textbook pages / ~1,000–2,000 textbook words, targeting ~55%–75% teaching-prose retention with worked code/output examples—never compress multiple dense textbook sections onto one page). Every lesson subtopic must include a direct conceptual introduction (`.lede`, stating what the concept is and what the unit covers—never a fictional bug-story scenario), estimated reading time (`~XX min`), numbered single-idea chunks (`1. ...`, `2. ...`) with 1-3 sentence paragraphs, optional `Go deeper` disclosures (`<details class="disclosure">`), at least one `Predict Before Checking` card (`[data-predict]`), a `Practical Take` callout, a plain 2-paragraph `Conclusion` (no cheat-sheet columns or new facts), and a single-block `Quick Check` carousel. Every chapter must balance prose with visual demonstration ("showing", not just "telling"): include at least one interactive step-through animated visual (`[data-anim]`) wherever data or state transforms across steps (keep static taxonomies as static SVGs).
+3. **Zero Book or Author Callbacks in UI**: Source textbooks in `~/Downloads/books/` serve strictly as internal technical truth. Never cite book titles as external third-party sources, author names, edition numbers, page numbers (`pp.`), or `Listing/Figure/Table X-Y` labels in learner-facing HTML, diagrams, or JS.
+4. **Per-Course `localStorage` Isolation**: Every course page (`src/modules/<slug>/index.html`, chapter overview, and subtopic) must declare its course-specific `data-storage-key` on `<body>` (`tsql4e_progress_v1` for *T-SQL Fundamentals*, `fde1e_progress_v1` for *Fundamentals of Data Engineering*) so `ch01`..`ch12` keys never collide across courses.
+5. **Script Load Order**: Every page loads `src/assets/js/courses.js` before `src/assets/js/app.js`. Pages containing `[data-lab]` load `src/assets/js/labs.js` followed by their course's `../../labs.js`; pages containing `[data-anim]` load `src/assets/js/animations.js` followed by their course's `../../animations.js`.
+6. **UI, Navigation & Diagram Grammar**: Follow Microsoft Learn white + light-blue styling (`#ffffff`, `#eff6fc`, `#0065b3`) without decorative pill chrome or right-hand ToCs; keep desktop sidebar collapse (`[data-rail-collapse]`) inside `.side-rail`. For multi-lesson topics, render collapsible `<details class="rail-group" data-rail-group="...">` dropdowns in `.side-rail` whose parent checkmark turns green only when all child sub-lessons are completed. Do **not** render manual "Mark unit complete" buttons; clicking the Next lesson button (`.unit-pager .pager-card.is-next[data-complete-unit]`) automatically records the current lesson as complete. In SVG diagrams, use one uniform surface for same-context peers, `.svg-seq-1`..`.svg-seq-5` for sequential building stages, and green/red strictly for genuine pass/fail contrasts.
+7. **Non-Spoiler Assessments & Zero Emojis**: Keep MCQ option lengths balanced, attach non-spoiler `data-feedback="..."` to every incorrect `.quiz-option` (explaining why that choice fails without naming the right answer), and enforce strictly zero emojis across all HTML, CSS, JS, SVG diagrams, and docs.

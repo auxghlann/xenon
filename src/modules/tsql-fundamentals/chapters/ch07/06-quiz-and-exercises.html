@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 7.6: Knowledge Check &amp; Practice Exercises — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch07" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit-single" aria-labelledby="h-unit-7-6">
+        <div class="unit-meta-line">
+          <span class="unit-meta-pill">Unit 7.6</span>
+          <span>Chapter 7 · Mastery Assessment &amp; Practice Workbench</span>
+        </div>
+        <h1 id="h-unit-7-6">Knowledge Check &amp; Practice Exercises (1–8)</h1>
+        <p class="lede">
+          Test your retention across all five Chapter 7 units (plus one spaced-review item from Chapter 4) with 8 graded questions, then work through 8 hands-on T-SQL data analysis exercises against <code>TSQLV6</code> with progressive hints and verified solutions.
+        </p>
+
+        <h2 class="unit-subhead">Part 1 · Chapter 7 Knowledge Check (8 Questions)</h2>
+
+        <!-- Q1 -->
+        <article class="quiz-card" data-quiz-id="ch7-q1" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Unit 7.1: NTILE distributes remainder rows one each to the FIRST tiles. For 102 rows across 5 tiles (102 = 5 * 20 + 2), tiles 1 and 2 get 21 rows, while tiles 3, 4, and 5 get 20 rows.">
+          <div class="quiz-q-num">Question 1 of 8</div>
+          <p class="quiz-prompt">When <code>NTILE(5) OVER(ORDER BY val)</code> divides 102 rows into 5 tiles, how many rows are assigned to tiles 1 through 5?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1 choices</legend>
+            <label class="quiz-option" data-feedback="NTILE never puts all remainder rows into the final tile alone; it spreads remainder rows evenly by 1."><input type="radio" name="ch7-q1" value="a"> 20, 20, 20, 20, 22</label>
+            <label class="quiz-option"><input type="radio" name="ch7-q1" value="b"> 21, 21, 20, 20, 20</label>
+            <label class="quiz-option" data-feedback="NTILE adds remainder rows to the earliest tiles, not the last tiles."><input type="radio" name="ch7-q1" value="c"> 20, 20, 20, 21, 21</label>
+            <label class="quiz-option" data-feedback="NTILE handles non-divisible row counts cleanly without throwing an error."><input type="radio" name="ch7-q1" value="d"> Raises an error because 102 is not divisible by 5.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q2 -->
+        <article class="quiz-card" data-quiz-id="ch7-q2" data-quiz-type="mcq" data-answer="d"
+          data-explanation="Unit 7.1: Because window functions execute during SELECT (after WHERE), they are permitted only in SELECT and ORDER BY. Wrap the query in a CTE or derived table to filter on the computed alias in an outer WHERE.">
+          <div class="quiz-q-num">Question 2 of 8</div>
+          <p class="quiz-prompt">In which query clauses are window functions legally permitted in T-SQL?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 2 choices</legend>
+            <label class="quiz-option" data-feedback="WHERE executes before SELECT, so window functions are forbidden directly inside WHERE."><input type="radio" name="ch7-q2" value="a"> SELECT, WHERE, and ORDER BY</label>
+            <label class="quiz-option" data-feedback="HAVING filters groups before the SELECT phase evaluates window functions, so window functions cannot appear in HAVING."><input type="radio" name="ch7-q2" value="b"> SELECT, HAVING, and ORDER BY</label>
+            <label class="quiz-option" data-feedback="GROUP BY runs before SELECT and cannot contain window functions; also ORDER BY is allowed."><input type="radio" name="ch7-q2" value="c"> SELECT and GROUP BY only</label>
+            <label class="quiz-option"><input type="radio" name="ch7-q2" value="d"> SELECT and ORDER BY only</label>
+          </fieldset>
+        </article>
+
+        <!-- Q3 -->
+        <article class="quiz-card" data-quiz-id="ch7-q3" data-quiz-type="mcq" data-answer="a"
+          data-explanation="Unit 7.2: Because PIVOT determines grouping columns implicitly by elimination, operating directly on dbo.Orders includes orderid and orderdate in the implicit GROUP BY, producing 11 rows instead of 3.">
+          <div class="quiz-q-num">Question 3 of 8</div>
+          <p class="quiz-prompt"><code>dbo.Orders</code> has 11 rows across 3 employees and columns <code>(orderid, orderdate, empid, custid, qty)</code>. How many rows does <code>SELECT empid, A, B, C, D FROM dbo.Orders PIVOT(SUM(qty) FOR custid IN(A, B, C, D)) AS P;</code> return?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 3 choices</legend>
+            <label class="quiz-option"><input type="radio" name="ch7-q3" value="a"> 11 rows, because orderid and orderdate are implicitly grouped.</label>
+            <label class="quiz-option" data-feedback="You get 3 rows only when you first project (empid, custid, qty) inside a derived table or CTE so extra columns are excluded."><input type="radio" name="ch7-q3" value="b"> 3 rows, because SELECT only lists empid and the four customers.</label>
+            <label class="quiz-option" data-feedback="PIVOT spreads custid onto columns rather than producing one row per distinct customer."><input type="radio" name="ch7-q3" value="c"> 4 rows, one for each customer listed in the IN clause.</label>
+            <label class="quiz-option" data-feedback="SQL Server compiles and executes direct-table PIVOT without error—making the extra-column trap silent."><input type="radio" name="ch7-q3" value="d"> Raises a compile error for unprojected columns in dbo.Orders.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q4 -->
+        <article class="quiz-card" data-quiz-id="ch7-q4" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Unit 7.4: GROUPING_ID(empid, custid) assigns bit weight 2 to empid and bit weight 1 to custid. For grouping set (empid), empid is detailed (0) and custid is aggregated (1): binary 01 = 1.">
+          <div class="quiz-q-num">Question 4 of 8</div>
+          <p class="quiz-prompt">In <code>SELECT GROUPING_ID(empid, custid) AS grp_id, empid, custid, SUM(qty) FROM dbo.Orders GROUP BY CUBE(empid, custid);</code>, which <code>grp_id</code> value marks rows for the grouping set <code>(empid)</code>?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 4 choices</legend>
+            <label class="quiz-option" data-feedback="0 (binary 00) marks rows where BOTH empid and custid participate as detail grouping columns."><input type="radio" name="ch7-q4" value="a"> 0</label>
+            <label class="quiz-option" data-feedback="2 (binary 10) means empid is aggregated (1) and custid is detailed (0)—that is the grouping set (custid), not (empid)."><input type="radio" name="ch7-q4" value="b"> 2</label>
+            <label class="quiz-option"><input type="radio" name="ch7-q4" value="c"> 1</label>
+            <label class="quiz-option" data-feedback="3 (binary 11) means both columns are aggregated out—that represents the empty grand-total set ()."><input type="radio" name="ch7-q4" value="d"> 3</label>
+          </fieldset>
+        </article>
+
+        <!-- Q5 -->
+        <article class="quiz-card" data-quiz-id="ch7-q5" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Unit 7.5: GENERATE_SERIES(0, N) produces a single column named value containing the sequence 0..N; cross-joining with Sensors and left-joining aggregated buckets retains offline intervals as NULLs.">
+          <div class="quiz-q-num">Question 5 of 8</div>
+          <p class="quiz-prompt">When gap-filling missing 12-hour sensor buckets in SQL Server 2022, which join sequence guarantees every <code>(sensorid, bucketstart)</code> pair appears even during offline periods?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 5 choices</legend>
+            <label class="quiz-option" data-feedback="An INNER JOIN discards any generated bucket start time that has no matching measurement row, defeating gap filling."><input type="radio" name="ch7-q5" value="a"> Sensors INNER JOIN generated timestamps INNER JOIN aggregated measurements.</label>
+            <label class="quiz-option"><input type="radio" name="ch7-q5" value="b"> Sensors CROSS JOIN generated timestamps LEFT OUTER JOIN aggregated measurements.</label>
+            <label class="quiz-option" data-feedback="Starting from SensorMeasurements omits timestamps where no sensor recorded a reading at all."><input type="radio" name="ch7-q5" value="c"> SensorMeasurements LEFT OUTER JOIN Sensors GROUP BY bucketstart.</label>
+            <label class="quiz-option" data-feedback="DATE_BUCKET maps existing timestamps into buckets; it never fabricates rows for periods with zero readings."><input type="radio" name="ch7-q5" value="d"> DATE_BUCKET alone with GROUP BY sensorid, bucketstart.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q6 (Spaced Review from Ch 4) -->
+        <article class="quiz-card" data-quiz-id="ch7-q6" data-quiz-type="mcq" data-answer="d"
+          data-explanation="Spaced Review (Chapter 4, Unit 4.4): Because NOT IN evaluates under three-valued logic, a single NULL in the inner result turns non-matching comparisons into NOT UNKNOWN = UNKNOWN, returning 0 rows. NOT EXISTS uses two-valued logic and stays safe.">
+          <div class="quiz-q-num">Question 6 of 8 · Spaced Review</div>
+          <p class="quiz-prompt">When checking which rows in table <code>A</code> have no matching key in nullable column <code>B.keycol</code>, why is <code>NOT EXISTS</code> safer than <code>NOT IN</code>?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 6 choices</legend>
+            <label class="quiz-option" data-feedback="NOT IN accepts multi-row subqueries without raising Msg 512; its trap is silent empty output, not a runtime error."><input type="radio" name="ch7-q6" value="a"> Because NOT IN raises Msg 512 if B returns more than one row.</label>
+            <label class="quiz-option" data-feedback="NOT IN is valid with correlated subqueries too; the difference is two-valued vs. three-valued logic on NULLs."><input type="radio" name="ch7-q6" value="b"> Because NOT IN cannot reference outer table columns.</label>
+            <label class="quiz-option" data-feedback="SQL Server's optimizer can convert both patterns into anti-semi-joins; safety with NULLs is the correctness distinction."><input type="radio" name="ch7-q6" value="c"> Because NOT EXISTS skips index lookups on nullable columns.</label>
+            <label class="quiz-option"><input type="radio" name="ch7-q6" value="d"> Because NOT EXISTS uses two-valued logic and does not collapse to 0 rows when B.keycol contains NULL.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q7 (Text) -->
+        <article class="quiz-card" data-quiz-id="ch7-q7" data-quiz-type="text"
+          data-wrong-hint="Recall the SQL Server 2022 NULL-treatment clause added to offset window functions (two uppercase words)."
+          data-answer="ignore nulls"
+          data-explanation="Unit 7.1: Adding IGNORE NULLS to LAST_VALUE(shippeddate) IGNORE NULLS OVER(...) skips NULL values in the frame to return the last known non-NULL shipped date.">
+          <div class="quiz-q-num">Question 7 of 8</div>
+          <p class="quiz-prompt">Complete the SQL Server 2022 offset window call so it skips <code>NULL</code> values and returns the last known non-<code>NULL</code> shipped date: <code>LAST_VALUE(shippeddate) _______________ OVER(PARTITION BY custid ORDER BY orderdate, orderid ROWS UNBOUNDED PRECEDING)</code></p>
+          <div class="quiz-input-row">
+            <input type="text" class="quiz-text-input" aria-label="Question 7 answer" placeholder="Type two words...">
+          </div>
+        </article>
+
+        <!-- Q8 (Text) -->
+        <article class="quiz-card" data-quiz-id="ch7-q8" data-quiz-type="text"
+          data-wrong-hint="Use the T-SQL table operator that evaluates its left input first and passes each row into a right-side VALUES constructor."
+          data-answer="cross apply"
+          data-explanation="Unit 7.3: CROSS APPLY evaluates the left table first so each row's columns (A, B, C, D) can be referenced inside the right-side VALUES table-value constructor.">
+          <div class="quiz-q-num">Question 8 of 8</div>
+          <p class="quiz-prompt">Replace <code>CROSS JOIN</code> with the two-word T-SQL operator that allows the right-side <code>VALUES</code> constructor to reference columns from the left table during unpivoting: <code>FROM dbo.EmpCustOrders _______________ (VALUES('A', A), ('B', B)) AS C(custid, qty)</code></p>
+          <div class="quiz-input-row">
+            <input type="text" class="quiz-text-input" aria-label="Question 8 answer" placeholder="Type two words...">
+          </div>
+        </article>
+
+        <div class="quiz-summary-bar">
+          <div><strong data-quiz-score>Answer the questions above and select Check answers.</strong></div>
+          <div style="display:flex; gap:0.5rem;">
+            <button type="button" class="btn btn-primary btn-sm" data-quiz-grade>Check answers</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-quiz-reset>Reset quiz</button>
+          </div>
+        </div>
+
+        <h2 class="unit-subhead">Part 2 · Guided Practice Exercises (1–8)</h2>
+        <p>
+          Exercises 1 and 3–6 query the sample <code>dbo.Orders</code> table in <code>TSQLV6</code>; Exercise 2 and Exercise 8 query <code>Sales.OrderValues</code>; Exercise 7 queries <code>Sales.Orders</code>. Expand the setup block below first if you have not created <code>dbo.Orders</code> yet.
+        </p>
+
+        <details class="disclosure" style="margin-block-end: var(--sp-5);">
+          <summary>Setup script: Create and populate dbo.Orders in TSQLV6</summary>
+          <div class="disclosure-body">
+            <figure class="code-figure" style="margin:0;">
+              <div class="code-header">
+                <span class="code-label">T-SQL · Chapter 7 sample dbo.Orders table</span>
+                <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+              </div>
+              <pre><code class="lang-tsql">USE TSQLV6;
+DROP TABLE IF EXISTS dbo.Orders;
+
+CREATE TABLE dbo.Orders
+(
+  orderid   INT        NOT NULL CONSTRAINT PK_Orders PRIMARY KEY,
+  orderdate DATE       NOT NULL,
+  empid     INT        NOT NULL,
+  custid    VARCHAR(5) NOT NULL,
+  qty       INT        NOT NULL
+);
+
+INSERT INTO dbo.Orders(orderid, orderdate, empid, custid, qty)
+VALUES
+  (30001, '20200802', 3, 'A', 10),
+  (10001, '20201224', 2, 'A', 12),
+  (10005, '20201224', 1, 'B', 20),
+  (40001, '20210109', 2, 'A', 40),
+  (10006, '20210118', 1, 'C', 14),
+  (20001, '20210212', 2, 'B', 12),
+  (40005, '20220212', 3, 'A', 10),
+  (20002, '20220216', 1, 'C', 20),
+  (30003, '20220418', 2, 'B', 15),
+  (30004, '20200418', 3, 'C', 22),
+  (30007, '20220907', 3, 'D', 30);</code></pre>
+            </figure>
+          </div>
+        </details>
+
+        <!-- Ex 1 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 1 · Rank and Dense Rank per Customer</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch7-ex1"> Mark solved</label>
+          </div>
+          <p>Write a query against <code>dbo.Orders</code> that computes both <code>RANK</code> (<code>rnk</code>) and <code>DENSE_RANK</code> (<code>drnk</code>) for each customer order, partitioned by <code>custid</code> and ordered by <code>qty</code>. Bonus: shorten it with the SQL Server 2022 <code>WINDOW</code> clause.</p>
+          <div class="disclosure-group">
+            <details class="disclosure"><summary>Hint</summary><div class="disclosure-body"><p>Both functions share <code>OVER(PARTITION BY custid ORDER BY qty)</code>. Notice how Customer A's two <code>qty = 10</code> rows produce <code>rnk = 3</code> vs. <code>drnk = 2</code> on the next row (<code>qty = 12</code>).</p></div></details>
+            <details class="disclosure"><summary>Verified Solution</summary><div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;"><div class="code-header"><span class="code-label">T-SQL · Standard + WINDOW clause</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+              <pre><code class="lang-tsql">-- Standard syntax
+SELECT custid, orderid, qty,
+  RANK()       OVER(PARTITION BY custid ORDER BY qty) AS rnk,
+  DENSE_RANK() OVER(PARTITION BY custid ORDER BY qty) AS drnk
+FROM dbo.Orders;
+
+-- SQL Server 2022 WINDOW clause
+SELECT custid, orderid, qty,
+  RANK()       OVER W AS rnk,
+  DENSE_RANK() OVER W AS drnk
+FROM dbo.Orders
+WINDOW W AS (PARTITION BY custid ORDER BY qty);</code></pre></figure>
+            </div></details>
+          </div>
+        </article>
+
+        <!-- Ex 2 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 2 · Row Numbers Over Distinct Order Values</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch7-ex2"> Mark solved</label>
+          </div>
+          <p><code>SELECT val, ROW_NUMBER() OVER(ORDER BY val) AS rownum FROM Sales.OrderValues GROUP BY val;</code> assigns row numbers 1..795 to distinct order values. Write an alternative solution without using <code>GROUP BY</code>.</p>
+          <div class="disclosure-group">
+            <details class="disclosure"><summary>Hint</summary><div class="disclosure-body"><p>Force <code>DISTINCT</code> to execute in an earlier step by wrapping <code>SELECT DISTINCT val FROM Sales.OrderValues</code> inside a CTE or derived table, then apply <code>ROW_NUMBER()</code> in the outer query.</p></div></details>
+            <details class="disclosure"><summary>Verified Solution</summary><div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;"><div class="code-header"><span class="code-label">T-SQL · CTE deduplication before ROW_NUMBER()</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+              <pre><code class="lang-tsql">WITH C AS
+(
+  SELECT DISTINCT val
+  FROM Sales.OrderValues
+)
+SELECT val, ROW_NUMBER() OVER(ORDER BY val) AS rownum
+FROM C;</code></pre></figure>
+            </div></details>
+          </div>
+        </article>
+
+        <!-- Ex 3 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 3 · Difference from Previous and Next Customer Order</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch7-ex3"> Mark solved</label>
+          </div>
+          <p>Query <code>dbo.Orders</code> to compute, for each customer order (ordered by <code>orderdate, orderid</code>), both <code>diffprev</code> (current <code>qty</code> minus previous customer order <code>qty</code>) and <code>diffnext</code> (current <code>qty</code> minus next customer order <code>qty</code>).</p>
+          <div class="disclosure-group">
+            <details class="disclosure"><summary>Hint</summary><div class="disclosure-body"><p>Subtract <code>LAG(qty)</code> and <code>LEAD(qty)</code> from the detail column <code>qty</code> using <code>PARTITION BY custid ORDER BY orderdate, orderid</code>.</p></div></details>
+            <details class="disclosure"><summary>Verified Solution</summary><div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;"><div class="code-header"><span class="code-label">T-SQL · Mixing detail qty with LAG and LEAD</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+              <pre><code class="lang-tsql">SELECT custid, orderid, qty,
+  qty - LAG(qty)  OVER W AS diffprev,
+  qty - LEAD(qty) OVER W AS diffnext
+FROM dbo.Orders
+WINDOW W AS (PARTITION BY custid
+             ORDER BY orderdate, orderid);</code></pre></figure>
+            </div></details>
+          </div>
+        </article>
+
+        <!-- Ex 4 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 4 · Pivot Order Counts by Employee and Year</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch7-ex4"> Mark solved</label>
+          </div>
+          <p>Query <code>dbo.Orders</code> to return one row per employee (<code>empid</code>) and three columns (<code>cnt2020</code>, <code>cnt2021</code>, <code>cnt2022</code>) holding each employee's order count per year.</p>
+          <div class="disclosure-group">
+            <details class="disclosure"><summary>Hint</summary><div class="disclosure-body"><p>Compute <code>YEAR(orderdate) AS orderyear</code> inside a derived table projecting only <code>(empid, orderyear)</code>, then count <code>orderyear</code> using either grouped <code>CASE</code> or <code>PIVOT(COUNT(orderyear) FOR orderyear IN([2020], [2021], [2022]))</code>.</p></div></details>
+            <details class="disclosure"><summary>Verified Solution</summary><div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;"><div class="code-header"><span class="code-label">T-SQL · Standard CASE and PIVOT solutions</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+              <pre><code class="lang-tsql">-- Standard grouped CASE
+SELECT empid,
+  COUNT(CASE WHEN orderyear = 2020 THEN orderyear END) AS cnt2020,
+  COUNT(CASE WHEN orderyear = 2021 THEN orderyear END) AS cnt2021,
+  COUNT(CASE WHEN orderyear = 2022 THEN orderyear END) AS cnt2022
+FROM (SELECT empid, YEAR(orderdate) AS orderyear
+      FROM dbo.Orders) AS D
+GROUP BY empid;
+
+-- T-SQL PIVOT
+SELECT empid, [2020] AS cnt2020, [2021] AS cnt2021, [2022] AS cnt2022
+FROM (SELECT empid, YEAR(orderdate) AS orderyear
+      FROM dbo.Orders) AS D
+  PIVOT(COUNT(orderyear)
+        FOR orderyear IN([2020], [2021], [2022])) AS P;</code></pre></figure>
+            </div></details>
+          </div>
+        </article>
+
+        <!-- Ex 5 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 5 · Unpivot Employee Yearly Order Counts (Excluding Zeros)</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch7-ex5"> Mark solved</label>
+          </div>
+          <p>Given table <code>dbo.EmpYearOrders(empid, cnt2020, cnt2021, cnt2022)</code> populated from Exercise 4's output (where employee 3 has <code>0</code> orders in 2021), unpivot the table into <code>(empid, orderyear, numorders)</code> and exclude rows where <code>numorders = 0</code>.</p>
+          <div class="disclosure-group">
+            <details class="disclosure"><summary>Hint</summary><div class="disclosure-body"><p>Remember that <code>UNPIVOT</code> discards <code>NULL</code>s, not zeros—you must add <code>WHERE numorders &lt;&gt; 0</code>. With <code>CROSS APPLY (VALUES (2020, cnt2020), ...)</code> you get integer years directly without slicing strings.</p></div></details>
+            <details class="disclosure"><summary>Verified Solution</summary><div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;"><div class="code-header"><span class="code-label">T-SQL · CROSS APPLY and UNPIVOT solutions</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+              <pre><code class="lang-tsql">-- CROSS APPLY (clean integer year constants)
+SELECT empid, orderyear, numorders
+FROM dbo.EmpYearOrders
+  CROSS APPLY (VALUES(2020, cnt2020),
+                     (2021, cnt2021),
+                     (2022, cnt2022)) AS A(orderyear, numorders)
+WHERE numorders &lt;&gt; 0;
+
+-- UNPIVOT (extract 4-digit year from column name)
+SELECT empid, CAST(RIGHT(orderyear, 4) AS INT) AS orderyear, numorders
+FROM dbo.EmpYearOrders
+  UNPIVOT(numorders FOR orderyear IN(cnt2020, cnt2021, cnt2022)) AS U
+WHERE numorders &lt;&gt; 0;</code></pre></figure>
+            </div></details>
+          </div>
+        </article>
+
+        <!-- Ex 6 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 6 · Custom Grouping Sets with GROUPING_ID</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch7-ex6"> Mark solved</label>
+          </div>
+          <p>Query <code>dbo.Orders</code> to return total quantities for exactly three grouping sets: <code>(empid, custid, YEAR(orderdate))</code>, <code>(empid, YEAR(orderdate))</code>, and <code>(custid, YEAR(orderdate))</code>, including a <code>groupingset</code> column that uniquely identifies each row's grouping set (29 rows total).</p>
+          <div class="disclosure-group">
+            <details class="disclosure"><summary>Hint</summary><div class="disclosure-body"><p>Because these three sets are neither a hierarchy nor a full power set, use explicit <code>GROUPING SETS</code> and call <code>GROUPING_ID(empid, custid, YEAR(orderdate))</code> (yielding <code>0</code>, <code>2</code>, and <code>4</code>).</p></div></details>
+            <details class="disclosure"><summary>Verified Solution</summary><div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;"><div class="code-header"><span class="code-label">T-SQL · Explicit GROUPING SETS + GROUPING_ID</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+              <pre><code class="lang-tsql">SELECT
+  GROUPING_ID(empid, custid, YEAR(orderdate)) AS groupingset,
+  empid, custid, YEAR(orderdate) AS orderyear, SUM(qty) AS sumqty
+FROM dbo.Orders
+GROUP BY
+  GROUPING SETS
+  (
+    (empid, custid, YEAR(orderdate)),
+    (empid, YEAR(orderdate)),
+    (custid, YEAR(orderdate))
+  );</code></pre></figure>
+            </div></details>
+          </div>
+        </article>
+
+        <!-- Ex 7 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 7 · Weekly Order Counts (Sunday-Start Weeks)</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch7-ex7"> Mark solved</label>
+          </div>
+          <p>Query <code>Sales.Orders</code> to return one row per week (assuming weeks start on Sunday), showing <code>startofweek</code>, inclusive <code>endofweek</code>, and <code>numorders</code> (97 rows).</p>
+          <div class="disclosure-group">
+            <details class="disclosure"><summary>Hint</summary><div class="disclosure-body"><p>Pick any Sunday as the origin—such as <code>CAST('19000107' AS DATE)</code>—with <code>DATE_BUCKET(week, 1, orderdate, CAST('19000107' AS DATE))</code>, then add 6 days for the inclusive <code>endofweek</code>.</p></div></details>
+            <details class="disclosure"><summary>Verified Solution</summary><div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;"><div class="code-header"><span class="code-label">T-SQL · Weekly bucketing with DATE_BUCKET</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+              <pre><code class="lang-tsql">WITH C AS
+(
+  SELECT
+    DATE_BUCKET(week, 1, orderdate, CAST('19000107' AS DATE)) AS startofweek
+  FROM Sales.Orders
+)
+SELECT
+  startofweek,
+  DATEADD(day, 6, startofweek) AS endofweek,
+  COUNT(*) AS numorders
+FROM C
+GROUP BY startofweek
+ORDER BY startofweek;</code></pre></figure>
+            </div></details>
+          </div>
+        </article>
+
+        <!-- Ex 8 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 8 · Fiscal-Year Totals per Shipper (July 1 – June 30)</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch7-ex8"> Mark solved</label>
+          </div>
+          <p>Assuming a fiscal year running from July 1 to June 30, query <code>Sales.OrderValues</code> to return <code>shipperid</code>, <code>startofyear</code>, inclusive <code>endofyear</code>, <code>totalqty</code>, and <code>totalval</code> (6 rows).</p>
+          <div class="disclosure-group">
+            <details class="disclosure"><summary>Hint</summary><div class="disclosure-body"><p>Use <code>@origin = CAST('19000701' AS DATE)</code> with <code>datepart = year</code> and <code>bucketwidth = 1</code>. Compute inclusive <code>endofyear</code> by adding 1 year and subtracting 1 day.</p></div></details>
+            <details class="disclosure"><summary>Verified Solution</summary><div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;"><div class="code-header"><span class="code-label">T-SQL · Fiscal-year aggregation with DATE_BUCKET</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+              <pre><code class="lang-tsql">DECLARE
+  @bucketwidth AS INT  = 1,
+  @origin      AS DATE = '19000701';
+
+WITH C AS
+(
+  SELECT shipperid, qty, val,
+    DATE_BUCKET(year, @bucketwidth, orderdate, @origin) AS startofyear
+  FROM Sales.OrderValues
+)
+SELECT shipperid, startofyear,
+  DATEADD(day, -1, DATEADD(year, @bucketwidth, startofyear)) AS endofyear,
+  SUM(qty) AS totalqty,
+  SUM(val) AS totalval
+FROM C
+GROUP BY shipperid, startofyear
+ORDER BY shipperid, startofyear;</code></pre></figure>
+            </div></details>
+          </div>
+        </article>
+
+        <nav class="unit-pager" aria-label="Subtopic navigation">
+          <a class="pager-card" href="05-time-series.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 7.5 — Time Series</span></a>
+          <a class="pager-card is-next" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">Back to T-SQL Fundamentals</span></a>
+        </nav>
+      </section>
+
+      <footer class="colophon">
+        <p>Chapter 7 · Mastery Workbench · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

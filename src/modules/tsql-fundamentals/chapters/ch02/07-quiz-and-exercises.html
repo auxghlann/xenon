@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 2.7: Knowledge Check &amp; Practice Exercises — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header" style="margin-block-end: var(--sp-8);">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 2</span><span>Unit 2.7</span><span>Mastery Assessment</span></div>
+        <h1>Knowledge Check and Practice Exercises (1–10)</h1>
+        <p class="lede">
+          Grade yourself on 8 Chapter 2 mastery questions, then work through 10 hands-on exercises against <code>TSQLV6</code> with progressive hints and verified T-SQL solutions.
+        </p>
+      </header>
+
+      <section id="knowledge-check" class="lesson-unit" aria-labelledby="h-quiz">
+        <div class="unit-header">
+          <span class="unit-code">Check</span>
+          <h2 id="h-quiz">Chapter 2 Knowledge Check</h2>
+        </div>
+        <p>
+          Test your command of single-table querying fundamentals. Score at least 6/8 (70%) to complete the knowledge check.
+        </p>
+
+        <!-- Q1 -->
+        <article class="quiz-card" data-quiz-id="ch2-q1" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Unit 2.1: Only ORDER BY is logically processed after SELECT, so ORDER BY is the sole clause allowed to reference aliases created in SELECT. WHERE, GROUP BY, HAVING, and sibling expressions in SELECT cannot.">
+          <div class="quiz-q-num">Question 1 of 8 · Logical Processing &amp; Alias Scope</div>
+          <p class="quiz-prompt">In which clause of a single-table query is it valid to reference a column alias defined in the <code>SELECT</code> clause?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1 options</legend>
+            <label class="quiz-option" data-feedback="Both WHERE and HAVING execute logically before SELECT, so SELECT aliases do not exist yet in either clause."><input type="radio" name="ch2-q1" value="a"> <code>WHERE</code> and <code>HAVING</code></label>
+            <label class="quiz-option" data-feedback="All expressions in the same SELECT list are evaluated logically all-at-once, so sibling expressions cannot reference each other&#x27;s aliases."><input type="radio" name="ch2-q1" value="b"> Later expressions to the right inside the same <code>SELECT</code> list</label>
+            <label class="quiz-option"><input type="radio" name="ch2-q1" value="c"> <code>ORDER BY</code> only</label>
+            <label class="quiz-option" data-feedback="GROUP BY executes logically before SELECT, so aliases defined in SELECT are not yet visible in GROUP BY."><input type="radio" name="ch2-q1" value="d"> <code>GROUP BY</code> and <code>ORDER BY</code></label>
+          </fieldset>
+        </article>
+
+        <!-- Q2 -->
+        <article class="quiz-card" data-quiz-id="ch2-q2" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Unit 2.1: COUNT(*) counts all 5 rows regardless of NULLs; COUNT(qty) counts the 4 non-NULL values; COUNT(DISTINCT qty) counts the 2 distinct known values (30 and 10).">
+          <div class="quiz-q-num">Question 2 of 8 · Aggregates &amp; NULLs</div>
+          <p class="quiz-prompt">Given a group with five rows whose <code>qty</code> values are <code>30, 10, NULL, 10, 10</code>, what do <code>COUNT(*)</code>, <code>COUNT(qty)</code>, and <code>COUNT(DISTINCT qty)</code> return respectively?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 2 options</legend>
+            <label class="quiz-option" data-feedback="COUNT(*) counts every row in the group, including rows where qty is NULL, so the first count cannot be 4."><input type="radio" name="ch2-q2" value="a"> 4, 4, 2</label>
+            <label class="quiz-option"><input type="radio" name="ch2-q2" value="b"> 5, 4, 2</label>
+            <label class="quiz-option" data-feedback="COUNT(DISTINCT qty) ignores NULL and counts only distinct known values (30 and 10), not three values."><input type="radio" name="ch2-q2" value="c"> 5, 4, 3</label>
+            <label class="quiz-option" data-feedback="COUNT(qty) skips NULL values, and COUNT(DISTINCT qty) also excludes NULL when counting distinct values."><input type="radio" name="ch2-q2" value="d"> 5, 5, 3</label>
+          </fieldset>
+        </article>
+
+        <!-- Q3 -->
+        <article class="quiz-card" data-quiz-id="ch2-q3" data-quiz-type="mcq" data-answer="a"
+          data-explanation="Unit 2.2: In T-SQL, OFFSET-FETCH requires an ORDER BY clause and does not allow FETCH without OFFSET (you must write OFFSET 0 ROWS FETCH NEXT ... ONLY). OFFSET without FETCH is allowed.">
+          <div class="quiz-q-num">Question 3 of 8 · OFFSET-FETCH Rules</div>
+          <p class="quiz-prompt">Which statement about T-SQL's <code>OFFSET-FETCH</code> filter is true?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 3 options</legend>
+            <label class="quiz-option"><input type="radio" name="ch2-q3" value="a"> It requires <code>ORDER BY</code>, and <code>FETCH</code> requires an <code>OFFSET</code> clause.</label>
+            <label class="quiz-option" data-feedback="Unlike TOP, T-SQL&#x27;s OFFSET-FETCH does not support PERCENT or WITH TIES."><input type="radio" name="ch2-q3" value="b"> It supports both <code>PERCENT</code> and <code>WITH TIES</code> in SQL Server 2022.</label>
+            <label class="quiz-option" data-feedback="T-SQL forbids using FETCH without an OFFSET clause; to skip zero rows you must explicitly write OFFSET 0 ROWS."><input type="radio" name="ch2-q3" value="c"> You may omit <code>OFFSET</code> when fetching the first 10 rows directly.</label>
+            <label class="quiz-option" data-feedback="OFFSET-FETCH is syntactically part of the ORDER BY clause in T-SQL and cannot appear without ORDER BY."><input type="radio" name="ch2-q3" value="d"> You may use <code>OFFSET-FETCH</code> without specifying an <code>ORDER BY</code>.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q4 -->
+        <article class="quiz-card" data-quiz-id="ch2-q4" data-quiz-type="mcq" data-answer="d"
+          data-explanation="Unit 2.3: IS DISTINCT FROM uses two-valued logic (2VL) for inequality, returning TRUE when comparing NULL with N'WA', and FALSE when comparing two NULLs.">
+          <div class="quiz-q-num">Question 4 of 8 · SQL Server 2022 Distinct Predicate</div>
+          <p class="quiz-prompt">When <code>region</code> is <code>NULL</code>, what does <code>region IS DISTINCT FROM N'WA'</code> evaluate to in SQL Server 2022?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 4 options</legend>
+            <label class="quiz-option" data-feedback="IS DISTINCT FROM was introduced specifically to avoid 3VL UNKNOWN outcomes when comparing against NULL."><input type="radio" name="ch2-q4" value="a"> <code>UNKNOWN</code></label>
+            <label class="quiz-option" data-feedback="NULL and N&#x27;WA&#x27; are considered distinct values under IS DISTINCT FROM, so the predicate does not evaluate to FALSE."><input type="radio" name="ch2-q4" value="b"> <code>FALSE</code></label>
+            <label class="quiz-option" data-feedback="SQL predicates evaluate to truth values rather than returning the NULL data marker."><input type="radio" name="ch2-q4" value="c"> <code>NULL</code></label>
+            <label class="quiz-option"><input type="radio" name="ch2-q4" value="d"> <code>TRUE</code></label>
+          </fieldset>
+        </article>
+
+        <!-- Q5 -->
+        <article class="quiz-card" data-quiz-id="ch2-q5" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Unit 2.3: Because of all-at-once operations, SQL Server is free to evaluate WHERE predicates in any cost-based order — so col2/col1 > 2 may run before col1 <> 0 and trigger a divide-by-zero error. CASE WHEN guarantees sequential evaluation.">
+          <div class="quiz-q-num">Question 5 of 8 · All-at-Once Operations</div>
+          <p class="quiz-prompt">Why can <code>WHERE col1 &lt;&gt; 0 AND col2 / col1 &gt; 2</code> still raise a divide-by-zero error in SQL Server?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 5 options</legend>
+            <label class="quiz-option" data-feedback="Comparison operators actually have higher precedence than AND; operator precedence is not what causes the error."><input type="radio" name="ch2-q5" value="a"> Because comparison operators have lower precedence than <code>AND</code>.</label>
+            <label class="quiz-option" data-feedback="SQL Server can short-circuit expressions, but it does not guarantee left-to-right evaluation order in WHERE."><input type="radio" name="ch2-q5" value="b"> Because SQL Server never short-circuits logical expressions at runtime.</label>
+            <label class="quiz-option"><input type="radio" name="ch2-q5" value="c"> Because all-at-once semantics let the optimizer evaluate <code>col2 / col1</code> first.</label>
+            <label class="quiz-option" data-feedback="Integer division silently truncates fractional remainders without error; only a zero divisor triggers an error."><input type="radio" name="ch2-q5" value="d"> Because integer division raises an error whenever a quotient truncates.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q6 -->
+        <article class="quiz-card" data-quiz-id="ch2-q6" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Unit 2.5: 'YYYY-MM-DD' is language-neutral for DATE, DATETIME2, and DATETIMEOFFSET, but is LANGUAGE-DEPENDENT when converted to legacy DATETIME or SMALLDATETIME. 'YYYYMMDD' is language-neutral for all types.">
+          <div class="quiz-q-num">Question 6 of 8 · Language-Neutral Date Literals</div>
+          <p class="quiz-prompt">When converting the string literal <code>'2022-02-12'</code> under <code>SET LANGUAGE British</code> (<code>dmy</code>), which target data type interprets it as <strong>December 2, 2022</strong> instead of February 12?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 6 options</legend>
+            <label class="quiz-option" data-feedback="DATE treats the hyphenated &#x27;YYYY-MM-DD&#x27; format as language-neutral, so it always parses as February 12."><input type="radio" name="ch2-q6" value="a"> <code>DATE</code></label>
+            <label class="quiz-option"><input type="radio" name="ch2-q6" value="b"> <code>DATETIME</code></label>
+            <label class="quiz-option" data-feedback="DATETIME2 treats &#x27;YYYY-MM-DD&#x27; as language-neutral regardless of SET LANGUAGE settings."><input type="radio" name="ch2-q6" value="c"> <code>DATETIME2</code></label>
+            <label class="quiz-option" data-feedback="DATETIMEOFFSET treats &#x27;YYYY-MM-DD&#x27; as language-neutral under British and all other language settings."><input type="radio" name="ch2-q6" value="d"> <code>DATETIMEOFFSET</code></label>
+          </fieldset>
+        </article>
+
+        <!-- Q7 (Fill-in-the-blank) -->
+        <article class="quiz-card" data-quiz-id="ch2-q7" data-quiz-type="text" data-wrong-hint="In T-SQL, dividing two integer literals produces an integer type, discarding any fractional remainder." data-answer="2"
+          data-explanation="Unit 2.3: Dividing two INT operands yields an INT result in T-SQL, truncating the fractional part: 5 / 2 returns 2 (use 5 / 2.0 to promote to NUMERIC and get 2.5).">
+          <div class="quiz-q-num">Question 7 of 8 · Fill in the Blank (Integer Division)</div>
+          <p class="quiz-prompt">What exact value does <code>SELECT 5 / 2;</code> return in T-SQL?</p>
+          <div class="quiz-input-row">
+            <label class="sr-only" for="ch2-q7-in">Result of 5 / 2</label>
+            <input id="ch2-q7-in" class="quiz-text-input" type="text" placeholder="Enter exact number..." autocomplete="off">
+          </div>
+        </article>
+
+        <!-- Q8 (Fill-in-the-blank) -->
+        <article class="quiz-card" data-quiz-id="ch2-q8" data-quiz-type="text" data-wrong-hint="LEN measures character count without trailing spaces; recall the T-SQL function that measures exact byte storage length." data-answer="datalength|datalength()"
+          data-explanation="Unit 2.4: LEN returns character count and excludes trailing spaces; DATALENGTH returns storage size in bytes and includes trailing spaces.">
+          <div class="quiz-q-num">Question 8 of 8 · Fill in the Blank (String Length in Bytes)</div>
+          <p class="quiz-prompt">Which T-SQL function returns the number of <strong>bytes</strong> (including trailing spaces) rather than the character count of a string?</p>
+          <div class="quiz-input-row">
+            <label class="sr-only" for="ch2-q8-in">Byte length function name</label>
+            <input id="ch2-q8-in" class="quiz-text-input" type="text" placeholder="Function name..." autocomplete="off">
+          </div>
+        </article>
+
+        <div class="quiz-summary-bar">
+          <div style="display: flex; gap: var(--sp-2); flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary" data-quiz-grade>Check answers</button>
+            <button type="button" class="btn btn-ghost" data-quiz-reset>Clear quiz</button>
+          </div>
+          <span class="chapter-meta-line" data-quiz-score aria-live="polite">Answer the questions above and select Check answers.</span>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           PRACTICE EXERCISES (1-10)
+           ============================================================ -->
+      <section id="exercises" class="lesson-unit" aria-labelledby="h-exercises">
+        <div class="unit-header">
+          <span class="unit-code">Exercises</span>
+          <h2 id="h-exercises">Chapter 2 Practice Exercises (1–10)</h2>
+        </div>
+        <p>
+          Work through these 10 exercises against the <code>TSQLV6</code> database. Attempt each query in SSMS first, then open the progressive hints and verified solution.
+        </p>
+
+        <!-- Ex 1 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 1: Orders Placed in June 2021</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch2-ex1"><span>Mark solved</span></label>
+          </div>
+          <p>Write a query against <code>Sales.Orders</code> that returns orders placed in June 2021 (columns: <code>orderid, orderdate, custid, empid</code>; expected: 30 rows).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Make the date filter index-friendly (SARGable)</summary>
+              <div class="disclosure-body">Avoid <code>YEAR(orderdate) = 2021 AND MONTH(orderdate) = 6</code>. Use a half-open range filter with language-neutral <code>'YYYYMMDD'</code> literals.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 1 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">USE TSQLV6;
+
+SELECT orderid, orderdate, custid, empid
+FROM Sales.Orders
+WHERE orderdate &gt;= '20210601'
+  AND orderdate &lt;  '20210701';</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 2 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 2: Orders Placed on the Day Before the Last Day of the Month</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch2-ex2"><span>Mark solved</span></label>
+          </div>
+          <p>Write a query against <code>Sales.Orders</code> that returns orders placed on the day before the last day of the month (columns: <code>orderid, orderdate, custid, empid</code>; expected: 30 rows).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Combine EOMONTH and DATEADD</summary>
+              <div class="disclosure-body">Compute the last day of each order's month with <code>EOMONTH(orderdate)</code> and subtract 1 day using <code>DATEADD(day, -1, ...)</code>.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 2 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">SELECT orderid, orderdate, custid, empid
+FROM Sales.Orders
+WHERE orderdate = DATEADD(day, -1, EOMONTH(orderdate));</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 3 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 3: Employees Whose Last Name Contains 'e' Twice or More</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch2-ex3"><span>Mark solved</span></label>
+          </div>
+          <p>Write a query against <code>HR.Employees</code> that returns employees with a last name containing the letter <code>e</code> twice or more (expected: 2 rows — Yael Peled and Sven Mortensen).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Use the % wildcard with LIKE</summary>
+              <div class="disclosure-body">Remember <code>%</code> matches zero or more characters, so two <code>e</code>s separated by <code>%</code> matches adjacent or non-adjacent occurrences.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 3 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">SELECT empid, firstname, lastname
+FROM HR.Employees
+WHERE lastname LIKE N'%e%e%';</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 4 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 4: Orders with Total Value Greater Than 10,000</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch2-ex4"><span>Mark solved</span></label>
+          </div>
+          <p>Write a query against <code>Sales.OrderDetails</code> that returns orders with a total value (<code>qty * unitprice</code>) greater than 10,000, sorted by total value descending (columns: <code>orderid, totalvalue</code>; expected: 14 rows).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Row filter vs. group filter</summary>
+              <div class="disclosure-body">Each order has multiple line items in <code>Sales.OrderDetails</code>. You must group by <code>orderid</code> and filter the group sum in <code>HAVING</code>, not individual rows in <code>WHERE</code>.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 4 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">SELECT orderid, SUM(qty * unitprice) AS totalvalue
+FROM Sales.OrderDetails
+GROUP BY orderid
+HAVING SUM(qty * unitprice) &gt; 10000
+ORDER BY totalvalue DESC;</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 5 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 5: Last Names Starting with a Lowercase Letter (a–z)</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch2-ex5"><span>Mark solved</span></label>
+          </div>
+          <p>To check data validity, write a query against <code>HR.Employees</code> that returns employees whose <code>lastname</code> starts with a lowercase English letter in the range <code>a</code> through <code>z</code>. Remember the sample DB collation is case-insensitive. Expected output: 0 rows.</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Beware the dictionary collation range trap!</summary>
+              <div class="disclosure-body">Using <code>COLLATE Latin1_General_CS_AS LIKE N'[a-z]%'</code> still returns all 9 employees because dictionary sort order interleaves <code>a, A, b, B, ..., y, Y, z, Z</code>! Use a binary collation or list all 26 lowercase letters explicitly.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solutions</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 5 Solutions (Binary Collation or Explicit List)</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">-- Solution A: Binary collation (a-z are contiguous code points)
+SELECT empid, lastname
+FROM HR.Employees
+WHERE lastname COLLATE Latin1_General_BIN LIKE N'[a-z]%';
+
+-- Solution B: Case-sensitive collation with explicit character list
+SELECT empid, lastname
+FROM HR.Employees
+WHERE lastname COLLATE Latin1_General_CS_AS LIKE N'[abcdefghijklmnopqrstuvwxyz]%';</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 6 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 6: Explain the Difference Between WHERE and HAVING Queries</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch2-ex6"><span>Mark solved</span></label>
+          </div>
+          <p>Explain the exact behavioral difference between these two queries against <code>Sales.Orders</code>:</p>
+          <figure class="code-figure">
+            <div class="code-header"><span class="code-label">Exercise 6 · Query 1 vs. Query 2</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+            <pre><code class="lang-tsql">-- Query 1
+SELECT empid, COUNT(*) AS numorders
+FROM Sales.Orders
+WHERE orderdate &lt; '20220501'
+GROUP BY empid;
+
+-- Query 2
+SELECT empid, COUNT(*) AS numorders
+FROM Sales.Orders
+GROUP BY empid
+HAVING MAX(orderdate) &lt; '20220501';</code></pre>
+          </figure>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Trace an employee who handled orders both before AND on/after May 1, 2022</summary>
+              <div class="disclosure-body"><code>WHERE</code> filters rows before grouping; <code>HAVING</code> filters entire employee groups after grouping.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Explanation</summary>
+              <div class="disclosure-body">
+                <p><strong>Query 1 (9 rows):</strong> Filters individual orders placed before May 2022 first, then counts those pre-May orders per employee. Employees who also handled orders in May 2022 (such as employee 1) still appear, with only their pre-May orders counted.</p>
+                <p><strong>Query 2 (4 rows — employees 3, 5, 6, 9):</strong> Groups <em>all</em> orders per employee first, then discards the entire employee group if the employee handled <em>any</em> order on or after May 1, 2022. It returns total order counts strictly for employees with no activity since May 2022.</p>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 7 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 7: Top 3 Shipped-To Countries by Average Freight in 2021</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch2-ex7"><span>Mark solved</span></label>
+          </div>
+          <p>Write a query against <code>Sales.Orders</code> returning the three <code>shipcountry</code> values with the highest average <code>freight</code> for orders placed in 2021 (expected: Austria 178.3642, Switzerland 117.1775, Sweden 105.16).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Combine date range filter, GROUP BY, and TOP / OFFSET-FETCH</summary>
+              <div class="disclosure-body">Filter <code>orderdate &gt;= '20210101' AND orderdate &lt; '20220101'</code> (prefer <code>&gt;= '20210101'</code> over <code>&gt; '20201231'</code> in case time components exist), group by <code>shipcountry</code>, sort by <code>avgfreight DESC</code>, and keep 3 rows.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solutions</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 7 Solutions (TOP and Standard OFFSET-FETCH)</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">-- Using TOP
+SELECT TOP (3) shipcountry, AVG(freight) AS avgfreight
+FROM Sales.Orders
+WHERE orderdate &gt;= '20210101' AND orderdate &lt; '20220101'
+GROUP BY shipcountry
+ORDER BY avgfreight DESC;
+
+-- Using standard OFFSET-FETCH
+SELECT shipcountry, AVG(freight) AS avgfreight
+FROM Sales.Orders
+WHERE orderdate &gt;= '20210101' AND orderdate &lt; '20220101'
+GROUP BY shipcountry
+ORDER BY avgfreight DESC
+OFFSET 0 ROWS FETCH NEXT 3 ROWS ONLY;</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 8 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 8: Row Numbers per Customer by Order Date</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch2-ex8"><span>Mark solved</span></label>
+          </div>
+          <p>Write a query against <code>Sales.Orders</code> that calculates row numbers for orders based on <code>orderdate</code> ordering (using <code>orderid</code> as the tiebreaker) for each customer separately (columns: <code>custid, orderdate, orderid, rownum</code>; expected: 830 rows).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Window OVER clause + presentation ORDER BY</summary>
+              <div class="disclosure-body">Use <code>ROW_NUMBER() OVER(PARTITION BY custid ORDER BY orderdate, orderid)</code> and add a presentation <code>ORDER BY custid, rownum</code>.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 8 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">SELECT custid, orderdate, orderid,
+  ROW_NUMBER() OVER(PARTITION BY custid ORDER BY orderdate, orderid) AS rownum
+FROM Sales.Orders
+ORDER BY custid, rownum;</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 9 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 9: Map Employee Title of Courtesy to Gender Using CASE</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch2-ex9"><span>Mark solved</span></label>
+          </div>
+          <p>Using <code>HR.Employees</code>, return <code>empid, firstname, lastname, titleofcourtesy</code>, and a computed <code>gender</code> column: <code>'Female'</code> for <code>'Ms.'</code> and <code>'Mrs.'</code>, <code>'Male'</code> for <code>'Mr.'</code>, and <code>'Unknown'</code> otherwise (e.g., <code>'Dr.'</code>).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Simple CASE vs. Searched CASE</summary>
+              <div class="disclosure-body">Either match each title with a simple <code>CASE titleofcourtesy WHEN ...</code> or group <code>'Ms.'</code> and <code>'Mrs.'</code> using a searched <code>CASE WHEN titleofcourtesy IN('Ms.', 'Mrs.') ...</code>.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solutions</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 9 Solutions (Simple &amp; Searched CASE)</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">-- Simple CASE
+SELECT empid, firstname, lastname, titleofcourtesy,
+  CASE titleofcourtesy
+    WHEN 'Ms.'  THEN 'Female'
+    WHEN 'Mrs.' THEN 'Female'
+    WHEN 'Mr.'  THEN 'Male'
+    ELSE             'Unknown'
+  END AS gender
+FROM HR.Employees;
+
+-- Searched CASE
+SELECT empid, firstname, lastname, titleofcourtesy,
+  CASE
+    WHEN titleofcourtesy IN('Ms.', 'Mrs.') THEN 'Female'
+    WHEN titleofcourtesy = 'Mr.'           THEN 'Male'
+    ELSE                                        'Unknown'
+  END AS gender
+FROM HR.Employees;</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 10 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 10: Sort Customers by Region Ascending with NULLs Last</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch2-ex10"><span>Mark solved</span></label>
+          </div>
+          <p>Write a query against <code>Sales.Customers</code> returning <code>custid</code> and <code>region</code>, sorted by <code>region</code> ascending with <code>NULL</code>s sorting <strong>last</strong> (overriding T-SQL's default where <code>NULL</code>s sort first; expected: 91 rows).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Two-key ORDER BY using a CASE sort indicator</summary>
+              <div class="disclosure-body">Put a <code>CASE</code> expression first in <code>ORDER BY</code> returning <code>0</code> for non-NULL rows and <code>1</code> for NULL rows, followed by <code>region</code>.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 10 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">SELECT custid, region
+FROM Sales.Customers
+ORDER BY
+  CASE WHEN region IS NULL THEN 1 ELSE 0 END, region;</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="06-metadata-queries.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 2.6 — Querying Metadata</span></a>
+        <a class="pager-card is-next" href="../ch03/index.html"><span class="pager-dir">Next Chapter</span><span class="pager-title">Chapter 3 — Joins</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>
+          Chapter 2 · Single-Table Queries · Sample database: TSQLV6. Progress persists locally in browser storage.
+        </p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

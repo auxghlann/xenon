@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 2.5: Knowledge Check &amp; Applied Case Exercises — Fundamentals of Data Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="fundamentals-of-data-engineering" data-storage-key="fde1e_progress_v1" data-chapter="ch02" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit-single" aria-labelledby="h-unit-2-5">
+        <div class="unit-meta-line">
+          <span class="unit-meta-pill">Unit 2.5</span>
+          <span>Chapter 2 · Mastery Assessment &amp; Case Studies</span>
+        </div>
+        <h1 id="h-unit-2-5">Knowledge Check &amp; Applied Case Exercises</h1>
+        <p class="lede">
+          Score 70% or higher (6/8) on the Knowledge Check across all five lifecycle stages and six undercurrents, then work through the 5 applied architecture case studies below.
+        </p>
+
+        <h2 class="unit-subhead">Part 1 · Chapter 2 Knowledge Check (8 Questions)</h2>
+
+        <!-- Q1 -->
+        <article class="quiz-card" data-quiz-id="fde-q2-1" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Unit 2.1: The data engineering lifecycle is a subset of the broader full data lifecycle, focusing specifically on the five stages data engineers build and operate.">
+          <div class="quiz-q-num">Question 1 of 8</div>
+          <p class="quiz-prompt">How does the data engineering lifecycle relate to the broader enterprise data lifecycle?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1 choices</legend>
+            <label class="quiz-option" data-feedback="The broader data lifecycle covers business creation, legal retention, and human use beyond engineering pipelines."><input type="radio" name="fde-q2-1" value="a"> They are identical terms with no distinction in scope.</label>
+            <label class="quiz-option" data-feedback="This reverses the containment relationship between the two lifecycles."><input type="radio" name="fde-q2-1" value="b"> The full data lifecycle is a small subset inside data engineering.</label>
+            <label class="quiz-option"><input type="radio" name="fde-q2-1" value="c"> The data engineering lifecycle is a subset focused on stages engineers control.</label>
+            <label class="quiz-option" data-feedback="Data engineering spans generation through serving, not solely compliance archival and deletion."><input type="radio" name="fde-q2-1" value="d"> The data engineering lifecycle covers archival and compliance deletion only.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q2 -->
+        <article class="quiz-card" data-quiz-id="fde-q2-2" data-quiz-type="mcq" data-answer="a"
+          data-explanation="Unit 2.2: Binary-log CDC reads the database's commit log instead of querying live operational tables, capturing every change while adding little to no load on the source database.">
+          <div class="quiz-q-num">Question 2 of 8</div>
+          <p class="quiz-prompt">Why is binary-log Change Data Capture (CDC) often preferred over timestamp-based batch CDC for busy operational databases?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 2 choices</legend>
+            <label class="quiz-option"><input type="radio" name="fde-q2-2" value="a"> It reads commit logs directly and adds minimal query load to the source database.</label>
+            <label class="quiz-option" data-feedback="Binary-log CDC does not remove the need for downstream data modeling or business-logic transformations."><input type="radio" name="fde-q2-2" value="b"> It eliminates the need for downstream transformation and data modeling.</label>
+            <label class="quiz-option" data-feedback="Binary-log CDC works strictly with databases that emit transaction logs, not arbitrary third-party SaaS APIs."><input type="radio" name="fde-q2-2" value="c"> It pulls data from third-party SaaS APIs without needing API credentials.</label>
+            <label class="quiz-option" data-feedback="Binary-log CDC captures changes continuously rather than requiring manual full-table exports."><input type="radio" name="fde-q2-2" value="d"> It copies entire tables manually once per week during maintenance windows.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q3 -->
+        <article class="quiz-card" data-quiz-id="fde-q2-3" data-quiz-type="mcq" data-answer="d"
+          data-explanation="Unit 2.2: Operational analytics focuses on fine-grained real-time operational details (such as live inventory or site health) enabling immediate action, rather than multi-year historical BI trends.">
+          <div class="quiz-q-num">Question 3 of 8</div>
+          <p class="quiz-prompt">How does operational analytics differ primarily from traditional Business Intelligence (BI)?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 3 choices</legend>
+            <label class="quiz-option" data-feedback="Operational analytics relies on low-latency real-time pipelines rather than slow archival storage tiers."><input type="radio" name="fde-q2-3" value="a"> Operational analytics queries cold archival storage for five-year summaries.</label>
+            <label class="quiz-option" data-feedback="Customer-facing SaaS dashboards describe embedded analytics rather than internal operational analytics."><input type="radio" name="fde-q2-3" value="b"> Operational analytics exclusively serves external SaaS tenants via embedded widgets.</label>
+            <label class="quiz-option" data-feedback="Operational analytics is designed for immediate human or system operational actions, not exclusively offline model training."><input type="radio" name="fde-q2-3" value="c"> Operational analytics trains offline deep-learning models on monthly batches.</label>
+            <label class="quiz-option"><input type="radio" name="fde-q2-3" value="d"> Operational analytics focuses on real-time present details for immediate action.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q4 -->
+        <article class="quiz-card" data-quiz-id="fde-q2-4" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Unit 2.3: People and organizational habits (phishing, skipped precautions, excessive privileges) are consistently the largest security vulnerability, making security culture the first line of defense.">
+          <div class="quiz-q-num">Question 4 of 8</div>
+          <p class="quiz-prompt">Within the Security undercurrent, what is consistently identified as the largest security vulnerability in any company?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 4 choices</legend>
+            <label class="quiz-option" data-feedback="SQL views are a common mechanism for enforcing access control rather than the primary organizational breach vector."><input type="radio" name="fde-q2-4" value="a"> Logical SQL views created inside cloud data warehouses.</label>
+            <label class="quiz-option"><input type="radio" name="fde-q2-4" value="b"> People and organizational structure failing to follow security practices.</label>
+            <label class="quiz-option" data-feedback="Encrypting data at rest is a core defensive safeguard, not a primary vulnerability."><input type="radio" name="fde-q2-4" value="c"> Encryption algorithms applied to cold archival object storage.</label>
+            <label class="quiz-option" data-feedback="Columnar compression reduces storage size and I/O rather than serving as the primary security threat."><input type="radio" name="fde-q2-4" value="d"> Columnar compression formats used in modern analytical tables.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q5 -->
+        <article class="quiz-card" data-quiz-id="fde-q2-5" data-quiz-type="mcq" data-answer="a"
+          data-explanation="Unit 2.3: Data quality is defined by three main characteristics: accuracy (factually correct), completeness (required fields populated), and timeliness (available when expected).">
+          <div class="quiz-q-num">Question 5 of 8</div>
+          <p class="quiz-prompt">Which three characteristics define data quality across the data engineering lifecycle?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 5 choices</legend>
+            <label class="quiz-option"><input type="radio" name="fde-q2-5" value="a"> Accuracy, completeness, and timeliness</label>
+            <label class="quiz-option" data-feedback="Volume, velocity, and variety are the classic 3Vs of big data, not the three characteristics of data quality."><input type="radio" name="fde-q2-5" value="b"> Volume, velocity, and variety</label>
+            <label class="quiz-option" data-feedback="Encryption, tokenization, and masking are technical security controls rather than the three data quality dimensions."><input type="radio" name="fde-q2-5" value="c"> Encryption, tokenization, and masking</label>
+            <label class="quiz-option" data-feedback="Push, pull, and streaming describe ingestion transport mechanics rather than data quality characteristics."><input type="radio" name="fde-q2-5" value="d"> Push, pull, and streaming</label>
+          </fieldset>
+        </article>
+
+        <!-- Q6 -->
+        <article class="quiz-card" data-quiz-id="fde-q2-6" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Unit 2.3: Abandoning data modeling produces write-once, read-never (WORN) data swamps where dumped datasets cannot be reliably queried or trusted.">
+          <div class="quiz-q-num">Question 6 of 8</div>
+          <p class="quiz-prompt">What typically results when an engineering team abandons data modeling because source formats are diverse and semi-structured?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 6 choices</legend>
+            <label class="quiz-option" data-feedback="Skipping modeling degrades discoverability and consistency rather than accelerating reliable self-service analytics."><input type="radio" name="fde-q2-6" value="a"> Faster, higher-trust self-service BI across every business department.</label>
+            <label class="quiz-option" data-feedback="Master data golden records require intentional entity modeling and governance, not abandoning modeling."><input type="radio" name="fde-q2-6" value="b"> Automatic creation of harmonized MDM golden records.</label>
+            <label class="quiz-option"><input type="radio" name="fde-q2-6" value="c"> A write-once, read-never (WORN) data swamp with low downstream utility.</label>
+            <label class="quiz-option" data-feedback="Eliminating modeling makes regulatory deletion harder, not automatic."><input type="radio" name="fde-q2-6" value="d"> Automatic GDPR and CCPA deletion compliance across object stores.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q7 -->
+        <article class="quiz-card" data-quiz-id="fde-q2-7" data-quiz-type="mcq" data-answer="d"
+          data-explanation="Unit 2.4: Infrastructure as Code (IaC) applies software engineering practices—version control, review, and repeatable automated deployment—to provisioning cloud services and infrastructure.">
+          <div class="quiz-q-num">Question 7 of 8</div>
+          <p class="quiz-prompt">How does Infrastructure as Code (IaC) strengthen DataOps across the data engineering lifecycle?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 7 choices</legend>
+            <label class="quiz-option" data-feedback="IaC automates infrastructure provisioning rather than replacing SQL or Spark data transformations."><input type="radio" name="fde-q2-7" value="a"> By replacing SQL and Spark with bare-metal C++ kernel scripts.</label>
+            <label class="quiz-option" data-feedback="IaC focuses on reproducible infrastructure definitions rather than removing security permissions."><input type="radio" name="fde-q2-7" value="b"> By granting all engineers shared admin access to cloud consoles.</label>
+            <label class="quiz-option" data-feedback="IaC does not remove the need for pipeline orchestration or DAG dependency tracking."><input type="radio" name="fde-q2-7" value="c"> By eliminating DAG orchestrators in favor of manual cron scripts.</label>
+            <label class="quiz-option"><input type="radio" name="fde-q2-7" value="d"> By enabling version-controlled, repeatable automated infrastructure deployments.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q8 (Spaced Review from Ch 1) -->
+        <article class="quiz-card" data-quiz-id="fde-q2-8" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Spaced Review (Chapter 1, Unit 1.2): Type A (Abstraction) data engineers leverage off-the-shelf managed tools to avoid undifferentiated heavy lifting across all maturity stages, whereas Type B (Build) engineers build custom scalable systems where they create a competitive moat.">
+          <div class="quiz-q-num">Question 8 of 8 · Spaced Review</div>
+          <p class="quiz-prompt">How do Type A and Type B data engineers differ in their approach to building lifecycle infrastructure?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 8 choices</legend>
+            <label class="quiz-option" data-feedback="Both Type A and Type B data engineers operate across SQL, Python, and data systems rather than splitting purely into BI slides vs. kernel drivers."><input type="radio" name="fde-q2-8" value="a"> Type A engineers build slide decks, while Type B engineers write BIOS firmware.</label>
+            <label class="quiz-option"><input type="radio" name="fde-q2-8" value="b"> Type A engineers lean on off-the-shelf abstractions, while Type B engineers build custom differentiating tools.</label>
+            <label class="quiz-option" data-feedback="Type A (Abstraction) engineers are needed across all three maturity stages, not exclusively Stage 3."><input type="radio" name="fde-q2-8" value="c"> Type A engineers work only at Stage 3 leaders, while Type B engineers work only at Stage 1 startups.</label>
+            <label class="quiz-option" data-feedback="Security and governance apply equally to every data engineer regardless of position on the Type A/B continuum."><input type="radio" name="fde-q2-8" value="d"> Type A engineers own security exclusively, while Type B engineers ignore governance.</label>
+          </fieldset>
+        </article>
+
+        <div class="quiz-summary-bar">
+          <div><strong data-quiz-score>Answer the questions above and select Check answers.</strong></div>
+          <div style="display:flex; gap:0.5rem;">
+            <button type="button" class="btn btn-primary btn-sm" data-quiz-grade>Check answers</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-quiz-reset>Reset quiz</button>
+          </div>
+        </div>
+
+        <h2 class="unit-subhead">Part 2 · Applied Lifecycle Case Exercises (1–5)</h2>
+
+        <!-- Case 1 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Case 1 · Auditing an Uncontrolled Microservice Source</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="fde-ch2-ex1"> Mark completed</label>
+          </div>
+          <p>Your product team launches a new checkout microservice backed by a schemaless document database. List the five most critical source-system questions you must settle with the application engineers before designing the ingestion pipeline.</p>
+          <div class="disclosure-group">
+            <details class="disclosure"><summary>Hint</summary><div class="disclosure-body"><p>Think across persistence, rate/velocity, duplicates and late arrivals, schema evolution communication, and read load on the live app database.</p></div></details>
+            <details class="disclosure"><summary>Reference Analysis</summary><div class="disclosure-body">
+              <p>Confirm: (1) event rate and payload growth (events/sec, GB/hour), (2) persistence and retention window in the source, (3) expected duplicates, late-arriving records, and error rates, (4) how schema changes in application writes are communicated or contract-tested before release, and (5) whether extraction uses low-impact change streams/event publishing rather than heavy direct queries against the live operational store.</p>
+            </div></details>
+          </div>
+        </article>
+
+        <!-- Case 2 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Case 2 · Designing a Tiered Storage Policy</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="fde-ch2-ex2"> Mark completed</label>
+          </div>
+          <p>A healthcare SaaS stores patient portal activity needed sub-second for 30 days, monthly billing analytics spanning 18 months, and mandatory audit records retained for 7 years. Map each slice to its data temperature and appropriate storage tier.</p>
+          <div class="disclosure-group">
+            <details class="disclosure"><summary>Hint</summary><div class="disclosure-body"><p>Separate hot, lukewarm, and cold data explicitly and remember compliance immutability and data-sovereignty constraints.</p></div></details>
+            <details class="disclosure"><summary>Reference Analysis</summary><div class="disclosure-body">
+              <p>Keep the 30-day interactive portal slice in <strong>hot</strong> low-latency OLTP/cached storage; serve the 18-month billing analytics slice from a <strong>lukewarm</strong> cloud data warehouse or lakehouse with enforced schemas; and transition records older than 18 months into <strong>cold</strong> archival object storage in compliant geographic regions with write-once immutability policies—avoiding frequent restores from cold storage.</p>
+            </div></details>
+          </div>
+        </article>
+
+        <!-- Case 3 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Case 3 · Separating Embedded Analytics from Internal BI</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="fde-ch2-ex3"> Mark completed</label>
+          </div>
+          <p>Product leadership asks to expose your internal Snowflake BI dashboard tables directly inside a customer-facing web portal used by 5,000 B2B tenants. Identify the three main architectural risks and propose a safer serving design.</p>
+          <div class="disclosure-group">
+            <details class="disclosure"><summary>Hint</summary><div class="disclosure-body"><p>Focus on concurrency load, multitenant isolation blast radius, and per-tenant query governance.</p></div></details>
+            <details class="disclosure"><summary>Reference Analysis</summary><div class="disclosure-body">
+              <p>Risks: (1) high concurrent user traffic overwhelms internal BI compute queues, (2) a misconfigured filter risks catastrophic cross-tenant data leakage, and (3) unbounded analytical queries break interactive latency SLAs. Fix: enforce strict tenant-level isolation (isolated views, row-level security policies, or dedicated serving datastores), apply per-tenant concurrency/resource caps, and decouple external customer serving from ad-hoc internal BI workloads.</p>
+            </div></details>
+          </div>
+        </article>
+
+        <!-- Case 4 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Case 4 · Classifying Metadata and Fixing Metric Drift</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="fde-ch2-ex4"> Mark completed</label>
+          </div>
+          <p>Marketing defines "customer" as anyone who purchased in the last 90 days, while Finance defines "customer" as any account with lifetime spend. Meanwhile, engineers cannot tell which nightly job populated the summary table or what ISO region codes mean. Map each gap to its metadata category and governance fix.</p>
+          <div class="disclosure-group">
+            <details class="disclosure"><summary>Hint</summary><div class="disclosure-body"><p>Match each symptom against Business, Technical, Operational, and Reference metadata plus Data Accountability.</p></div></details>
+            <details class="disclosure"><summary>Reference Analysis</summary><div class="disclosure-body">
+              <p>The conflicting "customer" definitions are a <strong>business metadata</strong> and <strong>data accountability</strong> gap (publish one governed definition and assign a domain owner, supported by MDM golden records). Unknown job provenance is a <strong>technical</strong> (lineage/pipeline) and <strong>operational</strong> (run history) metadata gap. Undocumented ISO region codes are a <strong>reference metadata</strong> gap that belongs in a shared lookup standard.</p>
+            </div></details>
+          </div>
+        </article>
+
+        <!-- Case 5 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Case 5 · Sequencing a Brownfield DataOps Turnaround</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="fde-ch2-ex5"> Mark completed</label>
+          </div>
+          <p>A mid-sized company runs 30 Python ETL scripts via raw Linux <code>cron</code> jobs. Analysts frequently discover stale or half-loaded dashboards days later, and manual edits to production scripts occasionally break overnight runs. Outline a three-phase DataOps and orchestration roadmap.</p>
+          <div class="disclosure-group">
+            <details class="disclosure"><summary>Hint</summary><div class="disclosure-body"><p>Recall which DataOps pillar comes first in a brownfield environment, how DAGs replace cron, and how CI/CD prevents manual breakage.</p></div></details>
+            <details class="disclosure"><summary>Reference Analysis</summary><div class="disclosure-body">
+              <p><strong>Phase 1 (Observability &amp; Monitoring):</strong> Add freshness SLAs, row-count SPC bounds, and failure alerts so engineers detect stale loads before analysts do. <strong>Phase 2 (Orchestration):</strong> Migrate brittle time-only cron jobs into a DAG-based orchestrator (Airflow, Prefect, or Dagster) so downstream tasks wait for verified upstream completion. <strong>Phase 3 (Automation &amp; Incident Response):</strong> Put pipelines and infrastructure under Git version control (Pipelines as Code + IaC), enforce CI testing before DAG deployment, and establish blameless incident postmortems.</p>
+            </div></details>
+          </div>
+        </article>
+
+        <nav class="unit-pager" aria-label="Subtopic navigation">
+          <a class="pager-card" href="04-undercurrents-dataops-orchestration-architecture-swe.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 2.4 — Orchestration, DataOps, Architecture &amp; SWE</span></a>
+          <a class="pager-card is-next" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">Back to Fundamentals of Data Engineering</span></a>
+        </nav>
+      </section>
+
+      <footer class="colophon">
+        <p>Chapter 2 · Mastery Workbench · Fundamentals of Data Engineering. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

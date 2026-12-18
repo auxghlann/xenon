@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 4.5: Knowledge Check &amp; Practice Exercises — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch04" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header" style="margin-block-end: var(--sp-8);">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 4</span><span>Unit 4.5</span><span>Checkpoint &amp; Apply</span></div>
+        <h1>Knowledge Check and Practice Exercises (1–10)</h1>
+        <p class="lede">
+          Test your retention across all four subquery units (plus one spaced-review item from Chapter 3), then apply what you learned across 10 hands-on <code>TSQLV6</code> exercises.
+        </p>
+      </header>
+
+      <section id="knowledge-check" class="lesson-unit" aria-labelledby="h-quiz">
+        <div class="unit-header">
+          <span class="unit-code">Check</span>
+          <h2 id="h-quiz">Chapter 4 Knowledge Check</h2>
+        </div>
+        <p>
+          Score at least 6/8 (70%) to complete the knowledge check.
+        </p>
+
+        <!-- Q1 -->
+        <article class="quiz-card" data-quiz-id="ch4-q1" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Unit 4.1: When a scalar subquery returns 0 rows, SQL Server converts the empty result to NULL (no error). Comparing col = NULL yields UNKNOWN, so WHERE returns 0 rows.">
+          <div class="quiz-q-num">Question 1 of 8 · Scalar Subquery Empty Result</div>
+          <p class="quiz-prompt">What happens when a scalar subquery inside <code>WHERE empid = (SELECT ...)</code> returns <strong>zero rows</strong>?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1 options</legend>
+            <label class="quiz-option" data-feedback="Msg 512 is raised when a scalar subquery returns two or more rows, not when it returns zero rows."><input type="radio" name="ch4-q1" value="a"> SQL Server throws runtime error Msg 512.</label>
+            <label class="quiz-option"><input type="radio" name="ch4-q1" value="b"> It converts to <code>NULL</code> and returns 0 rows.</label>
+            <label class="quiz-option" data-feedback="An empty scalar subquery does not disable the WHERE filter; check what value it converts to before comparing with =."><input type="radio" name="ch4-q1" value="c"> It skips the filter and returns every row.</label>
+            <label class="quiz-option" data-feedback="SQL Server does not fabricate 0 for a missing numeric scalar subquery result."><input type="radio" name="ch4-q1" value="d"> It substitutes <code>0</code> for numeric columns.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q2 -->
+        <article class="quiz-card" data-quiz-id="ch4-q2" data-quiz-type="mcq" data-answer="d"
+          data-explanation="Unit 4.1: SQL Server's optimizer automatically considers deduplicating an IN subquery list, so adding SELECT DISTINCT inside IN is unnecessary.">
+          <div class="quiz-q-num">Question 2 of 8 · Multivalued IN Optimization</div>
+          <p class="quiz-prompt">Does adding <code>DISTINCT</code> inside <code>WHERE custid IN (SELECT DISTINCT O.custid FROM Sales.Orders AS O)</code> meaningfully speed up the query?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 2 options</legend>
+            <label class="quiz-option" data-feedback="SQL Server&#x27;s query optimizer is smart enough to recognize semi-join / deduplication opportunities without manual DISTINCT."><input type="radio" name="ch4-q2" value="a"> Yes, because <code>IN</code> scans every duplicate key without it.</label>
+            <label class="quiz-option" data-feedback="IN handles duplicate values in a subquery list without any error."><input type="radio" name="ch4-q2" value="b"> Yes, because <code>IN</code> fails if duplicate IDs appear inside it.</label>
+            <label class="quiz-option" data-feedback="SELECT DISTINCT is syntactically legal inside a subquery; the question is whether it helps performance."><input type="radio" name="ch4-q2" value="c"> No, because <code>DISTINCT</code> is illegal inside any subquery.</label>
+            <label class="quiz-option"><input type="radio" name="ch4-q2" value="d"> No, because the optimizer already handles deduplication.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q3 -->
+        <article class="quiz-card" data-quiz-id="ch4-q3" data-quiz-type="mcq" data-answer="a"
+          data-explanation="Unit 4.2: Because EXISTS tests only row existence, SQL Server ignores the inner SELECT list for execution plans, so EXISTS(SELECT *) and EXISTS(SELECT 1) run identically.">
+          <div class="quiz-q-num">Question 3 of 8 · EXISTS and SELECT *</div>
+          <p class="quiz-prompt">How does SQL Server handle <code>EXISTS(SELECT * FROM Sales.Orders AS O WHERE O.custid = C.custid)</code> at execution time?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 3 options</legend>
+            <label class="quiz-option"><input type="radio" name="ch4-q3" value="a"> It ignores the inner <code>SELECT</code> list and stops at the first match.</label>
+            <label class="quiz-option" data-feedback="SQL Server&#x27;s optimizer does not fetch every column just because you wrote SELECT * inside EXISTS."><input type="radio" name="ch4-q3" value="b"> It loads every column of <code>Sales.Orders</code> before testing existence.</label>
+            <label class="quiz-option" data-feedback="EXISTS stops scanning as soon as it finds a single qualifying row and does not check columns for NULLs."><input type="radio" name="ch4-q3" value="c"> It scans every matching order row to verify no <code>NULL</code> exists.</label>
+            <label class="quiz-option" data-feedback="EXISTS uses two-valued logic (TRUE or FALSE) and never returns UNKNOWN, even when columns contain NULL."><input type="radio" name="ch4-q3" value="d"> It returns <code>UNKNOWN</code> whenever any order column contains <code>NULL</code>.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q4 -->
+        <article class="quiz-card" data-quiz-id="ch4-q4" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Unit 4.4: With NULLs in the subquery, positive IN and EXISTS match identically, but negative NOT IN returns UNKNOWN (empty set) for absent values whereas NOT EXISTS uses 2VL and returns TRUE.">
+          <div class="quiz-q-num">Question 4 of 8 · IN vs. EXISTS with NULLs</div>
+          <p class="quiz-prompt">When the inner query column can contain <code>NULL</code>s, where do <code>IN</code> and <code>EXISTS</code> diverge in behavior?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 4 options</legend>
+            <label class="quiz-option" data-feedback="In positive form, a known matching value yields TRUE even when NULL is also in the subquery list, so IN and EXISTS agree."><input type="radio" name="ch4-q4" value="a"> In positive form (<code>IN</code> vs. <code>EXISTS</code>) only</label>
+            <label class="quiz-option" data-feedback="Positive IN and positive EXISTS return identical rows even when NULLs appear in the inner column."><input type="radio" name="ch4-q4" value="b"> In both positive and negative forms equally</label>
+            <label class="quiz-option"><input type="radio" name="ch4-q4" value="c"> In negative form (<code>NOT IN</code> vs. <code>NOT EXISTS</code>)</label>
+            <label class="quiz-option" data-feedback="With ANSI_NULLS ON (the default), 3VL causes a sharp divergence in one of the two forms when NULL is present."><input type="radio" name="ch4-q4" value="d"> Neither diverges when <code>ANSI_NULLS</code> is enabled</label>
+          </fieldset>
+        </article>
+
+        <!-- Q5 -->
+        <article class="quiz-card" data-quiz-id="ch4-q5" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Unit 4.4: Unprefixed columns resolve from inner scope outward. Because shipper_id is absent in Orders (spelled shipperid), SQL Server resolves it from outer MyShippers, silently correlating the query and returning every shipper.">
+          <div class="quiz-q-num">Question 5 of 8 · Column Substitution Bug</div>
+          <p class="quiz-prompt"><code>MyShippers</code> has column <code>shipper_id</code> while <code>Orders</code> has <code>shipperid</code>. Why does <code>SELECT shipper_id FROM MyShippers WHERE shipper_id IN (SELECT shipper_id FROM Orders WHERE custid = 43)</code> return all shippers?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 5 options</legend>
+            <label class="quiz-option" data-feedback="SQL Server identifier matching never ignores underscores; shipper_id and shipperid are distinct names."><input type="radio" name="ch4-q5" value="a"> Because <code>IN</code> ignores underscores during column matching.</label>
+            <label class="quiz-option"><input type="radio" name="ch4-q5" value="b"> Because <code>shipper_id</code> resolves from outer table <code>MyShippers</code>.</label>
+            <label class="quiz-option" data-feedback="The bug happens regardless of which shippers Customer 43 used, because the inner column name does not exist in Orders."><input type="radio" name="ch4-q5" value="c"> Because Customer 43 placed orders with every single shipper.</label>
+            <label class="quiz-option" data-feedback="SQL Server never converts unknown column names into wildcards; check outer-to-inner identifier resolution rules."><input type="radio" name="ch4-q5" value="d"> Because SQL Server converts missing columns to wildcards.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q6 (Spaced Review from Chapter 3!) -->
+        <article class="quiz-card" data-quiz-id="ch4-q6" data-quiz-type="mcq" data-answer="a"
+          data-explanation="Spaced Review (Chapter 3, Unit 3.3): Placing a non-NULL comparison on a nonpreserved right-side column inside WHERE discards every outer row (since NULL >= date is UNKNOWN), silently turning the LEFT OUTER JOIN into an INNER JOIN.">
+          <div class="quiz-q-num">Question 6 of 8 · Spaced Review (Chapter 3 Joins)</div>
+          <p class="quiz-prompt">What happens if you add <code>WHERE O.orderdate &gt;= '20220101'</code> to a <code>LEFT OUTER JOIN</code> between <code>Sales.Customers AS C</code> and <code>Sales.Orders AS O</code>?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 6 options</legend>
+            <label class="quiz-option"><input type="radio" name="ch4-q6" value="a"> Outer rows are discarded, turning it into an inner join.</label>
+            <label class="quiz-option" data-feedback="Because WHERE runs after outer rows are added, comparing NULL &gt;= &#x27;20220101&#x27; does not keep unmatched customers."><input type="radio" name="ch4-q6" value="b"> All customers stay, with <code>NULL</code>s for pre-2022 orders.</label>
+            <label class="quiz-option" data-feedback="Customers with zero orders have O.orderdate = NULL, which fails the &gt;= predicate rather than being selected."><input type="radio" name="ch4-q6" value="c"> Only customers with zero orders are returned with <code>NULL</code>.</label>
+            <label class="quiz-option" data-feedback="SQL Server never moves a WHERE predicate into the ON clause because doing so changes the query&#x27;s semantics."><input type="radio" name="ch4-q6" value="d"> SQL Server moves the predicate into <code>ON</code> automatically.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q7 (Fill-in-the-blank) -->
+        <article class="quiz-card" data-quiz-id="ch4-q7" data-quiz-type="text" data-wrong-hint="The &#x27;next&#x27; order ID is the smallest order ID among all rows strictly greater than O1.orderid; apply that aggregate to O2.orderid."
+          data-answer="min(o2.orderid)|min(orderid)"
+          data-explanation="Unit 4.3: 'Next' means the smallest value greater than the current value: SELECT MIN(O2.orderid) FROM Sales.Orders AS O2 WHERE O2.orderid > O1.orderid.">
+          <div class="quiz-q-num">Question 7 of 8 · Fill in the Blank (Next Value Subquery)</div>
+          <p class="quiz-prompt">Complete the correlated subquery that returns the <strong>next</strong> order ID: <code>(SELECT _______________ FROM Sales.Orders AS O2 WHERE O2.orderid &gt; O1.orderid)</code></p>
+          <div class="quiz-input-row">
+            <label class="sr-only" for="ch4-q7-in">Aggregate expression for next orderid</label>
+            <input id="ch4-q7-in" class="quiz-text-input" type="text" placeholder="MIN(...)" autocomplete="off">
+          </div>
+        </article>
+
+        <!-- Q8 (Fill-in-the-blank) -->
+        <article class="quiz-card" data-quiz-id="ch4-q8" data-quiz-type="text" data-wrong-hint="Filter out missing values on O.custid using the standard two-valued NULL-check predicate inside the inner WHERE clause."
+          data-answer="is not null|where o.custid is not null|o.custid is not null"
+          data-explanation="Unit 4.4: Adding WHERE O.custid IS NOT NULL inside a NOT IN subquery explicitly removes NULLs before NOT IN evaluates (or switch to NOT EXISTS).">
+          <div class="quiz-q-num">Question 8 of 8 · Fill in the Blank (Making NOT IN Safe)</div>
+          <p class="quiz-prompt">Complete the safety filter inside <code>NOT IN</code> to prevent an empty set if <code>O.custid</code> contains <code>NULL</code>: <code>WHERE custid NOT IN (SELECT O.custid FROM Sales.Orders AS O WHERE O.custid _______________)</code></p>
+          <div class="quiz-input-row">
+            <label class="sr-only" for="ch4-q8-in">Missing NULL exclusion predicate</label>
+            <input id="ch4-q8-in" class="quiz-text-input" type="text" placeholder="IS ..." autocomplete="off">
+          </div>
+        </article>
+
+        <div class="quiz-summary-bar">
+          <div style="display: flex; gap: var(--sp-2); flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary" data-quiz-grade>Check answers</button>
+            <button type="button" class="btn btn-ghost" data-quiz-reset>Clear quiz</button>
+          </div>
+          <span class="chapter-meta-line" data-quiz-score aria-live="polite">Answer the questions above and select Check answers.</span>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           PRACTICE EXERCISES (1-10)
+           ============================================================ -->
+      <section id="exercises" class="lesson-unit" aria-labelledby="h-exercises">
+        <div class="unit-header">
+          <span class="unit-code">Apply</span>
+          <h2 id="h-exercises">Chapter 4 Practice Exercises (1–10)</h2>
+        </div>
+        <p>
+          Solve each task against <code>TSQLV6</code> using subqueries. Try writing the query in SSMS first, then reveal the hints and verified solution.
+        </p>
+
+        <!-- Ex 1 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 1: Orders Placed on the Last Day of Activity</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch4-ex1"><span>Mark solved</span></label>
+          </div>
+          <p>Return all orders placed on the maximum <code>orderdate</code> in <code>Sales.Orders</code> (columns: <code>orderid, orderdate, custid, empid</code>; expected: 4 rows on <code>2022-05-06</code>).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Use a self-contained scalar subquery</summary>
+              <div class="disclosure-body">Filter <code>WHERE orderdate = (SELECT MAX(O.orderdate) FROM Sales.Orders AS O)</code>.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 1 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">USE TSQLV6;
+
+SELECT orderid, orderdate, custid, empid
+FROM Sales.Orders
+WHERE orderdate =
+  (SELECT MAX(O.orderdate) FROM Sales.Orders AS O);</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 2 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 2: Orders by Customer(s) with the Most Orders</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch4-ex2"><span>Mark solved</span></label>
+          </div>
+          <p>Return all orders placed by the customer(s) who placed the highest number of orders, handling ties cleanly (table: <code>Sales.Orders</code>; expected: 31 rows for Customer 71).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Handle possible ties with TOP (1) WITH TIES + IN</summary>
+              <div class="disclosure-body">Group inner <code>Sales.Orders</code> by <code>custid</code>, order by <code>COUNT(*) DESC</code>, use <code>TOP (1) WITH TIES O.custid</code>, and wrap it in <code>WHERE custid IN (...)</code>.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 2 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">SELECT custid, orderid, orderdate, empid
+FROM Sales.Orders
+WHERE custid IN
+  (SELECT TOP (1) WITH TIES O.custid
+   FROM Sales.Orders AS O
+   GROUP BY O.custid
+   ORDER BY COUNT(*) DESC);</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 3 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 3: Employees with No Orders On or After May 1, 2022</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch4-ex3"><span>Mark solved</span></label>
+          </div>
+          <p>Return employees from <code>HR.Employees</code> who did not place orders on or after May 1, 2022 in <code>Sales.Orders</code> (expected: 4 rows — Employees 3, 5, 6, 9).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Negate the set of active May-2022 employee IDs</summary>
+              <div class="disclosure-body">Use <code>NOT IN</code> (since <code>O.empid</code> is <code>NOT NULL</code>) or <code>NOT EXISTS</code> filtering <code>O.orderdate &gt;= '20220501'</code>.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 3 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">SELECT empid, firstname, lastname
+FROM HR.Employees
+WHERE empid NOT IN
+  (SELECT O.empid
+   FROM Sales.Orders AS O
+   WHERE O.orderdate &gt;= '20220501');</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 4 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 4: Countries with Customers but No Employees</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch4-ex4"><span>Mark solved</span></label>
+          </div>
+          <p>Return distinct countries present in <code>Sales.Customers</code> that do not appear in <code>HR.Employees</code> (expected: 19 rows).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Deduplicate outer countries with DISTINCT</summary>
+              <div class="disclosure-body">Select <code>DISTINCT country</code> from <code>Sales.Customers</code> where <code>country NOT IN (SELECT E.country FROM HR.Employees AS E)</code>.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 4 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">SELECT DISTINCT country
+FROM Sales.Customers
+WHERE country NOT IN
+  (SELECT E.country FROM HR.Employees AS E);</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 5 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 5: Each Customer's Orders on Their Last Day of Activity</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch4-ex5"><span>Mark solved</span></label>
+          </div>
+          <p>Return for each customer all orders placed on that customer's maximum <code>orderdate</code> in <code>Sales.Orders</code> (expected: 90 rows, ordered by <code>custid</code>).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Correlate Exercise 1 by custid</summary>
+              <div class="disclosure-body">Alias outer as <code>O1</code> and inner as <code>O2</code>, comparing <code>O1.orderdate = (SELECT MAX(O2.orderdate) ... WHERE O2.custid = O1.custid)</code>.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 5 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">SELECT custid, orderid, orderdate, empid
+FROM Sales.Orders AS O1
+WHERE orderdate =
+  (SELECT MAX(O2.orderdate)
+   FROM Sales.Orders AS O2
+   WHERE O2.custid = O1.custid)
+ORDER BY custid;</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 6 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 6: Customers Who Ordered in 2021 but Not in 2022</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch4-ex6"><span>Mark solved</span></label>
+          </div>
+          <p>Return <code>custid, companyname</code> from <code>Sales.Customers</code> for customers who placed at least one order in 2021 and zero orders in 2022 (expected: 7 rows).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Pair EXISTS (2021) with NOT EXISTS (2022)</summary>
+              <div class="disclosure-body">Use half-open date ranges (<code>&gt;= '20210101' AND &lt; '20220101'</code>) inside correlated <code>EXISTS</code> and <code>NOT EXISTS</code> subqueries.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 6 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">SELECT custid, companyname
+FROM Sales.Customers AS C
+WHERE EXISTS
+  (SELECT *
+   FROM Sales.Orders AS O
+   WHERE O.custid = C.custid
+     AND O.orderdate &gt;= '20210101'
+     AND O.orderdate &lt;  '20220101')
+  AND NOT EXISTS
+  (SELECT *
+   FROM Sales.Orders AS O
+   WHERE O.custid = C.custid
+     AND O.orderdate &gt;= '20220101'
+     AND O.orderdate &lt;  '20230101');</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 7 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 7: Customers Who Ordered Product 12</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch4-ex7"><span>Mark solved</span></label>
+          </div>
+          <p>Return <code>custid, companyname</code> for customers who ordered product 12 across <code>Sales.Customers</code>, <code>Sales.Orders</code>, and <code>Sales.OrderDetails</code> (expected: 12 rows).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Nest EXISTS inside EXISTS</summary>
+              <div class="disclosure-body">Outer <code>EXISTS</code> correlates <code>O.custid = C.custid</code>; inner <code>EXISTS</code> correlates <code>OD.orderid = O.orderid AND OD.productid = 12</code>.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 7 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">SELECT custid, companyname
+FROM Sales.Customers AS C
+WHERE EXISTS
+  (SELECT *
+   FROM Sales.Orders AS O
+   WHERE O.custid = C.custid
+     AND EXISTS
+       (SELECT *
+        FROM Sales.OrderDetails AS OD
+        WHERE OD.orderid = O.orderid
+          AND OD.productid = 12));</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 8 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 8: Running-Total Quantity per Customer and Month</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch4-ex8"><span>Mark solved</span></label>
+          </div>
+          <p>Query <code>Sales.CustOrders</code> and return <code>custid, ordermonth, qty, runqty</code> — the cumulative quantity for each customer up to and including each month (expected: 636 rows).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Correlate on both custid and ordermonth &lt;=</summary>
+              <div class="disclosure-body">In the correlated subquery, filter <code>O2.custid = O1.custid AND O2.ordermonth &lt;= O1.ordermonth</code> and compute <code>SUM(O2.qty)</code>.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 8 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">SELECT custid, ordermonth, qty,
+  (SELECT SUM(O2.qty)
+   FROM Sales.CustOrders AS O2
+   WHERE O2.custid = O1.custid
+     AND O2.ordermonth &lt;= O1.ordermonth) AS runqty
+FROM Sales.CustOrders AS O1
+ORDER BY custid, ordermonth;</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 9 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 9: Explain the Difference Between IN and EXISTS</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch4-ex9"><span>Mark solved</span></label>
+          </div>
+          <p>In your own words, explain how <code>IN</code> and <code>EXISTS</code> compare in both positive and negative (<code>NOT</code>) forms when the data contains <code>NULL</code>s.</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Explanation</summary>
+              <div class="disclosure-body">
+                <p>
+                  <code>IN</code> uses <strong>three-valued logic (3VL)</strong> while <code>EXISTS</code> uses <strong>two-valued logic (2VL)</strong>. Without <code>NULL</code>s, both behave identically in positive and negative forms. When the inner query contains a <code>NULL</code>, positive <code>IN</code> and <code>EXISTS</code> still match identically, but negative forms diverge: for any outer value absent from the known inner set, <code>NOT IN</code> evaluates to <code>UNKNOWN</code> (dropping every row and returning an empty set), whereas <code>NOT EXISTS</code> evaluates to <code>TRUE</code> and returns the absent rows safely.
+                </p>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Ex 10 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 10: Days Since Same Customer's Previous Order</h3>
+            <label class="exercise-check"><input type="checkbox" data-exercise-check="ch4-ex10"><span>Mark solved</span></label>
+          </div>
+          <p>For each row in <code>Sales.Orders</code>, return <code>custid, orderdate, orderid, diff</code> — the days elapsed since that customer's previous order, using <code>orderdate</code> as primary sort and <code>orderid</code> as tiebreaker (expected: 830 rows; <code>NULL</code> on each customer's first order).</p>
+          <div class="disclosure-group">
+            <details class="disclosure">
+              <summary>Hint: Find the previous orderdate first with TOP (1), then wrap in DATEDIFF</summary>
+              <div class="disclosure-body">Match inner orders for the same customer where <code>O2.orderdate &lt; O1.orderdate OR (O2.orderdate = O1.orderdate AND O2.orderid &lt; O1.orderid)</code>, take <code>TOP (1) O2.orderdate ORDER BY O2.orderdate DESC, O2.orderid DESC</code>, and pass it to <code>DATEDIFF(day, prevdate, orderdate)</code>.</div>
+            </details>
+            <details class="disclosure">
+              <summary>Solution</summary>
+              <div class="disclosure-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header"><span class="code-label">TSQLV6 · Exercise 10 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button></div>
+                  <pre><code class="lang-tsql">SELECT custid, orderdate, orderid,
+  DATEDIFF(day,
+    (SELECT TOP (1) O2.orderdate
+     FROM Sales.Orders AS O2
+     WHERE O2.custid = O1.custid
+       AND (   (O2.orderdate = O1.orderdate AND O2.orderid &lt; O1.orderid)
+            OR  O2.orderdate &lt; O1.orderdate)
+     ORDER BY O2.orderdate DESC, O2.orderid DESC),
+    orderdate) AS diff
+FROM Sales.Orders AS O1
+ORDER BY custid, orderdate, orderid;</code></pre>
+                </figure>
+              </div>
+            </details>
+          </div>
+        </article>
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="04-misbehaving-subqueries.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 4.4 — Misbehaving Subqueries</span></a>
+        <a class="pager-card is-next" href="../ch05/index.html"><span class="pager-dir">Next Chapter</span><span class="pager-title">Chapter 5 — Table Expressions</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>
+          Chapter 4 · Subqueries · Sample database: TSQLV6. Progress persists locally in browser storage.
+        </p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

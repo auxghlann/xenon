@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 1.3: SQL Server & Azure SQL Architecture — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch01" data-unit="unit-1-3" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-3">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 1</span><span>Unit 1.3</span><span>~12 min</span></div>
+        <h1 id="h-unit-1-3" style="margin-block-end: var(--sp-6);">SQL Server and Azure SQL Architecture</h1>
+
+        <!-- HOOK -->
+        <p class="lede">
+          SQL Server organizes database objects inside a four-level containment hierarchy—instance, database, schema, and object—backed by distinct data and transaction log files. This unit maps that hierarchy across on-premises SQL Server and Azure SQL services, along with system databases and object naming conventions.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 1.4 · SQL Server Containment Hierarchy &amp; Four-Part Naming</span>
+            <span class="diagram-tag">Architecture</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 275" role="img" aria-labelledby="svg-t-14 svg-d-14">
+              <title id="svg-t-14">SQL Server Containment Hierarchy and Four-Part Object Name</title>
+              <desc id="svg-d-14">Nested diagram showing Instance containing System and User Databases, which contain Schemas, which contain Objects, mapped to four-part naming.</desc>
+
+              <!-- Outer: Instance -->
+              <rect x="16" y="14" width="728" height="196" rx="10" class="svg-seq-1"/>
+              <text x="32" y="36" class="svg-title svg-text-seq-1">1. SQL Server Instance</text>
+              <text x="195" y="36" class="svg-mono-sm">Server1\Inst1 (or default Server1)</text>
+
+              <!-- System DBs strip on left -->
+              <rect x="32" y="48" width="166" height="148" rx="7" class="svg-box"/>
+              <text x="115" y="68" text-anchor="middle" class="svg-label">System Databases</text>
+              <text x="115" y="90" text-anchor="middle" class="svg-mono-sm">master (metadata)</text>
+              <text x="115" y="110" text-anchor="middle" class="svg-mono-sm">model (template)</text>
+              <text x="115" y="130" text-anchor="middle" class="svg-mono-sm">tempdb (ephemeral)</text>
+              <text x="115" y="150" text-anchor="middle" class="svg-mono-sm">msdb (Agent/jobs)</text>
+              <text x="115" y="170" text-anchor="middle" class="svg-mono-sm">Resource (hidden)</text>
+
+              <!-- User Database -->
+              <rect x="214" y="48" width="514" height="148" rx="8" class="svg-seq-2"/>
+              <text x="230" y="68" class="svg-title svg-text-seq-2">2. User Database</text>
+              <text x="355" y="68" class="svg-mono-sm">TSQLV6 (up to 32,767 per instance)</text>
+
+              <!-- Schema box -->
+              <rect x="230" y="80" width="296" height="102" rx="7" class="svg-seq-4"/>
+              <text x="244" y="100" class="svg-label svg-text-seq-4">3. Schema (Namespace &amp; Security)</text>
+              <text x="458" y="100" class="svg-mono-sm">Sales</text>
+
+              <!-- Objects inside schema (peer objects: uniform surface) -->
+              <rect x="244" y="112" width="128" height="56" rx="6" class="svg-box"/>
+              <text x="308" y="135" text-anchor="middle" class="svg-label">4. Object</text>
+              <text x="308" y="154" text-anchor="middle" class="svg-mono">Orders</text>
+
+              <rect x="384" y="112" width="128" height="56" rx="6" class="svg-box"/>
+              <text x="448" y="135" text-anchor="middle" class="svg-label">4. Object</text>
+              <text x="448" y="154" text-anchor="middle" class="svg-mono">Customers</text>
+
+              <!-- Physical storage box (peer file roles: uniform surface) -->
+              <rect x="540" y="80" width="174" height="102" rx="7" class="svg-box-subtle"/>
+              <text x="627" y="100" text-anchor="middle" class="svg-label">Physical Storage</text>
+              <rect x="552" y="110" width="150" height="28" rx="4" class="svg-box"/>
+              <text x="627" y="128" text-anchor="middle" class="svg-mono-sm">.mdf/.ndf · Parallel I/O</text>
+              <rect x="552" y="146" width="150" height="28" rx="4" class="svg-box"/>
+              <text x="627" y="164" text-anchor="middle" class="svg-mono-sm">.ldf · Sequential I/O</text>
+
+              <!-- Bottom Four-Part Name Mapping Bar -->
+              <rect x="16" y="222" width="728" height="40" rx="6" class="svg-box"/>
+              <text x="34" y="246" class="svg-label">Four-part name:</text>
+              <text x="162" y="246" class="svg-mono">Server1</text>
+              <text x="224" y="246" class="svg-muted">.</text>
+              <text x="236" y="246" class="svg-mono">TSQLV6</text>
+              <text x="292" y="246" class="svg-muted">.</text>
+              <text x="304" y="246" class="svg-mono svg-text-accent">Sales</text>
+              <text x="348" y="246" class="svg-muted">.</text>
+              <text x="360" y="246" class="svg-mono svg-text-accent">Orders</text>
+              <text x="432" y="246" class="svg-sub">Recommended daily default: two-part</text>
+              <text x="646" y="246" class="svg-mono svg-text-accent">Sales.Orders</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Every table lives inside a four-tier containment chain. In day-to-day T-SQL, always write explicit two-part names (<code>Sales.Orders</code>); three-part cross-database names are disallowed in Azure SQL Database.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">1. On-Premises and Cloud RDBMS Flavors</h2>
+        <p>
+          <strong>Azure SQL</strong> covers three SMP cloud flavors — Azure VM (IaaS), Managed Instance (PaaS), and Azure SQL Database (PaaS) — while <strong>Azure Synapse Analytics</strong> targets distributed MPP data warehousing. Select each tab to compare what you manage and which T-SQL features change.
+        </p>
+
+        <div class="tabs">
+          <div class="tablist" role="tablist" aria-label="Microsoft SQL deployment models">
+            <button type="button" role="tab" id="tab-onprem" aria-selected="true">On-Premises / Private Cloud</button>
+            <button type="button" role="tab" id="tab-iaas" aria-selected="false">Azure VM (IaaS)</button>
+            <button type="button" role="tab" id="tab-mi" aria-selected="false">Azure SQL Managed Instance (PaaS)</button>
+            <button type="button" role="tab" id="tab-sqldb" aria-selected="false">Azure SQL Database (PaaS)</button>
+          </div>
+          <div class="tab-panels">
+            <div role="tabpanel" aria-labelledby="tab-onprem">
+              <div class="tab-panel-body">
+                <h4>Microsoft SQL Server (Box / Private Cloud)</h4>
+                <p>Runs on Windows or Linux. You manage hardware, OS, SQL installation, patching, HA/DR, physical file layout, and tuning. Supports multiple instances per machine, cross-database three-part queries, and switching databases via <code>USE</code> (except with contained database users).</p>
+              </div>
+            </div>
+            <div role="tabpanel" aria-labelledby="tab-iaas" hidden="until-found">
+              <div class="tab-panel-body">
+                <h4>SQL Server on Azure VM (IaaS)</h4>
+                <p>Microsoft maintains the underlying cloud hardware, while you maintain the OS, SQL Server software patching, and physical data/log file layout — functionally identical to running your own SQL Server installation on Microsoft's infrastructure.</p>
+              </div>
+            </div>
+            <div role="tabpanel" aria-labelledby="tab-mi" hidden="until-found">
+              <div class="tab-panel-body">
+                <h4>Azure SQL Managed Instance (PaaS)</h4>
+                <p>Microsoft handles hardware, patching, HA/DR, and physical file management; you remain responsible for indexing and query tuning. Provides near-full parity with on-premises SQL Server, including cross-database three-part queries, <code>USE</code> database switching, and direct connections to <code>master</code>, <code>model</code>, <code>tempdb</code>, and <code>msdb</code>.</p>
+              </div>
+            </div>
+            <div role="tabpanel" aria-labelledby="tab-sqldb" hidden="until-found">
+              <div class="tab-panel-body">
+                <h4>Azure SQL Database (PaaS)</h4>
+                <p>Fully managed database-scoped PaaS sharing the same core T-SQL engine. Key differences: <strong>no cross-database (three-part name) queries</strong>, you cannot switch databases with <code>USE</code> (though <code>USE</code> succeeds if already connected to that target database), and you can connect directly only to <code>master</code> among system databases (temporary tables still physically live in <code>tempdb</code>).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="unit-subhead">2. Instances and the Five System Databases</h2>
+        <p>
+          An <strong>instance</strong> is an independent SQL Server engine installation — either one <strong>default instance</strong> (<code>Server1</code>) or a <strong>named instance</strong> (<code>Server1\Inst1</code>). Each instance hosts up to 32,767 user databases alongside five system databases with distinct jobs.
+        </p>
+
+        <div class="disclosure-group">
+          <details class="disclosure">
+            <summary>Go deeper: Logins vs. database users, contained databases, and collation</summary>
+            <div class="disclosure-body">
+              <p>
+                Normally, an instance-level <strong>login</strong> (Windows or SQL authentication) maps to a database-level <strong>user</strong> who holds object permissions. <strong>Contained databases</strong> let users authenticate directly into one database without an instance login (and prevent switching databases via <code>USE</code>).
+              </p>
+              <p>
+                Database <strong>collation</strong> controls language rules, case sensitivity, and sort order, inheriting the instance collation if omitted.
+              </p>
+            </div>
+          </details>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-sysdb" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-sysdb">SQL Server System Databases</caption>
+            <thead>
+              <tr>
+                <th>System Database</th>
+                <th>Role and Key Behavior</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th><code>master</code></th>
+                <td data-label="Role">Instance-wide metadata, server configuration, list of all databases, and startup initialization.</td>
+              </tr>
+              <tr>
+                <th><code>model</code></th>
+                <td data-label="Role">Template copied whenever a new user database is created. Changes to <code>model</code> affect only future databases, never existing ones.</td>
+              </tr>
+              <tr>
+                <th><code>tempdb</code></th>
+                <td data-label="Role">Work tables, sort/hash spills, row versioning, user temporary tables, and table variables. Destroyed and recreated from <code>model</code> on every instance restart.</td>
+              </tr>
+              <tr>
+                <th><code>msdb</code></th>
+                <td data-label="Role">SQL Server Agent metadata (jobs, schedules, alerts, replication), Database Mail, Service Broker, and backup history.</td>
+              </tr>
+              <tr>
+                <th><code>Resource</code></th>
+                <td data-label="Role">Hidden, read-only database storing definitions of all system objects (which surface logically in the <code>sys</code> schema of every database).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Physical File Layout and Schema Namespaces</h2>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Reading</div>
+          <p class="predict-prompt">
+            Write throughput is bottlenecked on a busy OLTP database. A teammate suggests adding a second transaction log file (<code>.ldf</code>) on a separate SSD so SQL Server writes to both logs in parallel. Will that speed up writes?
+          </p>
+          <div class="predict-options" role="group" aria-label="Predict multi-log file performance">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+              data-feedback="That's true for data files (.mdf/.ndf), NOT log files! SQL Server writes to only one .ldf file at a time sequentially.">
+              Yes — SQL Server stripes log writes across all .ldf files in parallel
+            </button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true"
+              data-feedback="Data files write in parallel, but transaction logs always write sequentially to one active file at a time. Extra .ldf files add space only when a drive fills up.">
+              No — transaction logs write sequentially to one file at a time
+            </button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+        <div class="arch-stack">
+          <div class="arch-card">
+            <div class="arch-card-tier">Data Files (.mdf / .ndf)</div>
+            <h4>Filegroups &amp; Parallel Writes</h4>
+            <p>Data files are grouped logically into <strong>filegroups</strong> (creation targets for tables/indexes). Every database has a <code>PRIMARY</code> filegroup containing the primary data file (<code>.mdf</code> — Master Data File) and system catalog. Secondary files (<code>.ndf</code> — "Not Master Data File") live in <code>PRIMARY</code> or user filegroups. SQL Server writes to multiple data files in parallel.</p>
+          </div>
+          <div class="arch-card">
+            <div class="arch-card-tier">Transaction Log (.ldf)</div>
+            <h4>Sequential Writes Only</h4>
+            <p>Every database needs at least one log file (<code>.ldf</code> — Log Data File). Unlike data files, SQL Server writes to only <strong>one log file at a time sequentially</strong>, so adding extra log files provides <strong>no performance benefit</strong> (only extra space if a drive fills up).</p>
+          </div>
+          <div class="arch-card">
+            <div class="arch-card-tier">In-Memory OLTP</div>
+            <h4>Checkpoint Files</h4>
+            <p>Optional memory-optimized data filegroup pointing to a folder storing checkpoint files used to recover memory-optimized tables and natively compiled modules across restarts.</p>
+          </div>
+          <div class="arch-card">
+            <div class="arch-card-tier">Schemas &amp; Naming</div>
+            <h4>Security &amp; Namespaces</h4>
+            <p>Databases contain <strong>schemas</strong>; schemas contain objects (tables, views, procedures — e.g., <code>Sales.Orders</code> or <code>Billing.Invoices</code>, <code>Auth.Users</code>). Always use explicit <strong>two-part names</strong>. Three-part (<code>TSQLV6.Sales.Orders</code>) crosses databases; four-part crosses instances. Omitting the schema forces implicit resolution (user default schema &rarr; <code>dbo</code>).</p>
+          </div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take · Schemas Are Free Architecture</div>
+          <p>
+            Many teams dump 400 tables into <code>dbo</code> and regret it a year later when permissions, ownership, and migrations turn into guesswork. Grouping tables into clear domain schemas (<code>Sales</code>, <code>Billing</code>, <code>HR</code>, <code>Staging</code>) costs nothing, prevents naming collisions, lets you grant <code>SELECT</code> per schema in one line, and makes every query self-documenting via two-part names. Also note: if your app plans to run on <strong>Azure SQL Database</strong>, design for single-database boundaries early — three-part cross-database queries will not work there.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c13">
+          <h2 id="h-c13">Conclusion</h2>
+          <p>
+            That wraps up SQL Server's platform architecture. Across both on-premises servers and Azure SQL offerings, every object you touch sits inside the same clear containment chain — instance, database, schema, and object — supported by the five system databases and separate physical paths for data and transaction logs.
+          </p>
+          <p>
+            Now that you know how the platform is laid out, the final lesson of Chapter 1 moves into writing T-SQL DDL to create tables and enforce data integrity directly.
+          </p>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc13">
+          <div class="quick-check-head">
+            <h2 id="h-qc13">Quick Check · Unit 1.3</h2>
+            <p>Confirm SQL Server architecture and cloud distinctions.</p>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="Changes to model apply only to newly created databases (and tempdb after restart); existing user databases are unaffected.">
+            <div class="quiz-q-num">Question 1 of 2</div>
+            <p class="quiz-prompt">A DBA creates a custom user-defined type inside the <code>model</code> system database. Which databases automatically receive that type?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Unit 1.3 Question 1</legend>
+              <label class="quiz-option" data-feedback="Existing user databases are independent copies and do not retroactively inherit changes made to model."><input type="radio" name="qc13-1" value="a"> Every existing and future user database on the SQL Server instance.</label>
+              <label class="quiz-option"><input type="radio" name="qc13-1" value="b"> Only future user databases created afterward (and <code>tempdb</code> on restart).</label>
+              <label class="quiz-option" data-feedback="Restarting SQL Server does not copy objects from model into already existing user databases."><input type="radio" name="qc13-1" value="c"> Only existing databases after the next instance restart completes.</label>
+              <label class="quiz-option" data-feedback="System databases like master, msdb, and Resource are not recreated from model."><input type="radio" name="qc13-1" value="d"> Only system databases (<code>master</code>, <code>msdb</code>, and <code>Resource</code>).</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="Azure SQL Managed Instance is PaaS and supports cross-database three-part queries, whereas Azure SQL Database does not. SQL Server on Azure VM is IaaS, not PaaS.">
+            <div class="quiz-q-num">Question 2 of 2</div>
+            <p class="quiz-prompt">Which Microsoft cloud offering is <strong>PaaS</strong> (Microsoft manages OS and patching) while still supporting cross-database three-part name queries?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Unit 1.3 Question 2</legend>
+              <label class="quiz-option" data-feedback="Azure SQL Database is database-scoped PaaS and does not support cross-database three-part name queries."><input type="radio" name="qc13-2" value="a"> Azure SQL Database (database-scoped PaaS)</label>
+              <label class="quiz-option" data-feedback="SQL Server on Azure VM is IaaS—you manage the operating system and patching yourself rather than Microsoft."><input type="radio" name="qc13-2" value="b"> SQL Server on Azure VM (virtual machine IaaS)</label>
+              <label class="quiz-option"><input type="radio" name="qc13-2" value="c"> Azure SQL Managed Instance (instance-scoped PaaS)</label>
+              <label class="quiz-option" data-feedback="Contained databases are a database authentication/metadata configuration, not an instance-scoped cross-database PaaS tier."><input type="radio" name="qc13-2" value="d"> Contained Database on Azure SQL Database</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="02-relational-model-3vl-normalization.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 1.2 — Relational Model & 3VL</span></a>
+        <a class="pager-card is-next" href="04-tables-and-data-integrity.html" data-complete-unit="unit-1-3"><span class="pager-dir">Next</span><span class="pager-title">Unit 1.4 — Tables & Data Integrity</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>
+          Chapter 1 · Unit 1.3 · Background to T-SQL Querying and Programming. Progress persists locally in browser storage.
+        </p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

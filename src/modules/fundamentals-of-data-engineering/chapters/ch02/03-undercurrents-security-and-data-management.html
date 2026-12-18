@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 2.3: Undercurrents I — Security &amp; Data Management — Fundamentals of Data Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="fundamentals-of-data-engineering" data-storage-key="fde1e_progress_v1" data-chapter="ch02" data-unit="unit-2-3" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit-single" aria-labelledby="h-unit-2-3">
+        <div class="unit-meta-line">
+          <span class="unit-meta-pill">Unit 2.3</span>
+          <span>Chapter 2 · ~14 min</span>
+        </div>
+        <h1 id="h-unit-2-3">Undercurrents I: Security &amp; Data Management</h1>
+        <p class="lede">
+          As managed tools simplify infrastructure, data engineers spend more of their leverage on the cross-cutting <strong>undercurrents</strong> that support every lifecycle stage. This unit covers the first two undercurrents: <strong>security</strong> and enterprise <strong>data management</strong> (governance, metadata, quality, modeling, lineage, lifecycle management, and privacy).
+        </p>
+
+        <h2 class="unit-subhead">1. Security: Least Privilege, Culture, and Timing</h2>
+        <p>
+          <strong>Security</strong> is the first undercurrent because a single exposure compromises every downstream asset. Data engineers must apply the <strong>principle of least privilege</strong>—granting users and systems only the minimal data and permissions needed for their current job, and never operating daily tasks from root shells or database superuser roles.
+        </p>
+        <p>
+          People and organizational habits are the largest vulnerability in any company, so technical controls (IAM roles, network policies, encryption in flight and at rest, tokenization, and PII masking) must pair with a security-first culture. Security also includes <strong>timing</strong>: granting access strictly for the duration needed to complete the work.
+        </p>
+
+        <h2 class="unit-subhead">2. Data Governance, Metadata, Accountability, and Quality</h2>
+        <p>
+          Enterprise <strong>data management</strong> treats data as a strategic asset across its entire lifecycle. At its core sits <strong>data governance</strong>—engaging people, processes, and technology around three primary categories: <strong>discoverability</strong>, <strong>security</strong>, and <strong>accountability</strong> (assigning an explicit owner—not necessarily a data engineer—for a table, stream, or shared field domain).
+        </p>
+        <p>
+          <strong>Metadata</strong> ("data about data") powers discoverability and comes from both automated crawling/catalogs and human-curated social knowledge (owners, business definitions, wiki context). Standard data management frameworks organize metadata into four distinct categories:
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 2.4 · Four Categories of Enterprise Metadata</span>
+            <span class="diagram-tag">Taxonomy</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 166" role="img" aria-labelledby="svg-t-fde24 svg-d-fde24">
+              <title id="svg-t-fde24">Business, Technical, Operational, and Reference Metadata</title>
+              <desc id="svg-d-fde24">Shows four peer metadata categories: Business metadata (definitions, rules, owners), Technical metadata (schemas, lineage, pipeline configs), Operational metadata (job stats, run logs, errors), and Reference metadata (lookup codes, geography, calendars).</desc>
+
+              <rect x="16" y="16" width="174" height="134" rx="8" class="svg-box"/>
+              <text x="103" y="40" text-anchor="middle" class="svg-title">Business</text>
+              <text x="103" y="60" text-anchor="middle" class="svg-label svg-text-accent">Who / What / Why</text>
+              <text x="103" y="84" text-anchor="middle" class="svg-sub">Business definitions,</text>
+              <text x="103" y="100" text-anchor="middle" class="svg-sub">KPI rules, data owners</text>
+              <text x="103" y="128" text-anchor="middle" class="svg-muted">e.g., "Active customer"</text>
+
+              <rect x="200" y="16" width="174" height="134" rx="8" class="svg-box"/>
+              <text x="287" y="40" text-anchor="middle" class="svg-title">Technical</text>
+              <text x="287" y="60" text-anchor="middle" class="svg-label svg-text-accent">Structure &amp; Flow</text>
+              <text x="287" y="84" text-anchor="middle" class="svg-sub">Schemas, field maps,</text>
+              <text x="287" y="100" text-anchor="middle" class="svg-sub">lineage &amp; DAG configs</text>
+              <text x="287" y="128" text-anchor="middle" class="svg-muted">Metastore &amp; orchestrator</text>
+
+              <rect x="384" y="16" width="174" height="134" rx="8" class="svg-box"/>
+              <text x="471" y="40" text-anchor="middle" class="svg-title">Operational</text>
+              <text x="471" y="60" text-anchor="middle" class="svg-label svg-text-accent">Runtime Results</text>
+              <text x="471" y="84" text-anchor="middle" class="svg-sub">Job IDs, run durations,</text>
+              <text x="471" y="100" text-anchor="middle" class="svg-sub">row counts &amp; error logs</text>
+              <text x="471" y="128" text-anchor="middle" class="svg-muted">Did the job succeed?</text>
+
+              <rect x="568" y="16" width="176" height="134" rx="8" class="svg-box"/>
+              <text x="656" y="40" text-anchor="middle" class="svg-title">Reference</text>
+              <text x="656" y="60" text-anchor="middle" class="svg-label svg-text-accent">Lookup Standards</text>
+              <text x="656" y="84" text-anchor="middle" class="svg-sub">Country/geo codes,</text>
+              <text x="656" y="100" text-anchor="middle" class="svg-sub">units &amp; fiscal calendars</text>
+              <text x="656" y="128" text-anchor="middle" class="svg-muted">Changes slowly over time</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            All four metadata types serve complementary roles: business metadata resolves definition ambiguity, technical metadata maps schemas and lineage, operational metadata tracks runtime health, and reference metadata standardizes lookup codes.
+          </figcaption>
+        </figure>
+
+        <p>
+          <strong>Data quality</strong> measures whether delivered data matches business metadata expectations across three core characteristics: <strong>accuracy</strong> (factually correct, free of duplicates or bot pollution), <strong>completeness</strong> (all required fields populated cleanly), and <strong>timeliness</strong> (available within SLA, with clear business rules for late-arriving offline data). Alongside quality, <strong>Master Data Management (MDM)</strong> reconciles shared entities—customers, products, locations—into consistent <em>golden records</em> across divisions.
+        </p>
+
+        <h2 class="unit-subhead">3. Modeling, Lineage, Integration, Lifecycle, and Privacy</h2>
+        <p>
+          Skipping <strong>data modeling and design</strong> creates <em>write once, read never (WORN)</em> data swamps; modern cloud warehouses and processing engines accommodate semi-structured events alongside Kimball, Inmon, and Data Vault models. <strong>Data lineage</strong> records an end-to-end audit trail of origins, transformations, and dependencies—supporting debugging, accountability, compliance, and <strong>Data Observability Driven Development (DODD)</strong>.
+        </p>
+        <p>
+          Modern <strong>data integration and interoperability</strong> increasingly connects cloud tools via APIs rather than fragile point-to-point database links. Finally, <strong>data lifecycle management</strong> and <strong>ethics &amp; privacy</strong> govern archival and compliant destruction: pay-as-you-go cloud bills reward cold archival tiering, while regulations like GDPR and CCPA require tracking PII, preventing unfair bias, and honoring "right to be forgotten" deletion requests using ACID-capable tables or lakehouse formats (such as Delta Lake).
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            An engineer inspects an overnight pipeline failure by reviewing job IDs, execution timestamps, rows processed, and stack traces from the orchestrator. Which metadata category is the engineer consulting?
+          </p>
+          <div class="predict-options">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+              data-feedback="Business metadata captures domain definitions, KPI rules, and owners—not runtime job execution statistics or error logs.">
+              Business metadata
+            </button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+              data-feedback="Reference metadata holds slowly changing lookup standards such as ISO country codes or fiscal calendars.">
+              Reference metadata
+            </button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true"
+              data-feedback="Operational metadata records runtime outcomes—job IDs, process statistics, datasets touched, and error logs—used to diagnose whether pipelines succeeded or failed.">
+              Operational metadata
+            </button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure">
+          <summary>Go deeper: Why automated catalogs alone cannot replace human metadata</summary>
+          <div class="disclosure-body">
+            <p>
+              Automated crawlers excel at extracting schemas, column types, and table lineage, but they cannot capture organizational intent—why a metric excludes internal test accounts, which product manager owns a customer status code, or which legacy table is deprecated. Combining automated metadata capture with human-curated ownership and business definitions keeps catalogs trustworthy.
+            </p>
+          </div>
+        </details>
+
+        <aside class="callout callout-take">
+          <div class="callout-title">Practical Take</div>
+          <p>
+            Treat PII masking, least-privilege IAM roles, and basic data lineage as day-one pipeline ingredients rather than pre-audit cleanup tasks. Retrofitting GDPR deletion across an undocumented data swamp costs orders of magnitude more than tagging sensitive fields and tracking lineage from the first ingestion job.
+          </p>
+        </aside>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-conc-2-3">
+          <h2 id="h-conc-2-3">Conclusion</h2>
+          <p>
+            Security protects every lifecycle stage through least-privilege access, time-bounded permissions, encryption, masking, and an organization-wide culture of accountability.
+          </p>
+          <p>
+            Data management turns raw infrastructure into trustworthy enterprise assets by uniting governance, all four metadata categories, data quality, MDM golden records, intentional modeling, lineage, archival/deletion controls, and ethical privacy safeguards.
+          </p>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc-2-3">
+          <div class="quick-check-head">
+            <h2 id="h-qc-2-3">Quick Check · Unit 2.3</h2>
+            <p>Confirm your grasp of security and data management before the operational undercurrents.</p>
+          </div>
+
+          <article class="qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="Data governance rests on three core categories—discoverability, security, and accountability—which encompass subcategories such as metadata, data quality, and privacy.">
+            <div class="quiz-q-num">Question 1 of 2</div>
+            <p class="quiz-prompt">Which trio represents the three core categories of data governance?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Question 1 choices</legend>
+              <label class="quiz-option"><input type="radio" name="fde-qc23-1" value="a"> Discoverability, security, and accountability</label>
+              <label class="quiz-option" data-feedback="Generation, ingestion, and serving are stages of the data engineering lifecycle, not the core categories of data governance."><input type="radio" name="fde-qc23-1" value="b"> Generation, ingestion, and serving</label>
+              <label class="quiz-option" data-feedback="Automation, observability, and incident response are the three technical pillars of DataOps rather than data governance."><input type="radio" name="fde-qc23-1" value="c"> Automation, observability, and incident response</label>
+              <label class="quiz-option" data-feedback="Hot, lukewarm, and cold describe data storage access temperatures rather than governance categories."><input type="radio" name="fde-qc23-1" value="d"> Hot, lukewarm, and cold storage tiers</label>
+            </fieldset>
+          </article>
+
+          <article class="qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="Master Data Management (MDM) harmonizes core business entities (customers, products, locations) across divisions into consistent 'golden records'.">
+            <div class="quiz-q-num">Question 2 of 2</div>
+            <p class="quiz-prompt">What is the primary goal of Master Data Management (MDM)?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Question 2 choices</legend>
+              <label class="quiz-option" data-feedback="Granting temporary database credentials is part of security and IAM timing controls, not MDM."><input type="radio" name="fde-qc23-2" value="a"> Issuing time-limited IAM roles for pipeline service accounts.</label>
+              <label class="quiz-option" data-feedback="Moving seldom-queried files into cold storage classes is archival data lifecycle management, not MDM."><input type="radio" name="fde-qc23-2" value="b"> Moving historical log files into low-cost archival storage tiers.</label>
+              <label class="quiz-option"><input type="radio" name="fde-qc23-2" value="c"> Building consistent golden records for core business entities across systems.</label>
+              <label class="quiz-option" data-feedback="Scheduling batch DAG task dependencies is the responsibility of orchestration tools, not MDM."><input type="radio" name="fde-qc23-2" value="d"> Coordinating task dependencies across distributed batch DAGs.</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div><span class="chapter-meta-line" data-qc-score></span></div>
+            <div style="display:flex; gap:0.5rem;">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Subtopic navigation">
+          <a class="pager-card" href="02-ingestion-transformation-and-serving.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 2.2 — Ingestion, Transformation &amp; Serving</span></a>
+          <a class="pager-card is-next" href="04-undercurrents-dataops-orchestration-architecture-swe.html" data-complete-unit="unit-2-3"><span class="pager-dir">Next</span><span class="pager-title">Unit 2.4 — Orchestration, DataOps, Architecture &amp; SWE</span></a>
+        </nav>
+      </section>
+
+      <footer class="colophon">
+        <p>Chapter 2 · Unit 2.3 · Fundamentals of Data Engineering. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 5.6: Quiz &amp; Practice Exercises — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch05" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <div class="unit-meta-line">
+        <span class="unit-meta-pill">Unit 5.6 · Mastery Workbench</span>
+        <span>8 Quiz Items · 10 Guided Exercises</span>
+        <span>~20–30 min</span>
+      </div>
+      <h1>Chapter 5 Knowledge Check &amp; Practice Exercises</h1>
+      <p class="lede">
+        Test your grasp of derived tables, CTEs, recursive queries, views, inline TVFs, and <code>APPLY</code> in Part 1, then work through all 10 hands-on <code>TSQLV6</code> exercises in Part 2 with progressive hints and verified solutions.
+      </p>
+
+      <h2 class="unit-subhead">Part 1 · Chapter 5 Knowledge Check (8 Items)</h2>
+      <section class="quiz-section" data-quiz-section aria-label="Chapter 5 Knowledge Check">
+        <!-- Q1 -->
+        <article class="quiz-card" data-quiz-id="ch5-q1" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Unit 5.1: SQL Server unnests (expands) virtual table expressions into the outer query rather than materializing them to tempdb, so their benefits are logical modularity and alias visibility.">
+          <div class="quiz-q-num">Question 1 of 8</div>
+          <p class="quiz-prompt">How does SQL Server physically process a derived table or non-recursive CTE when you query it?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1 choices</legend>
+            <label class="quiz-option" data-feedback="Only recursive CTEs spool intermediate passes to a tempdb work table; standard derived tables and CTEs are not materialized by default."><input type="radio" name="ch5-q1" value="a"> It always writes the inner result set into a tempdb work table first.</label>
+            <label class="quiz-option"><input type="radio" name="ch5-q1" value="b"> It unnests (expands) the inner query and merges it with the outer query against base tables.</label>
+            <label class="quiz-option" data-feedback="Multiple references to the same CTE are expanded separately rather than cached into a single scan."><input type="radio" name="ch5-q1" value="c"> It caches the CTE result in memory once whenever it is referenced multiple times.</label>
+            <label class="quiz-option" data-feedback="Table expressions do not persist indexes or compiled snapshots across statements."><input type="radio" name="ch5-q1" value="d"> It compiles the expression into a temporary indexed view for the session.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q2 -->
+        <article class="quiz-card" data-quiz-id="ch5-q2" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Unit 5.2: Comma-separated CTEs let later CTEs reference earlier ones without nesting, and declaring the CTE up front lets an outer FROM clause reference multiple aliases of the same CTE.">
+          <div class="quiz-q-num">Question 2 of 8</div>
+          <p class="quiz-prompt">Which two advantages do CTEs provide over derived tables for complex multi-step queries?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 2 choices</legend>
+            <label class="quiz-option" data-feedback="Neither CTEs nor derived tables are stored permanently in database metadata—views and inline TVFs provide persistence."><input type="radio" name="ch5-q2" value="a"> Permanent storage in database metadata and automatic permission inheritance.</label>
+            <label class="quiz-option" data-feedback="Both CTEs and derived tables disallow presentation ORDER BY and require unique named columns."><input type="radio" name="ch5-q2" value="b"> Support for presentation ORDER BY and anonymous computed columns.</label>
+            <label class="quiz-option"><input type="radio" name="ch5-q2" value="c"> Comma-separated chaining without nesting and multiple references to the same CTE name.</label>
+            <label class="quiz-option" data-feedback="Both derived tables and CTEs can reference local variables and are expanded virtually by the optimizer."><input type="radio" name="ch5-q2" value="d"> Exclusive support for local variable arguments and guaranteed physical caching.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q3 -->
+        <article class="quiz-card" data-quiz-id="ch5-q3" data-quiz-type="mcq" data-answer="d"
+          data-explanation="Unit 5.3: Adding columns to a base table does not update a view created with SELECT * because SQL Server stores the enumerated columns at creation time; run sp_refreshview / sp_refreshsqlmodule or explicitly list columns.">
+          <div class="quiz-q-num">Question 3 of 8</div>
+          <p class="quiz-prompt">A view was created as <code>SELECT * FROM dbo.T1</code> when <code>T1</code> had <code>col1</code> and <code>col2</code>. Later you add <code>col3</code> to <code>dbo.T1</code> and query the view. What happens?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 3 choices</legend>
+            <label class="quiz-option" data-feedback="SQL Server does not automatically expand * on every SELECT against a compiled view; metadata stays frozen at creation time."><input type="radio" name="ch5-q3" value="a"> col3 appears immediately in the view output.</label>
+            <label class="quiz-option" data-feedback="ALTER TABLE ADD COLUMN succeeds unless something conflicts; views without SCHEMABINDING do not block table alterations."><input type="radio" name="ch5-q3" value="b"> ALTER TABLE fails because the view blocks adding columns.</label>
+            <label class="quiz-option" data-feedback="Querying the view still succeeds for col1 and col2 rather than failing at runtime."><input type="radio" name="ch5-q3" value="c"> Querying the view raises a schema mismatch error until recreated.</label>
+            <label class="quiz-option"><input type="radio" name="ch5-q3" value="d"> Only col1 and col2 are returned until metadata is refreshed or the view is altered.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q4 -->
+        <article class="quiz-card" data-quiz-id="ch5-q4" data-quiz-type="mcq" data-answer="a"
+          data-explanation="Unit 5.3: Only an ORDER BY clause on the outer query guarantees presentation order. TOP (100) PERCENT is optimized away, and OFFSET 0 ROWS ordering is an unguaranteed optimizer coincidence.">
+          <div class="quiz-q-num">Question 4 of 8</div>
+          <p class="quiz-prompt">Which approach is the <em>only</em> way to guarantee rows queried from <code>Sales.USACusts</code> return sorted by <code>region</code>?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 4 choices</legend>
+            <label class="quiz-option"><input type="radio" name="ch5-q4" value="a"> Specify ORDER BY region in the outer query that selects from Sales.USACusts.</label>
+            <label class="quiz-option" data-feedback="SQL Server optimizes out the meaningless TOP (100) PERCENT + ORDER BY combination inside views."><input type="radio" name="ch5-q4" value="b"> Put SELECT TOP (100) PERCENT ... ORDER BY region inside the view definition.</label>
+            <label class="quiz-option" data-feedback="Even if OFFSET 0 ROWS appears sorted on one build, it is an unguaranteed physical side effect, not a relational contract."><input type="radio" name="ch5-q4" value="c"> Put ORDER BY region OFFSET 0 ROWS inside the view definition.</label>
+            <label class="quiz-option" data-feedback="SCHEMABINDING protects underlying schema dependencies; it has no effect on row presentation order."><input type="radio" name="ch5-q4" value="d"> Create the view with WITH SCHEMABINDING and a clustered base-table key.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q5 -->
+        <article class="quiz-card" data-quiz-id="ch5-q5" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Unit 5.5: CROSS APPLY runs 1 phase and drops left rows whose right expression returns empty; OUTER APPLY adds a second phase preserving unmatched left rows padded with NULLs.">
+          <div class="quiz-q-num">Question 5 of 8</div>
+          <p class="quiz-prompt">You want the 2 most expensive products per supplier, and you still want suppliers that currently carry zero products to appear with <code>NULL</code> product columns. Which operator do you use?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 5 choices</legend>
+            <label class="quiz-option" data-feedback="CROSS APPLY drops any left row whose correlated right expression returns an empty set."><input type="radio" name="ch5-q5" value="a"> CROSS APPLY with Production.TopProducts(S.supplierid, 2).</label>
+            <label class="quiz-option"><input type="radio" name="ch5-q5" value="b"> OUTER APPLY with Production.TopProducts(S.supplierid, 2).</label>
+            <label class="quiz-option" data-feedback="A standard LEFT OUTER JOIN cannot pass S.supplierid as a correlated parameter into a table-valued function on the right."><input type="radio" name="ch5-q5" value="c"> LEFT OUTER JOIN with Production.TopProducts(S.supplierid, 2) ON 1 = 1.</label>
+            <label class="quiz-option" data-feedback="CROSS JOIN evaluates both sides independently without correlation and cannot pass S.supplierid into the right input."><input type="radio" name="ch5-q5" value="d"> CROSS JOIN with Production.TopProducts(S.supplierid, 2).</label>
+          </fieldset>
+        </article>
+
+        <!-- Q6 (Spaced Review from Ch 4) -->
+        <article class="quiz-card" data-quiz-id="ch5-q6" data-quiz-type="mcq" data-answer="d"
+          data-explanation="Spaced Review (Chapter 4, Unit 4.1): When a scalar subquery returns 0 rows, SQL evaluates it to NULL without raising an error; returning 2 or more rows raises Msg 512 at runtime.">
+          <div class="quiz-q-num">Question 6 of 8 · Spaced Review</div>
+          <p class="quiz-prompt">What happens at runtime if a scalar subquery used with <code>=</code> returns zero rows versus two rows?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 6 choices</legend>
+            <label class="quiz-option" data-feedback="Zero rows never raises a runtime error in a scalar subquery; it converts to NULL."><input type="radio" name="ch5-q6" value="a"> Both zero rows and two rows raise Msg 512 at runtime.</label>
+            <label class="quiz-option" data-feedback="SQL Server never silently picks the first row when a scalar subquery returns multiple rows."><input type="radio" name="ch5-q6" value="b"> Zero rows returns NULL; two rows silently picks the first row.</label>
+            <label class="quiz-option" data-feedback="Zero rows produces NULL (not 0 or empty string), and two rows always fails with Msg 512."><input type="radio" name="ch5-q6" value="c"> Zero rows returns 0; two rows raises a compile-time error.</label>
+            <label class="quiz-option"><input type="radio" name="ch5-q6" value="d"> Zero rows evaluates to NULL; two rows fails at runtime with Msg 512.</label>
+          </fieldset>
+        </article>
+
+        <!-- Q7 (Text) -->
+        <article class="quiz-card" data-quiz-id="ch5-q7" data-quiz-type="text"
+          data-wrong-hint="Name the three-word clause placed at the end of a view's inner query to reject out-of-filter INSERT/UPDATE operations (raises Msg 550)."
+          data-answer="with check option"
+          data-explanation="Unit 5.3: Adding WITH CHECK OPTION at the end of the view's query prevents INSERT or UPDATE statements through the view from writing rows that fail the view's WHERE predicate.">
+          <div class="quiz-q-num">Question 7 of 8</div>
+          <p class="quiz-prompt">What three-word clause appended to the end of <code>Sales.USACusts</code> rejects inserting a UK customer through the view with <code>Msg 550</code>?</p>
+          <div class="quiz-input-row">
+            <input type="text" class="quiz-text-input" aria-label="Question 7 answer" placeholder="Type three words...">
+          </div>
+        </article>
+
+        <!-- Q8 (Text) -->
+        <article class="quiz-card" data-quiz-id="ch5-q8" data-quiz-type="text"
+          data-wrong-hint="Specify the two-word set operator required between the anchor member and recursive member inside a T-SQL recursive CTE."
+          data-answer="union all"
+          data-explanation="Unit 5.2: A recursive CTE combines its anchor member and recursive member using UNION ALL.">
+          <div class="quiz-q-num">Question 8 of 8</div>
+          <p class="quiz-prompt">Which two-word operator separates the anchor member from the recursive member in a recursive CTE?</p>
+          <div class="quiz-input-row">
+            <input type="text" class="quiz-text-input" aria-label="Question 8 answer" placeholder="Type two words...">
+          </div>
+        </article>
+
+        <div class="quiz-summary-bar">
+          <div><strong data-quiz-score>Answer the questions above and select Check answers.</strong></div>
+          <div style="display:flex; gap:0.5rem;">
+            <button type="button" class="btn btn-primary btn-sm" data-quiz-grade>Check answers</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-quiz-reset>Reset quiz</button>
+          </div>
+        </div>
+      </section>
+
+      <h2 class="unit-subhead">Part 2 · Guided Practice Exercises (1 through 6-2)</h2>
+      <p>
+        Connect to <code>TSQLV6</code> to test each solution. When finished with Exercises 5 and 6, run the cleanup script at the bottom to drop the temporary view and function.
+      </p>
+
+      <div class="exercise-list">
+        <!-- Ex 1 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 1: Fixing an Invalid Alias Reference in WHERE</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch5-ex1"> Mark solved</label>
+          </div>
+          <p>
+            The query <code>SELECT orderid, orderdate, custid, empid, DATEFROMPARTS(YEAR(orderdate), 12, 31) AS endofyear FROM Sales.Orders WHERE orderdate &lt;&gt; endofyear;</code> fails with <code>Msg 207: Invalid column name 'endofyear'</code>. Explain why and write a valid solution using a table expression.
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body"><code>WHERE</code> runs before <code>SELECT</code> in logical query processing. Define <code>endofyear</code> inside a CTE (or derived table), then filter on it in the outer <code>WHERE</code>.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 1 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">WITH C AS
+(
+  SELECT *,
+    DATEFROMPARTS(YEAR(orderdate), 12, 31) AS endofyear
+  FROM Sales.Orders
+)
+SELECT orderid, orderdate, custid, empid, endofyear
+FROM C
+WHERE orderdate &lt;&gt; endofyear;</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+
+        <!-- Ex 2-1 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 2-1: Maximum Order Date Per Employee</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch5-ex2-1"> Mark solved</label>
+          </div>
+          <p>
+            Write a query against <code>Sales.Orders</code> that returns the maximum <code>orderdate</code> for each <code>empid</code> (expected: 9 rows).
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Group <code>Sales.Orders</code> by <code>empid</code> and compute <code>MAX(orderdate) AS maxorderdate</code>.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 2-1 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">USE TSQLV6;
+
+SELECT empid, MAX(orderdate) AS maxorderdate
+FROM Sales.Orders
+GROUP BY empid;</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+
+        <!-- Ex 2-2 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 2-2: Joining a Derived Table to Fetch Latest Orders Per Employee</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch5-ex2-2"> Mark solved</label>
+          </div>
+          <p>
+            Encapsulate Exercise 2-1 inside a derived table and join it with <code>Sales.Orders</code> to return <code>empid, orderdate, orderid, custid</code> for each employee's latest order date (expected: 10 rows; employee 2 has 2 orders on <code>2022-05-05</code>).
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Use a composite <code>INNER JOIN</code> predicate matching both <code>O.empid = D.empid</code> and <code>O.orderdate = D.maxorderdate</code>.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 2-2 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">SELECT O.empid, O.orderdate, O.orderid, O.custid
+FROM Sales.Orders AS O
+  INNER JOIN (SELECT empid, MAX(orderdate) AS maxorderdate
+              FROM Sales.Orders
+              GROUP BY empid) AS D
+    ON O.empid = D.empid
+    AND O.orderdate = D.maxorderdate;</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+
+        <!-- Ex 3-1 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 3-1: Assign Row Numbers to Sales.Orders</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch5-ex3-1"> Mark solved</label>
+          </div>
+          <p>
+            Return <code>orderid, orderdate, custid, empid</code> and a sequential row number <code>rownum</code> ordered by <code>orderdate, orderid</code> (expected: 830 rows).
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Use <code>ROW_NUMBER() OVER(ORDER BY orderdate, orderid) AS rownum</code>.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 3-1 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">SELECT orderid, orderdate, custid, empid,
+  ROW_NUMBER() OVER(ORDER BY orderdate, orderid) AS rownum
+FROM Sales.Orders;</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+
+        <!-- Ex 3-2 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 3-2: Filter Row Numbers 11–20 via a CTE</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch5-ex3-2"> Mark solved</label>
+          </div>
+          <p>
+            Encapsulate Exercise 3-1 in a CTE named <code>OrdersRN</code> and return only rows with <code>rownum</code> between 11 and 20 (expected: 10 rows, <code>orderid</code> 10258 through 10267).
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Window functions are disallowed directly in <code>WHERE</code>; compute <code>rownum</code> inside the CTE and apply <code>WHERE rownum BETWEEN 11 AND 20</code> in the outer query.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 3-2 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">WITH OrdersRN AS
+(
+  SELECT orderid, orderdate, custid, empid,
+    ROW_NUMBER() OVER(ORDER BY orderdate, orderid) AS rownum
+  FROM Sales.Orders
+)
+SELECT * FROM OrdersRN WHERE rownum BETWEEN 11 AND 20;</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+
+        <!-- Ex 4 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 4: Recursive Management Chain Leading to Employee 9</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch5-ex4"> Mark solved</label>
+          </div>
+          <p>
+            Write a recursive CTE against <code>HR.Employees</code> that returns the upward management chain starting at Patricia Doyle (<code>empid = 9</code>) up to the CEO (expected: 4 rows: 9 &rarr; 5 &rarr; 2 &rarr; 1).
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Anchor on <code>WHERE empid = 9</code>. In the recursive member, join the previous subordinate (<code>EmpsCTE AS C</code>) to its parent manager (<code>HR.Employees AS P</code>) on <code>C.mgrid = P.empid</code>.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 4 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">WITH EmpsCTE AS
+(
+  SELECT empid, mgrid, firstname, lastname
+  FROM HR.Employees
+  WHERE empid = 9
+
+  UNION ALL
+
+  SELECT P.empid, P.mgrid, P.firstname, P.lastname
+  FROM EmpsCTE AS C
+    INNER JOIN HR.Employees AS P
+      ON C.mgrid = P.empid
+)
+SELECT empid, mgrid, firstname, lastname
+FROM EmpsCTE;</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+
+        <!-- Ex 5-1 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 5-1: Create the Sales.VEmpOrders View</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch5-ex5-1"> Mark solved</label>
+          </div>
+          <p>
+            Create a view named <code>Sales.VEmpOrders</code> returning total <code>qty</code> per <code>empid</code> and <code>orderyear</code> by joining <code>Sales.Orders</code> and <code>Sales.OrderDetails</code> (expected: 27 rows when queried with <code>ORDER BY empid, orderyear</code>).
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Remember all view columns must be named: alias <code>YEAR(orderdate) AS orderyear</code> and <code>SUM(qty) AS qty</code>, and omit <code>ORDER BY</code> inside the view.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 5-1 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">USE TSQLV6;
+GO
+CREATE OR ALTER VIEW Sales.VEmpOrders
+AS
+SELECT
+  empid,
+  YEAR(orderdate) AS orderyear,
+  SUM(qty) AS qty
+FROM Sales.Orders AS O
+  INNER JOIN Sales.OrderDetails AS OD
+    ON O.orderid = OD.orderid
+GROUP BY
+  empid,
+  YEAR(orderdate);
+GO</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+
+        <!-- Ex 5-2 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 5-2: Running Total Quantity Against Sales.VEmpOrders</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch5-ex5-2"> Mark solved</label>
+          </div>
+          <p>
+            Query <code>Sales.VEmpOrders</code> to return <code>empid, orderyear, qty</code> and the running total <code>runqty</code> per employee across years (expected: 27 rows; employee 1 totals <code>1620, 5497, 7812</code>).
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Use a correlated subquery over a second instance <code>V2</code> of <code>Sales.VEmpOrders</code> summing <code>V2.qty</code> where <code>V2.empid = V1.empid AND V2.orderyear &lt;= V1.orderyear</code> (or compare with a Chapter 7 window <code>SUM</code>).</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 5-2 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">SELECT empid, orderyear, qty,
+  (SELECT SUM(V2.qty)
+   FROM Sales.VEmpOrders AS V2
+   WHERE V2.empid = V1.empid
+     AND V2.orderyear &lt;= V1.orderyear) AS runqty
+FROM Sales.VEmpOrders AS V1
+ORDER BY empid, orderyear;</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+
+        <!-- Ex 6-1 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 6-1: Create Inline TVF Production.TopProducts</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch5-ex6-1"> Mark solved</label>
+          </div>
+          <p>
+            Create an inline TVF <code>Production.TopProducts(@supid AS INT, @n AS INT)</code> returning the <code>@n</code> most expensive products (<code>productid, productname, unitprice</code>) from <code>Production.Products</code> for supplier <code>@supid</code> (testing <code>(5, 2)</code> returns products 12 at 38.00 and 11 at 21.00).
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Use <code>RETURNS TABLE AS RETURN</code> with <code>TOP (@n)</code> (or <code>OFFSET 0 ROWS FETCH NEXT @n ROWS ONLY</code>) ordered by <code>unitprice DESC</code>.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 6-1 Solution</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">USE TSQLV6;
+GO
+CREATE OR ALTER FUNCTION Production.TopProducts
+  (@supid AS INT, @n AS INT)
+  RETURNS TABLE
+AS
+RETURN
+  SELECT TOP (@n) productid, productname, unitprice
+  FROM Production.Products
+  WHERE supplierid = @supid
+  ORDER BY unitprice DESC;
+GO</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+
+        <!-- Ex 6-2 -->
+        <article class="exercise-card">
+          <div class="exercise-head">
+            <h3>Exercise 6-2: Two Most Expensive Products Per Supplier via CROSS APPLY</h3>
+            <label class="exercise-done-label"><input type="checkbox" data-exercise-check="ch5-ex6-2"> Mark solved</label>
+          </div>
+          <p>
+            Combine <code>Production.Suppliers</code> with <code>Production.TopProducts</code> using <code>CROSS APPLY</code> to return the two most expensive products per supplier (expected: 55 rows). Then clean up the view and function.
+          </p>
+          <details class="disclosure">
+            <summary>Hint</summary>
+            <div class="disclosure-body">Pass <code>S.supplierid</code> and <code>2</code> into <code>Production.TopProducts(S.supplierid, 2) AS P</code> on the right of <code>CROSS APPLY</code>.</div>
+          </details>
+          <details class="disclosure">
+            <summary>Solution &amp; Cleanup</summary>
+            <div class="disclosure-body">
+              <figure class="code-figure" style="margin:0;">
+                <div class="code-header"><span class="code-label">TSQLV6 · Exercise 6-2 Solution &amp; Cleanup</span><button type="button" class="btn btn-sm" data-copy-sql>Copy</button></div>
+                <pre><code class="lang-tsql">SELECT S.supplierid, S.companyname,
+  P.productid, P.productname, P.unitprice
+FROM Production.Suppliers AS S
+  CROSS APPLY Production.TopProducts(S.supplierid, 2) AS P;
+
+-- Cleanup when finished
+DROP VIEW IF EXISTS Sales.VEmpOrders;
+DROP FUNCTION IF EXISTS Production.TopProducts;</code></pre>
+              </figure>
+            </div>
+          </details>
+        </article>
+      </div>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="05-apply-operator.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 5.5 — The APPLY Operator</span></a>
+        <a class="pager-card is-next" href="../ch06/index.html"><span class="pager-dir">Next Chapter</span><span class="pager-title">Chapter 6 — Set Operators</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>Chapter 5 · Table Expressions · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

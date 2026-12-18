@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 7.1: Window Functions — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch07" data-unit="unit-7-1" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit-single" aria-labelledby="h-unit-7-1">
+        <div class="unit-meta-line">
+          <span class="unit-meta-pill">Unit 7.1</span>
+          <span>Chapter 7 · ~15 min · Includes Lab 7A</span>
+        </div>
+        <h1 id="h-unit-7-1">Window Functions</h1>
+        <p class="lede">
+          A <strong>window function</strong> computes a scalar result for each row against a subset of rows—called a window—defined by an <code>OVER</code> clause over the underlying query result set. This unit covers the three window clauses, ranking, offset (including SQL Server 2022 <code>IGNORE NULLS</code>), aggregate windows, and reusable named windows via the <code>WINDOW</code> clause.
+        </p>
+
+        <h2 class="unit-subhead">1. How Windowing Differs from GROUP BY and Subqueries</h2>
+        <p>
+          A grouped query collapses detail rows into one row per group, forcing every expression to operate strictly at the group level. A window function preserves every detail row and appends the calculated scalar value as an additional column, so you can combine detail values and aggregates in one expression (such as an order's percentage of the customer total).
+        </p>
+        <p>
+          Unlike subqueries, which start from a fresh view of the base table and ignore filters or joins in the outer query, window functions operate directly on the underlying query's result set. Because that result set is formed only once the <code>SELECT</code> phase begins, window functions are permitted only in the <code>SELECT</code> and <code>ORDER BY</code> clauses.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 7.1 · Restricting the Window Inside OVER(...)</span>
+            <span class="diagram-tag">Progressive Scope</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 164" role="img" aria-labelledby="svg-t-71 svg-d-71">
+              <title id="svg-t-71">Progressive Restriction of a Window Specification</title>
+              <desc id="svg-d-71">Shows empty OVER() covering the full query result set, PARTITION BY slicing rows into matching groups, ORDER BY establishing calculation sequence, and ROWS BETWEEN bounding the final frame.</desc>
+              <defs>
+                <marker id="arr-71" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="svg-arrow-accent"/>
+                </marker>
+              </defs>
+
+              <rect x="16" y="24" width="160" height="114" rx="8" class="svg-seq-1"/>
+              <text x="96" y="48" text-anchor="middle" class="svg-title svg-text-seq-1">1. Empty OVER()</text>
+              <text x="96" y="72" text-anchor="middle" class="svg-mono-sm">OVER()</text>
+              <text x="96" y="96" text-anchor="middle" class="svg-sub">Entire underlying</text>
+              <text x="96" y="113" text-anchor="middle" class="svg-sub">query result set</text>
+
+              <line x1="176" y1="81" x2="202" y2="81" class="svg-line-accent" marker-end="url(#arr-71)"/>
+
+              <rect x="206" y="24" width="166" height="114" rx="8" class="svg-seq-2"/>
+              <text x="289" y="48" text-anchor="middle" class="svg-title svg-text-seq-2">2. Partitioning</text>
+              <text x="289" y="72" text-anchor="middle" class="svg-mono-sm">PARTITION BY col</text>
+              <text x="289" y="96" text-anchor="middle" class="svg-sub">Rows sharing current</text>
+              <text x="289" y="113" text-anchor="middle" class="svg-sub">row's partition key</text>
+
+              <line x1="372" y1="81" x2="398" y2="81" class="svg-line-accent" marker-end="url(#arr-71)"/>
+
+              <rect x="402" y="24" width="160" height="114" rx="8" class="svg-seq-4"/>
+              <text x="482" y="48" text-anchor="middle" class="svg-title svg-text-seq-4">3. Ordering</text>
+              <text x="482" y="72" text-anchor="middle" class="svg-mono-sm">ORDER BY col</text>
+              <text x="482" y="96" text-anchor="middle" class="svg-sub">Calculation order only</text>
+              <text x="482" y="113" text-anchor="middle" class="svg-sub">(not presentation sort)</text>
+
+              <line x1="562" y1="81" x2="588" y2="81" class="svg-line-accent" marker-end="url(#arr-71)"/>
+
+              <rect x="592" y="24" width="152" height="114" rx="8" class="svg-seq-5"/>
+              <text x="668" y="48" text-anchor="middle" class="svg-title svg-text-seq-5">4. Framing</text>
+              <text x="668" y="72" text-anchor="middle" class="svg-mono-sm">ROWS BETWEEN ...</text>
+              <text x="668" y="96" text-anchor="middle" class="svg-sub">Subset of partition</text>
+              <text x="668" y="113" text-anchor="middle" class="svg-sub">relative to current row</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Start from the full query result with <code>OVER()</code>, then narrow the calculation scope progressively with <code>PARTITION BY</code>, <code>ORDER BY</code>, and a window frame.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">2. Ranking Window Functions</h2>
+        <p>
+          T-SQL provides four ranking functions—all requiring a window <code>ORDER BY</code> clause: <code>ROW_NUMBER</code> assigns unique sequential integers, <code>RANK</code> counts rows with strictly lower values plus 1 (leaving gaps after ties), <code>DENSE_RANK</code> counts distinct lower values plus 1 (no gaps), and <code>NTILE(n)</code> divides rows into <em>n</em> roughly equal tiles.
+        </p>
+        <p>
+          If rows tie on the ordering expression, <code>ROW_NUMBER</code> is nondeterministic unless you include a unique tiebreaker such as <code>orderid</code>. When row count is not evenly divisible by <em>n</em> in <code>NTILE(n)</code>, extra remainder rows are assigned one each to the <strong>first</strong> tiles (for example, 102 rows across 5 tiles yields two tiles of 21 rows and three tiles of 20).
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Ranking functions over Sales.OrderValues</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT orderid, custid, val,
+  ROW_NUMBER() OVER(ORDER BY val) AS rownum,
+  RANK()       OVER(ORDER BY val) AS rnk,
+  DENSE_RANK() OVER(ORDER BY val) AS drnk,
+  NTILE(10)    OVER(ORDER BY val) AS ntile10
+FROM Sales.OrderValues
+ORDER BY val;</code></pre>
+        </figure>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            <code>Sales.OrderValues</code> has 830 rows and 795 distinct <code>val</code> values. How many rows does <code>SELECT DISTINCT val, ROW_NUMBER() OVER(ORDER BY val) AS rownum FROM Sales.OrderValues;</code> return?
+          </p>
+          <div class="predict-options">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+              data-feedback="DISTINCT does not run before window functions. Because ROW_NUMBER() assigns 830 unique numbers first, every (val, rownum) pair is already unique when DISTINCT executes.">
+              795 rows, because DISTINCT removes duplicate val values first.
+            </button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true"
+              data-feedback="Window functions evaluate in SELECT before DISTINCT. Once ROW_NUMBER() assigns 1..830, no duplicate pairs remain for DISTINCT to remove. Use GROUP BY val or a CTE with SELECT DISTINCT first.">
+              830 rows, because ROW_NUMBER() runs before DISTINCT and makes every pair unique.
+            </button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+              data-feedback="Combining DISTINCT with a window function is syntactically valid in T-SQL; it simply produces an unexpected row count if you assume DISTINCT runs first.">
+              Raises a syntax error because DISTINCT cannot appear with OVER().
+            </button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">3. Offset Functions and SQL Server 2022 IGNORE NULLS</h2>
+        <p>
+          Offset functions retrieve an attribute from another row in the window. <code>LAG(expr [, offset [, default]])</code> looks backward and <code>LEAD(expr [, offset [, default]])</code> looks forward relative to the current row (default offset <code>1</code>, default fallback <code>NULL</code>), supporting partitioning and ordering without a frame.
+        </p>
+        <p>
+          <code>FIRST_VALUE</code> and <code>LAST_VALUE</code> return the first and last element in the <strong>window frame</strong>. Because omitting a frame when <code>ORDER BY</code> is present defaults the bottom delimiter to <code>CURRENT ROW</code>, always write an explicit frame for <code>LAST_VALUE</code>—specifically <code>ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING</code>—to reach the end of the partition.
+        </p>
+        <p>
+          SQL Server 2022 adds the standard <code>[IGNORE NULLS | RESPECT NULLS]</code> clause to all four offset functions. Whereas the default <code>RESPECT NULLS</code> returns a <code>NULL</code> found at the target position, <code>IGNORE NULLS</code> keeps walking in the ordering direction until it locates a non-<code>NULL</code> value (such as carrying forward the last known <code>shippeddate</code> for unshipped orders).
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Carrying forward last known shippeddate (SQL Server 2022)</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT orderid, custid, orderdate, shippeddate,
+  LAST_VALUE(shippeddate) IGNORE NULLS
+    OVER(PARTITION BY custid
+         ORDER BY orderdate, orderid
+         ROWS UNBOUNDED PRECEDING) AS lastknownshippeddate,
+  LAG(shippeddate) IGNORE NULLS
+    OVER(PARTITION BY custid
+         ORDER BY orderdate, orderid) AS prevknownshippeddate
+FROM Sales.Orders
+WHERE custid IN (9, 20, 32, 73)
+  AND orderdate &gt;= '20220101'
+ORDER BY custid, orderdate, orderid;</code></pre>
+        </figure>
+
+        <h2 class="unit-subhead">4. Aggregate Window Functions and Frames</h2>
+        <p>
+          Aggregate window functions (<code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>) compute totals over the full result set (<code>OVER()</code>), per partition (<code>OVER(PARTITION BY custid)</code>), or over a bounded moving or running frame (<code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code> or <code>ROWS BETWEEN 2 PRECEDING AND 1 FOLLOWING</code>).
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 7.2 · Comparing ROWS vs. RANGE on Tied Ordering Keys</span>
+            <span class="diagram-tag">Frame Semantics</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 154" role="img" aria-labelledby="svg-t-72 svg-d-72">
+              <title id="svg-t-72">ROWS versus RANGE Window Frame Behavior on Tied Values</title>
+              <desc id="svg-d-72">Compares Customer A orders with tied qty 10, 10, 12 under ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW (running sums 10, 20, 32) versus RANGE (20, 20, 32).</desc>
+
+              <rect x="16" y="16" width="352" height="122" rx="8" class="svg-seq-2"/>
+              <text x="192" y="38" text-anchor="middle" class="svg-title svg-text-seq-2">ROWS UNBOUNDED PRECEDING (Physical)</text>
+              <text x="192" y="56" text-anchor="middle" class="svg-sub">Counts exact row positions; ties accumulate step-by-step</text>
+              <rect x="26" y="68" width="332" height="24" rx="4" class="svg-box"/>
+              <text x="192" y="84" text-anchor="middle" class="svg-mono-sm">R1 (qty 10) &rarr; SUM=10  |  R2 (qty 10) &rarr; SUM=20</text>
+              <rect x="26" y="100" width="332" height="24" rx="4" class="svg-box"/>
+              <text x="192" y="116" text-anchor="middle" class="svg-mono-sm">R3 (qty 12) &rarr; SUM=32  |  R4 (qty 40) &rarr; SUM=72</text>
+
+              <rect x="392" y="16" width="352" height="122" rx="8" class="svg-seq-4"/>
+              <text x="568" y="38" text-anchor="middle" class="svg-title svg-text-seq-4">RANGE UNBOUNDED PRECEDING (Logical Peers)</text>
+              <text x="568" y="56" text-anchor="middle" class="svg-sub">Includes all peer rows sharing the current ORDER BY key</text>
+              <rect x="402" y="68" width="332" height="24" rx="4" class="svg-box"/>
+              <text x="568" y="84" text-anchor="middle" class="svg-mono-sm">R1 (qty 10) &rarr; SUM=20  |  R2 (qty 10) &rarr; SUM=20</text>
+              <rect x="402" y="100" width="332" height="24" rx="4" class="svg-box"/>
+              <text x="568" y="116" text-anchor="middle" class="svg-mono-sm">R3 (qty 12) &rarr; SUM=32  |  R4 (qty 40) &rarr; SUM=72</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            When you omit the frame after <code>ORDER BY</code>, SQL defaults to <code>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code>, which bundles tied peers together and can add spool overhead. Specify <code>ROWS</code> explicitly whenever you mean physical row positions.
+          </figcaption>
+        </figure>
+
+        <div class="anim-stage" data-anim="anim-tsql-window-frame"></div>
+
+        <!-- INTERACTIVE LAB 7A -->
+        <div class="lab-panel" data-lab="ch7-window-frame">
+          <div class="lab-header">
+            <div>
+              <span class="lab-kicker">Interactive Lab 7A</span>
+              <h3>Window Partition, Ranking &amp; Frame Simulator</h3>
+            </div>
+            <span class="chapter-meta-line">dbo.Orders (11 rows) · Live Window Evaluator</span>
+          </div>
+
+          <div class="lab-controls">
+            <div class="field-group">
+              <label for="ch7-part">Partition Scope</label>
+              <select id="ch7-part" data-field="ch7-part">
+                <option value="custid">PARTITION BY custid</option>
+                <option value="all">No Partition (Whole Table)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="ch7-ord">Window ORDER BY</label>
+              <select id="ch7-ord" data-field="ch7-ord">
+                <option value="qty">ORDER BY qty (shows ties on A: 10, 10)</option>
+                <option value="orderdate">ORDER BY orderdate, orderid (unique)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="ch7-frame">Window Frame</label>
+              <select id="ch7-frame" data-field="ch7-frame">
+                <option value="rows_up">ROWS UNBOUNDED PRECEDING .. CURRENT ROW</option>
+                <option value="range_up">RANGE UNBOUNDED PRECEDING .. CURRENT ROW</option>
+                <option value="rows_win">ROWS 1 PRECEDING .. 1 FOLLOWING (Moving)</option>
+                <option value="rows_follow">ROWS CURRENT ROW .. UNBOUNDED FOLLOWING</option>
+              </select>
+            </div>
+          </div>
+
+          <figure class="code-figure" style="margin-block: 0 var(--sp-4);">
+            <div class="code-header"><span class="code-label">Generated T-SQL Query</span></div>
+            <pre><code data-out="wf-sql"></code></pre>
+          </figure>
+
+          <p class="chapter-meta-line" style="margin-block-end: var(--sp-3);" data-out="wf-note"></p>
+
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>custid</th>
+                  <th>orderid</th>
+                  <th>orderdate</th>
+                  <th>qty</th>
+                  <th>ROW_NUMBER</th>
+                  <th>RANK</th>
+                  <th>DENSE_RANK</th>
+                  <th>SUM (frame)</th>
+                  <th>LAST_VALUE</th>
+                </tr>
+              </thead>
+              <tbody data-out="wf-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <h2 class="unit-subhead">5. Reusable Windows with the WINDOW Clause</h2>
+        <p>
+          Introduced in SQL Server 2022 (requiring database compatibility level 160 or higher), the <code>WINDOW</code> clause sits between <code>HAVING</code> and <code>ORDER BY</code> and lets you name a full or partial window specification once, then reuse it across multiple functions.
+        </p>
+        <p>
+          When a window name supplies the complete specification, reference it directly after <code>OVER</code> without parentheses (<code>SUM(val) OVER W</code>). When extending a partial window name, wrap it in parentheses before the additional clauses (<code>OVER(PO ROWS UNBOUNDED PRECEDING)</code>); you can even chain named windows in any definition order.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Chaining named windows in the WINDOW clause (SQL Server 2022)</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT orderid, custid, orderdate, qty, val,
+  ROW_NUMBER()   OVER PO  AS ordernum,
+  MAX(orderdate) OVER P   AS maxorderdate,
+  SUM(qty)       OVER POF AS runsumqty,
+  SUM(val)       OVER POF AS runsumval
+FROM Sales.OrderValues
+WINDOW P   AS (PARTITION BY custid),
+       PO  AS (P ORDER BY orderdate, orderid),
+       POF AS (PO ROWS UNBOUNDED PRECEDING)
+ORDER BY custid, orderdate, orderid;</code></pre>
+        </figure>
+
+        <details class="disclosure">
+          <summary>Go deeper: Filtering on a window function result</summary>
+          <div class="disclosure-body">
+            <p>
+              Because window functions execute during the <code>SELECT</code> phase—after <code>WHERE</code>, <code>GROUP BY</code>, and <code>HAVING</code>—T-SQL forbids placing a window function directly inside <code>WHERE</code>. Define the window function with an alias inside a derived table or CTE, then filter on that alias in the outer query's <code>WHERE</code> clause.
+            </p>
+          </div>
+        </details>
+
+        <aside class="callout callout-take">
+          <div class="callout-title">Practical Take</div>
+          <p>
+            Treat explicit <code>ROWS</code> framing and unique tiebreakers as default habits. Omitting <code>ROWS</code> silently falls back to <code>RANGE</code> (which groups tied peers and breaks naive <code>LAST_VALUE</code> queries), and omitting a tiebreaker makes <code>ROW_NUMBER</code> unpredictable whenever two rows share a sort value.
+          </p>
+        </aside>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-conc-7-1">
+          <h2 id="h-conc-7-1">Conclusion</h2>
+          <p>
+            Window functions compute ranking, offset, and aggregate metrics over a subset of the underlying query result without collapsing detail rows or disconnecting from outer filters. Partitioning narrows rows by key, ordering sets calculation sequence independently of presentation order, and framing bounds the exact slice seen by each row.
+          </p>
+          <p>
+            With SQL Server 2022's <code>IGNORE NULLS</code> option for offset functions and named windows in the <code>WINDOW</code> clause, complex analytical queries stay concise, deterministic, and easy to maintain.
+          </p>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc-7-1">
+          <div class="quick-check-head">
+            <h2 id="h-qc-7-1">Quick Check · Unit 7.1</h2>
+            <p>Confirm your windowing intuition before moving to pivoting.</p>
+          </div>
+
+          <article class="qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="When ORDER BY is specified without an explicit frame, the default frame ends at CURRENT ROW. LAST_VALUE therefore returns the current row unless you extend the frame to UNBOUNDED FOLLOWING.">
+            <div class="quiz-q-num">Question 1 of 2</div>
+            <p class="quiz-prompt">Why does <code>LAST_VALUE(val) OVER(PARTITION BY custid ORDER BY orderdate, orderid)</code> usually return the current row's <code>val</code> instead of the customer's final order value?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Question 1 choices</legend>
+              <label class="quiz-option" data-feedback="LAST_VALUE works natively with PARTITION BY; partitioning is not what limits it to the current row."><input type="radio" name="qc71-1" value="a"> Because LAST_VALUE ignores the PARTITION BY clause.</label>
+              <label class="quiz-option"><input type="radio" name="qc71-1" value="b"> Because the default frame with ORDER BY ends at CURRENT ROW.</label>
+              <label class="quiz-option" data-feedback="Sorting ascending is valid for LAST_VALUE; the issue is where the default window frame stops, not sort direction."><input type="radio" name="qc71-1" value="c"> Because LAST_VALUE requires ORDER BY ... DESC to see later rows.</label>
+              <label class="quiz-option" data-feedback="RESPECT NULLS only governs whether NULL values are returned or skipped; it does not expand or shrink the frame boundary."><input type="radio" name="qc71-1" value="d"> Because RESPECT NULLS stops scanning after the first non-NULL row.</label>
+            </fieldset>
+          </article>
+
+          <article class="qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="In SQL Server 2022 (compatibility level 160+), the WINDOW clause sits between HAVING and ORDER BY, and you omit parentheses after OVER when referencing a complete named window (OVER W).">
+            <div class="quiz-q-num">Question 2 of 2</div>
+            <p class="quiz-prompt">In SQL Server 2022, where does the <code>WINDOW</code> clause appear in a query, and how do you reference a complete named window <code>W</code>?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Question 2 choices</legend>
+              <label class="quiz-option" data-feedback="WINDOW is not placed before FROM like a CTE; it belongs inside the SELECT query clauses after grouping/filtering."><input type="radio" name="qc71-2" value="a"> Before FROM, referenced as OVER(W).</label>
+              <label class="quiz-option" data-feedback="WINDOW does not sit between WHERE and GROUP BY; check its position relative to HAVING and ORDER BY."><input type="radio" name="qc71-2" value="b"> Between WHERE and GROUP BY, referenced as OVER W.</label>
+              <label class="quiz-option"><input type="radio" name="qc71-2" value="c"> Between HAVING and ORDER BY, referenced as OVER W.</label>
+              <label class="quiz-option" data-feedback="WINDOW must appear before ORDER BY, and parentheses around a full named window are only used when extending it with extra clauses."><input type="radio" name="qc71-2" value="d"> After ORDER BY, referenced as OVER(W).</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div><span class="chapter-meta-line" data-qc-score></span></div>
+            <div style="display:flex; gap:0.5rem;">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Subtopic navigation">
+          <a class="pager-card" href="index.html"><span class="pager-dir">Previous</span><span class="pager-title">Chapter 7 Overview</span></a>
+          <a class="pager-card is-next" href="02-pivoting-data.html" data-complete-unit="unit-7-1"><span class="pager-dir">Next</span><span class="pager-title">Unit 7.2 — Pivoting Data</span></a>
+        </nav>
+      </section>
+
+      <footer class="colophon">
+        <p>Chapter 7 · Unit 7.1 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/labs.js"></script>
+  <script src="../../labs.js"></script>
+  <script src="../../../../assets/js/animations.js"></script>
+  <script src="../../animations.js"></script>
+</body>
+</html>

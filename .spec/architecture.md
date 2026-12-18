@@ -1,0 +1,31 @@
+# System Architecture (`architecture.md`)
+
+## 1. Overview
+`learning_modules` is a static, offline-capable (`file://` and HTTP) multi-course interactive learning platform modeled after technical documentation and hands-on learning portals (Microsoft Learn / IBM SkillsBuild). Each course maps a technical curriculum into focused subtopic HTML pages with inline theme-aware SVG diagrams, in-chunk prediction prompts, interactive domain labs, step-through animated visuals, single-block Quick Check carousels, and chapter mastery assessments.
+
+## 2. Components & Boundaries
+- **Root Entry & Docs (`index.html`, `README.md`)**: Minimal offline-compatible redirector (`index.html` -> `src/index.html`) plus repository overview.
+- **Platform Catalog (`src/index.html`)**: Top-level library catalog (`body[data-platform-catalog="true"]`) presenting all learning tracks as `<article class="course-card" data-course="...">` cards hydrated from `courses.js` and each course's isolated `localStorage` namespace.
+- **Shared Platform Runtime (`src/assets/`)**:
+  - `src/assets/css/styles.css`: Microsoft Learn-inspired white + light-blue (`#ffffff`, `#f7f7f7`, `#eff6fc`, `#0065b3`) light/dark design system built on `light-dark()` custom properties, native system font stacks (zero external font CDN requests), pure CSS counter-driven vertical overview steppers (`.subtopic-row`) and `A/B/C` Predict cards (`.predict-btn`), single-block Quick Check carousels, and semantic SVG classes.
+  - `src/assets/js/courses.js`: Single source of truth (`window.LM_COURSES`) for all courses, `storageKey` namespaces, live chapters, collapsible sidebar groups, sub-lesson metadata, and exercise/quiz counts.
+  - `src/assets/js/app.js`: Course-agnostic runtime exporting `window.LM` (`escapeHtml`, `calcChapterProgress`, `resetQuizCards`, `loadState`, `saveState`). Synchronously mounts the persistent `xenon` (`Xe` / `54`) global `<header class="topbar">` (`Courses` + disabled `Practice` nav items + theme toggle), a dedicated Jakob's Law `<nav class="breadcrumb-bar">` directly below the header on hierarchical pages, `.read-progress`, `.rail-scrim`, `<aside class="side-rail">`, and a single in-document `<svg class="sr-only">` `<symbol>` icon sprite before `DOMContentLoaded`; handles two-state theme persistence, T-SQL syntax highlighting/copy, ARIA tabs, sidebar collapse/drawer, progress tracking, Quick Checks, Predict boxes, course hubs, and platform catalog hydration.
+  - `src/assets/js/labs.js`: ~100-line course-agnostic lab runner (`window.LM.labs`) providing `register`, `registerLookupLab`, `bindPressGroup`, and `renderTable`, self-booting on `DOMContentLoaded`.
+  - `src/assets/js/animations.js`: ~190-line course-agnostic step-through SVG animation runner (`window.LM.anims`) supporting declarative per-step `els` state maps (with automatic initial-state snapshotting on reset/step-back), optional `apply()` callbacks, keyboard arrow navigation, offscreen auto-pause, and `prefers-reduced-motion` compliance, self-booting on `DOMContentLoaded`.
+- **Course Modules (`src/modules/<course-slug>/`)**:
+  - `src/modules/tsql-fundamentals/`: 12-chapter track (`tsql4e_progress_v1`), Chapters 1–7 live (38 active sub-lessons + 7 mastery assessments), with course-isolated `labs.js` (19 labs) and `animations.js` (11 visuals).
+  - `src/modules/fundamentals-of-data-engineering/`: 11-chapter track (`fde1e_progress_v1`), Chapters 1–2 live (7 active sub-lessons + 2 mastery assessments), with course-isolated `labs.js` (4 labs) and `animations.js` (2 visuals).
+- **Verification Tooling (`scripts/audit.py`)**: Zero-dependency Python verifier checking manifest-to-disk parity, relative `href`/`src` links, CSS variables, course lab/animation registrations, non-spoiler quiz/predict feedback, zero external CDN links, zero emojis, and zero forbidden book callbacks.
+
+## 3. Tech Stack
+| Layer | Technology | Version | Notes |
+| :--- | :--- | :--- | :--- |
+| Markup | Semantic HTML5 + Inline SVG | Living Standard | Lean lesson bodies; chrome and `<symbol>` icon sprite mounted from `courses.js` |
+| Styling | Vanilla CSS (`light-dark()`, CSS Grid/`subgrid`, CSS Counters) | Baseline 2024+ | Zero preprocessor, framework, or external font dependencies |
+| Runtime | Vanilla ES2022 JavaScript (IIFE) | Baseline | Classic scripts execute offline over `file://` without ES module CORS issues |
+| Persistence | Browser `localStorage` | Web Storage API | Isolated per course via `body[data-storage-key]` and `LM_COURSES`; degrades gracefully in memory |
+
+## 4. Security & Trust Boundaries
+- **Execution Boundary**: 100% client-side static HTML/CSS/JS with zero network calls at runtime.
+- **DOM Hygiene**: Dynamic text rendered in `app.js` and `animations.js` escapes strings via `LM.escapeHtml()` before DOM insertion.
+- **No Secrets**: Repository contains zero credentials, API keys, or `.env` files.

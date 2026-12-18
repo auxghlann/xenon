@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Sub-Lesson 2.3c: NULLs & the Distinct Predicate — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-3c" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-3c">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 2</span><span>Sub-Lesson 2.3c · ~14 min · Includes Lab 2C</span></div>
+        <h1 id="h-unit-2-3c">NULLs, Three-Valued Logic, and SQL Server 2022 Distinct Predicate</h1>
+
+        <p class="lede">
+          SQL uses the <code>NULL</code> marker for missing values and evaluates comparisons under <strong>three-valued predicate logic (3VL)</strong>: <code>TRUE</code>, <code>FALSE</code>, and <code>UNKNOWN</code>. This sub-lesson traces how <code>NULL</code> silently alters <code>WHERE</code> filters on <code>Sales.Customers</code>, introduces SQL Server 2022's two-valued <code>IS [NOT] DISTINCT FROM</code> predicate, and compares how <code>GROUP BY</code>, <code>ORDER BY</code>, and <code>UNIQUE</code> constraints treat <code>NULL</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. Three-Valued Logic: "Accept TRUE" vs. "Reject FALSE"</h2>
+        <p>
+          Any standard comparison involving <code>NULL</code>—including <code>salary &gt; 0</code> when <code>salary</code> is <code>NULL</code>, and even <code>NULL = NULL</code>—evaluates to <strong><code>UNKNOWN</code></strong>, because SQL cannot determine whether one missing fact equals another. Critically, negating <code>UNKNOWN</code> stays <code>UNKNOWN</code>: <code>NOT (UNKNOWN)</code> is still <code>UNKNOWN</code>.
+        </p>
+        <p>
+          Different SQL constructs react to <code>UNKNOWN</code> in opposite ways: query filters (<code>WHERE</code>, <code>HAVING</code>, <code>ON</code>) follow <strong>"accept <code>TRUE</code>"</strong> (discarding both <code>FALSE</code> and <code>UNKNOWN</code>), whereas table <code>CHECK</code> constraints follow <strong>"reject <code>FALSE</code>"</strong> (accepting both <code>TRUE</code> and <code>UNKNOWN</code>). To test explicitly for missingness, use <code>IS NULL</code> and <code>IS NOT NULL</code>—never <code>= NULL</code> or <code>&lt;&gt; NULL</code>.
+        </p>
+
+        <h2 class="unit-subhead">2. Tracing NULL Filters on Sales.Customers (91 Rows)</h2>
+        <p>
+          In <code>Sales.Customers</code> (91 rows total), 3 customers have <code>region = N'WA'</code>, 28 have a different non-<code>NULL</code> region (such as <code>BC</code>, <code>SP</code>, or <code>OR</code>), and 60 have <code>region IS NULL</code> (such as UK, Germany, and France). Watch how each filter behaves against those 91 rows:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · Progression of Five NULL-Sensitive Queries Against Sales.Customers</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- 1. Returns 3 rows (custid 43, 82, 89 in WA)
+SELECT custid, country, region, city FROM Sales.Customers
+WHERE region = N'WA';
+
+-- 2. Returns only 28 rows (NOT 88!) — drops all 60 NULL rows because NULL &lt;&gt; N'WA' is UNKNOWN
+SELECT custid, country, region, city FROM Sales.Customers
+WHERE region &lt;&gt; N'WA';
+
+-- 3. Returns 0 rows! region = NULL is UNKNOWN for every single row
+SELECT custid, country, region, city FROM Sales.Customers
+WHERE region = NULL;
+
+-- 4. Returns all 60 rows where region is missing
+SELECT custid, country, region, city FROM Sales.Customers
+WHERE region IS NULL;
+
+-- 5. Returns all 88 non-WA rows (28 other regions + 60 NULL regions)
+SELECT custid, country, region, city FROM Sales.Customers
+WHERE region &lt;&gt; N'WA' OR region IS NULL;</code></pre>
+        </figure>
+
+        <h2 class="unit-subhead">3. SQL Server 2022 Distinct Predicate: IS [NOT] DISTINCT FROM</h2>
+        <p>
+          SQL Server 2022 introduces the SQL-standard <strong>distinct predicate</strong> (<code>comparand1 IS [NOT] DISTINCT FROM comparand2</code>), which operates under <strong>two-valued logic</strong>—treating <code>NULL</code>s as comparable values just like non-<code>NULL</code>s:
+        </p>
+        <ul>
+          <li><strong><code>IS NOT DISTINCT FROM</code></strong> acts like <code>=</code>, except <code>NULL IS NOT DISTINCT FROM NULL</code> evaluates to <code>TRUE</code>, and <code>NULL</code> vs. a non-<code>NULL</code> value evaluates to <code>FALSE</code>.</li>
+          <li><strong><code>IS DISTINCT FROM</code></strong> acts like <code>&lt;&gt;</code>, except <code>NULL IS DISTINCT FROM NULL</code> evaluates to <code>FALSE</code>, and <code>NULL</code> vs. a non-<code>NULL</code> value evaluates to <code>TRUE</code>.</li>
+        </ul>
+        <p>
+          This predicate shines whenever comparing two nullable columns or matching a column against a nullable parameter <code>@region</code>:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · Verbose Pre-2022 Parameterized NULL Logic vs. SQL Server 2022 Distinct Predicate</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Pre-2022 equality with nullable parameter @region:
+WHERE region = @region OR (region IS NULL AND @region IS NULL)
+
+-- SQL Server 2022 equivalent:
+WHERE region IS NOT DISTINCT FROM @region
+
+-- Pre-2022 inequality with nullable parameter @region:
+WHERE region &lt;&gt; @region
+   OR (region IS NULL AND @region IS NOT NULL)
+   OR (region IS NOT NULL AND @region IS NULL)
+
+-- SQL Server 2022 equivalent (also replaces region &lt;&gt; N'WA' OR region IS NULL):
+WHERE region IS DISTINCT FROM @region</code></pre>
+        </figure>
+
+        <!-- INTERACTIVE LAB 2C -->
+        <div class="lab-panel" data-lab="ch2-nulls" aria-labelledby="lab-2c-title">
+          <div class="lab-header">
+            <div>
+              <div class="lab-kicker">Interactive Lab 2C · NULL Filtering &amp; SQL Server 2022</div>
+              <h3 id="lab-2c-title">Compare =, &lt;&gt;, IS NULL, and IS [NOT] DISTINCT FROM on Sales.Customers</h3>
+            </div>
+            <span class="chapter-meta-line">Interactive Filter Lab</span>
+          </div>
+
+          <div class="lab-controls">
+            <div class="field-group" style="flex: 1 1 20rem;">
+              <label for="lab2c-pred">Select WHERE predicate</label>
+              <select id="lab2c-pred" data-field="null-pred">
+                <option value="eq_wa">WHERE region = N'WA'</option>
+                <option value="neq_wa">WHERE region &lt;&gt; N'WA' (NULL exclusion pitfall)</option>
+                <option value="eq_null">WHERE region = NULL (always empty!)</option>
+                <option value="is_null">WHERE region IS NULL</option>
+                <option value="distinct_wa">WHERE region IS DISTINCT FROM N'WA' (SQL 2022)</option>
+                <option value="not_distinct_null">WHERE region IS NOT DISTINCT FROM @region (@region = NULL)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="result-tile" style="margin-block-end: var(--sp-3);" aria-live="polite">
+            <div class="result-tile-label">Active Predicate</div>
+            <div class="result-value" style="font-size: 0.95rem;" data-out="null-sql"></div>
+            <p class="chapter-summary" style="margin-block-end: 0.25rem;" data-out="null-note"></p>
+            <div class="chapter-meta-line" data-out="null-count"></div>
+          </div>
+
+          <div tabindex="0" role="region" aria-label="Sales.Customers NULL filter simulation" class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>custid</th>
+                  <th>country</th>
+                  <th>region</th>
+                  <th>city</th>
+                  <th>Evaluates To</th>
+                  <th>WHERE Result</th>
+                </tr>
+              </thead>
+              <tbody data-out="null-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <h2 class="unit-subhead">4. How Other SQL Clauses Treat Two NULLs</h2>
+        <p>
+          SQL does not treat <code>NULL</code> uniformly across every clause. Compare how equality, grouping, sorting, and uniqueness constraints behave when two rows both contain <code>NULL</code>:
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-null-clauses" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-null-clauses">How Different SQL Elements Treat Two NULL Markers</caption>
+            <thead>
+              <tr><th>Language Element</th><th>Two NULLs Treated As</th><th>Practical Behavior in T-SQL</th></tr>
+            </thead>
+            <tbody>
+              <tr><th><code>WHERE</code> / <code>HAVING</code> / <code>ON</code></th><td data-label="Treatment">Not equal (<code>UNKNOWN</code>)</td><td data-label="Behavior"><code>col1 = col2</code> drops rows where either or both sides are <code>NULL</code>.</td></tr>
+              <tr><th><code>GROUP BY</code> &amp; <code>DISTINCT</code></th><td data-label="Treatment">Equal (grouped together)</td><td data-label="Behavior">All <code>NULL</code> values collapse into a single group or single distinct row.</td></tr>
+              <tr><th><code>ORDER BY</code></th><td data-label="Treatment">Equal (sorted together)</td><td data-label="Behavior">T-SQL sorts all <code>NULL</code>s <strong>before</strong> non-<code>NULL</code> values in ascending order.</td></tr>
+              <tr><th><code>UNIQUE</code> constraint</th><td data-label="Treatment">Equal in T-SQL (nonstandard)</td><td data-label="Behavior">Standard SQL permits multiple <code>NULL</code>s; T-SQL allows at most <strong>one</strong> <code>NULL</code> (use a filtered unique index <code>WHERE col IS NOT NULL</code> to match the standard).</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            In <code>Sales.Customers</code> (91 rows: 3 WA, 28 other regions, 60 <code>NULL</code>), how many rows does <code>WHERE NOT (region = N'WA')</code> return?
+          </p>
+          <div class="predict-options" role="group" aria-label="NOT region equals WA prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="NOT UNKNOWN still yields UNKNOWN—so the 60 NULL rows are NOT rescued by wrapping the predicate in NOT(...).">88 rows (every customer not in WA, including NULLs)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. For NULL rows, region = N'WA' is UNKNOWN, and NOT(UNKNOWN) remains UNKNOWN, so WHERE still discards all 60 NULL rows—returning only 28 rows.">28 rows (only customers with a known non-WA region)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="The 28 customers with known regions like BC or SP evaluate region = N'WA' to FALSE, so NOT(FALSE) is TRUE and they are returned.">0 rows (NULL poisons the entire result set)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take · Audit Every Nullable Column in Every Inequality Filter</div>
+          <p>
+            Whenever you write <code>&lt;&gt;</code>, <code>NOT IN</code>, or a parameterized equality filter, ask immediately: <em>"Can this column or parameter be <code>NULL</code>?"</em> On SQL Server 2022+, <code>IS [NOT] DISTINCT FROM</code> eliminates verbose three-way <code>OR ... IS NULL</code> predicates and expresses exact two-valued intent in one clause.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c23c">
+          <h2 id="h-c23c">Conclusion</h2>
+          <p>
+            Under three-valued logic, comparisons against <code>NULL</code> produce <code>UNKNOWN</code>, which query filters drop even when negated with <code>NOT</code>—requiring explicit <code>IS NULL</code> checks or SQL Server 2022's two-valued <code>IS [NOT] DISTINCT FROM</code> predicate.
+          </p>
+          <p>
+            Outside query filters, <code>GROUP BY</code>, <code>ORDER BY</code>, and T-SQL <code>UNIQUE</code> constraints treat <code>NULL</code>s as matching markers. Next, Sub-Lesson 2.3d covers row-level <code>GREATEST</code>/<code>LEAST</code> and SQL's all-at-once evaluation rule.
+          </p>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc23c">
+          <div class="quick-check-head">
+            <h2 id="h-qc23c">Quick Check · Sub-Lesson 2.3c</h2>
+            <p>Verify 3VL filtering, the distinct predicate, and NULL sorting rules.</p>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
+            data-explanation="IS DISTINCT FROM uses two-valued logic: comparing NULL against N'WA' evaluates to TRUE, and comparing BC against N'WA' evaluates to TRUE, returning all 88 non-WA rows.">
+            <div class="quiz-q-num">Question 1 of 2</div>
+            <p class="quiz-prompt">In SQL Server 2022, which predicate on <code>Sales.Customers</code> is logically equivalent to <code>WHERE region &lt;&gt; N'WA' OR region IS NULL</code>?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Sub-Lesson 2.3c Question 1</legend>
+              <label class="quiz-option" data-feedback="IS NOT DISTINCT FROM tests equality (including NULL = NULL), which here would return only the 3 WA rows."><input type="radio" name="qc23c-1" value="a"> <code>WHERE region IS NOT DISTINCT FROM N'WA'</code></label>
+              <label class="quiz-option" data-feedback="Negating region = N'WA' still produces UNKNOWN for NULL rows, dropping all 60 NULL customers."><input type="radio" name="qc23c-1" value="b"> <code>WHERE NOT (region = N'WA')</code></label>
+              <label class="quiz-option" data-feedback="Using = NULL produces UNKNOWN for every row, so OR region = NULL adds zero rows."><input type="radio" name="qc23c-1" value="c"> <code>WHERE region &lt;&gt; N'WA' OR region = NULL</code></label>
+              <label class="quiz-option"><input type="radio" name="qc23c-1" value="d"> <code>WHERE region IS DISTINCT FROM N'WA'</code></label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="T-SQL consistently sorts NULL markers before non-NULL values when ordering ascending (ASC).">
+            <div class="quiz-q-num">Question 2 of 2</div>
+            <p class="quiz-prompt">By default in T-SQL, where do <code>NULL</code> values appear when you run <code>SELECT custid, region FROM Sales.Customers ORDER BY region ASC;</code>?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Sub-Lesson 2.3c Question 2</legend>
+              <label class="quiz-option" data-feedback="T-SQL does not place NULLs at the end in ascending sorts unless you explicitly force it with CASE in ORDER BY."><input type="radio" name="qc23c-2" value="a"> After all non-<code>NULL</code> regions at the bottom of the result.</label>
+              <label class="quiz-option"><input type="radio" name="qc23c-2" value="b"> Together at the top, before all non-<code>NULL</code> regions.</label>
+              <label class="quiz-option" data-feedback="ORDER BY never filters rows out of the output; NULL rows are preserved and sorted together."><input type="radio" name="qc23c-2" value="c"> Omitted from the output because <code>NULL</code> cannot be compared.</label>
+              <label class="quiz-option" data-feedback="Standard SQL requires each RDBMS to pick one consistent position for NULLs, never scattering them randomly."><input type="radio" name="qc23c-2" value="d"> Scattered arbitrarily among non-<code>NULL</code> rows on each run.</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="03b-case-expressions.html"><span class="pager-dir">Previous</span><span class="pager-title">2.3b CASE Expressions &amp; Abbreviations</span></a>
+        <a class="pager-card is-next" href="03d-greatest-least-all-at-once.html" data-complete-unit="unit-2-3c"><span class="pager-dir">Next</span><span class="pager-title">2.3d GREATEST, LEAST &amp; All-at-Once</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>Chapter 2 · 2.3c NULLs & Distinct · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/labs.js"></script>
+  <script src="../../labs.js"></script>
+</body>
+</html>

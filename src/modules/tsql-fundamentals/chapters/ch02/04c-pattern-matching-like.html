@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Sub-Lesson 2.4c: Pattern Matching with LIKE — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-4c" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-4c">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 2</span><span>Sub-Lesson 2.4c · ~11 min</span></div>
+        <h1 id="h-unit-2-4c">Pattern Matching with the LIKE Predicate</h1>
+
+        <p class="lede">
+          The <strong><code>LIKE</code> predicate</strong> tests whether a character string matches a wildcard pattern using five wildcard constructs, collation-aware character ranges, and explicit escape characters. This sub-lesson demonstrates every wildcard against <code>HR.Employees</code>, explains escaping literal wildcards, and clarifies when <code>LIKE</code> can seek an index.
+        </p>
+
+        <h2 class="unit-subhead">1. The Five LIKE Wildcards on HR.Employees</h2>
+        <p>
+          T-SQL supports five wildcards inside <code>LIKE</code> (and <code>PATINDEX</code>) patterns. Remember to prefix patterns with <code>N</code> when filtering <code>NVARCHAR</code> columns such as <code>HR.Employees.lastname</code> (which holds 9 rows: <code>Cameron</code>, <code>Davis</code>, <code>Doyle</code>, <code>Funk</code>, <code>King</code>, <code>Lew</code>, <code>Mortensen</code>, <code>Peled</code>, <code>Suurs</code>):
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-like-wild" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-like-wild">All Five LIKE Wildcards Tested Against HR.Employees (9 Rows)</caption>
+            <thead>
+              <tr><th>Wildcard</th><th>Meaning</th><th>Filter Predicate</th><th>Matching Last Names</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th><code>%</code></th>
+                <td data-label="Meaning">Any string of 0 or more characters</td>
+                <td data-label="Predicate"><code>lastname LIKE N'D%'</code></td>
+                <td data-label="Matches"><code>Davis</code>, <code>Doyle</code> (2 rows)</td>
+              </tr>
+              <tr>
+                <th><code>_</code></th>
+                <td data-label="Meaning">Exactly one single character</td>
+                <td data-label="Predicate"><code>lastname LIKE N'_e%'</code></td>
+                <td data-label="Matches"><code>Lew</code>, <code>Peled</code> (2 rows — 2nd letter is <code>e</code>)</td>
+              </tr>
+              <tr>
+                <th><code>[list]</code></th>
+                <td data-label="Meaning">Single character matching any item in the list</td>
+                <td data-label="Predicate"><code>lastname LIKE N'[ABC]%'</code></td>
+                <td data-label="Matches"><code>Cameron</code> (1 row)</td>
+              </tr>
+              <tr>
+                <th><code>[a-z]</code></th>
+                <td data-label="Meaning">Single character in inclusive range (collation-aware!)</td>
+                <td data-label="Predicate"><code>lastname LIKE N'[A-E]%'</code></td>
+                <td data-label="Matches"><code>Cameron</code>, <code>Davis</code>, <code>Doyle</code> (3 rows)</td>
+              </tr>
+              <tr>
+                <th><code>[^...]</code></th>
+                <td data-label="Meaning">Single character <strong>not</strong> in the list or range</td>
+                <td data-label="Predicate"><code>lastname LIKE N'[^A-E]%'</code></td>
+                <td data-label="Matches"><code>Funk</code>, <code>King</code>, <code>Lew</code>, <code>Mortensen</code>, <code>Peled</code>, <code>Suurs</code> (6 rows)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · Worked LIKE Queries Demonstrating All Five Wildcards</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Second character is 'e' -> Lew, Peled
+SELECT empid, lastname FROM HR.Employees WHERE lastname LIKE N'_e%';
+
+-- Starts with A through E -> Cameron, Davis, Doyle
+SELECT empid, lastname FROM HR.Employees WHERE lastname LIKE N'[A-E]%';
+
+-- Does NOT start with A through E -> Funk, King, Lew, Mortensen, Peled, Suurs
+SELECT empid, lastname FROM HR.Employees WHERE lastname LIKE N'[^A-E]%';</code></pre>
+        </figure>
+
+        <h2 class="unit-subhead">2. Escaping Literal Wildcards and Collation Range Traps</h2>
+        <p>
+          What if your data actually contains a literal <code>%</code>, <code>_</code>, <code>[</code>, or <code>]</code> character (such as a product code <code>SKU_100</code> or discount text <code>20%</code>)? T-SQL gives you two ways to match wildcards literally:
+        </p>
+        <ul>
+          <li><strong>Standard <code>ESCAPE</code> clause:</strong> Pick a character guaranteed not to appear in the value (such as <code>!</code>), place it immediately before the literal wildcard, and declare <code>ESCAPE '!'</code> after the pattern.</li>
+          <li><strong>T-SQL bracket shortcut (for <code>%</code>, <code>_</code>, and <code>[</code>):</strong> Wrap the wildcard in square brackets—<code>'%'</code> becomes <code>'[%]'</code> and <code>'_'</code> becomes <code>'[_]'</code>.</li>
+        </ul>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Searching for a Literal Underscore + Collation-Safe Lowercase Range</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Both match any row containing a literal underscore '_'
+WHERE col1 LIKE '%!_%' ESCAPE '!'
+WHERE col1 LIKE '%[_]%'
+
+-- Collation range trap: under dictionary CI/CS (a, A, b, B ... z, Z),
+-- [a-z] includes uppercase A..Y! Use a binary collation to match strictly lowercase a..z:
+WHERE lastname COLLATE Latin1_General_BIN LIKE N'[a-z]%';</code></pre>
+        </figure>
+
+        <h2 class="unit-subhead">3. LIKE Optimization and SARGability</h2>
+        <p>
+          You could rewrite <code>lastname LIKE N'D%'</code> using <code>LEFT(lastname, 1) = N'D'</code> or <code>SUBSTRING(lastname, 1, 1) = N'D'</code>, and both return the exact same rows. Always prefer <strong><code>LIKE N'D%'</code></strong>: because the pattern starts with a known literal prefix and does not wrap the column inside a function, SQL Server can efficiently <strong>seek</strong> an index on <code>lastname</code> (the predicate is <em>SARGable</em>—Search ARGument-able).
+        </p>
+        <p>
+          By contrast, a leading wildcard such as <code>LIKE N'%e%'</code> or <code>LIKE N'_e%'</code> has no known prefix, so SQL Server must scan all index entries or table rows.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Under dictionary case-sensitive collation <code>Latin1_General_CS_AS</code> (sort order: <code>a, A, b, B, ..., y, Y, z, Z</code>), does <code>'Davis'</code> match <code>LIKE N'[a-z]%'</code>?
+          </p>
+          <div class="predict-options" role="group" aria-label="Dictionary range LIKE prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="In dictionary sort order, uppercase 'D' sits between lowercase 'a' and lowercase 'z' (a < A < ... < d < D < ... < z < Z)! Only a BIN collation separates uppercase and lowercase blocks.">No — CS collation rejects uppercase 'D' in [a-z]</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. Even under CS_AS, dictionary order interleaves uppercase and lowercase letters (a, A, b, B ... z, Z), so 'D' falls inside [a-z]. Use Latin1_General_BIN (or an explicit list) to test strictly lowercase letters.">Yes — dictionary order places uppercase 'D' between 'a' and 'z'</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take · Use Prefix LIKE Instead of LEFT() in WHERE</div>
+          <p>
+            Replacing <code>WHERE LEFT(lastname, 1) = N'D'</code> with <code>WHERE lastname LIKE N'D%'</code> turns a full table or index scan into a fast index range seek. Reserve <code>ESCAPE</code> or bracket escaping whenever user-supplied search strings can contain underscores or percent signs.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c24c">
+          <h2 id="h-c24c">Conclusion</h2>
+          <p>
+            <code>LIKE</code> matches flexible string patterns using five wildcards (<code>%</code>, <code>_</code>, <code>[list]</code>, <code>[a-z]</code>, <code>[^...]</code>) and supports literal wildcard matching via standard <code>ESCAPE</code> or bracket notation.
+          </p>
+          <p>
+            Keeping patterns anchored to a leading literal prefix preserves index seeks, and using a binary collation avoids dictionary-order surprises in character ranges. Next, Topic 2.5 moves into date and time data types, literals, and temporal functions.
+          </p>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc24c">
+          <div class="quick-check-head">
+            <h2 id="h-qc24c">Quick Check · Sub-Lesson 2.4c</h2>
+            <p>Verify LIKE wildcards, escaping, and SARGability.</p>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="Without escaping, '_' matches ANY single character (including letters or digits). Using ESCAPE '!' (or '[_]') matches only rows containing a literal underscore.">
+            <div class="quiz-q-num">Question 1 of 2</div>
+            <p class="quiz-prompt">Which predicate matches only strings that contain a <strong>literal</strong> underscore character (<code>_</code>) anywhere in <code>code</code>?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Sub-Lesson 2.4c Question 1</legend>
+              <label class="quiz-option" data-feedback="Unescaped '_' matches any single character, so '%_%' matches every string of length 1 or greater."><input type="radio" name="qc24c-1" value="a"> <code>WHERE code LIKE '%_%'</code></label>
+              <label class="quiz-option"><input type="radio" name="qc24c-1" value="b"> <code>WHERE code LIKE '%!_%' ESCAPE '!'</code></label>
+              <label class="quiz-option" data-feedback="Backslash is not a built-in escape character in T-SQL LIKE unless explicitly declared with ESCAPE '\'."><input type="radio" name="qc24c-1" value="c"> <code>WHERE code LIKE '%\_%'</code></label>
+              <label class="quiz-option" data-feedback="A caret inside brackets negates the character class, matching any character that is NOT an underscore."><input type="radio" name="qc24c-1" value="d"> <code>WHERE code LIKE '%[^_]%'</code></label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
+            data-explanation="A prefix LIKE pattern (N'D%') keeps the column unmodified and gives SQL Server a known leading prefix to seek an index on lastname.">
+            <div class="quiz-q-num">Question 2 of 2</div>
+            <p class="quiz-prompt">Assuming an index exists on <code>HR.Employees(lastname)</code> (<code>NVARCHAR(40)</code>), which filter gives SQL Server the best chance to seek that index?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Sub-Lesson 2.4c Question 2</legend>
+              <label class="quiz-option" data-feedback="Wrapping the indexed column in LEFT() prevents SQL Server from seeking the index directly."><input type="radio" name="qc24c-2" value="a"> <code>WHERE LEFT(lastname, 1) = N'D'</code></label>
+              <label class="quiz-option" data-feedback="Wrapping the indexed column in SUBSTRING() prevents an index seek just like LEFT()."><input type="radio" name="qc24c-2" value="b"> <code>WHERE SUBSTRING(lastname, 1, 1) = N'D'</code></label>
+              <label class="quiz-option" data-feedback="A leading wildcard (%D%) has no fixed prefix, forcing a scan of every index entry."><input type="radio" name="qc24c-2" value="c"> <code>WHERE lastname LIKE N'%D%'</code></label>
+              <label class="quiz-option"><input type="radio" name="qc24c-2" value="d"> <code>WHERE lastname LIKE N'D%'</code></label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="04b-string-operators-and-functions.html"><span class="pager-dir">Previous</span><span class="pager-title">2.4b String Operators &amp; Functions</span></a>
+        <a class="pager-card is-next" href="05a-date-time-types-literals-ranges.html" data-complete-unit="unit-2-4c"><span class="pager-dir">Next</span><span class="pager-title">2.5a Types, Literals &amp; Date Ranges</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>Chapter 2 · 2.4c Pattern Matching · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 5.5: The APPLY Operator — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch05" data-unit="unit-5-5" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <div class="unit-meta-line">
+        <span class="unit-meta-pill">Unit 5.5</span>
+        <span>~14 min</span>
+      </div>
+      <h1>The APPLY Operator</h1>
+      <p class="lede">
+        The <code>APPLY</code> table operator evaluates a right-side table expression once for each row of a left-side table and unifies the resulting sets. This unit contrasts <code>CROSS APPLY</code> and <code>OUTER APPLY</code>, explains why <code>APPLY</code> allows correlated left-to-right references where <code>JOIN</code> cannot, and shows how to pair <code>APPLY</code> with derived tables and inline TVFs.
+      </p>
+
+      <h2 class="unit-subhead">1. Correlated Left-to-Right Evaluation (SQL Server's LATERAL)</h2>
+      <p>
+        In a <code>JOIN</code>, both inputs are treated as an unordered set, so the right table expression cannot reference columns from the left table. With T-SQL's <code>APPLY</code> operator (whose ISO SQL counterpart is <code>LATERAL</code>), the left input evaluates <strong>first</strong>, allowing a correlated derived table or inline TVF on the right to reference left-side columns like <code>C.custid</code>.
+      </p>
+      <p>
+        <code>CROSS APPLY</code> runs one logical phase: it applies the right table expression to every left row and drops any left row whose right expression returns an empty set (263 rows for Top-3 orders per customer in <code>TSQLV6</code>, dropping Customers 22 and 57). <code>OUTER APPLY</code> adds a second logical phase that preserves unmatched left rows padded with <code>NULL</code>s on the right (265 rows)—analogous to <code>LEFT OUTER JOIN</code>, with no right-outer equivalent.
+      </p>
+
+      <div class="anim-stage" data-anim="anim-tsql-apply"></div>
+
+      <h2 class="unit-subhead">2. Solving Top-N Per Group with Derived Tables or Inline TVFs</h2>
+      <p>
+        You can write the right input as a correlated derived table (using either <code>TOP (3)</code> or standard <code>OFFSET 0 ROWS FETCH NEXT 3 ROWS ONLY</code>) or encapsulate it cleanly inside a reusable inline TVF like <code>dbo.TopOrders(C.custid, 3)</code>. Because SQL Server inlines the TVF, both versions compile to the same underlying physical plan.
+      </p>
+
+      <figure class="code-figure">
+        <div class="code-header">
+          <span class="code-label">T-SQL · Encapsulating Top-N per customer with an inline TVF and APPLY</span>
+          <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+        </div>
+        <pre><code class="lang-tsql">CREATE OR ALTER FUNCTION dbo.TopOrders
+  (@custid AS INT, @n AS INT) RETURNS TABLE
+AS
+RETURN
+  SELECT TOP (@n) orderid, empid, orderdate, requireddate
+  FROM Sales.Orders
+  WHERE custid = @custid
+  ORDER BY orderdate DESC, orderid DESC;
+GO
+
+-- CROSS APPLY drops customers with 0 orders; switch to OUTER APPLY to keep them
+SELECT C.custid, C.companyname,
+  A.orderid, A.empid, A.orderdate, A.requireddate
+FROM Sales.Customers AS C
+  CROSS APPLY dbo.TopOrders(C.custid, 3) AS A;</code></pre>
+      </figure>
+
+      <!-- INTERACTIVE LAB 5C -->
+      <div class="lab-panel" data-lab="ch5-apply-sim">
+        <div class="lab-header">
+          <div>
+            <span class="lab-kicker">Interactive Lab 5C</span>
+            <h3>CROSS APPLY vs. OUTER APPLY Top-N Simulator</h3>
+          </div>
+          <span class="chapter-meta-line">Customers 1, 2, 22 &amp; 57</span>
+        </div>
+        <div class="lab-controls">
+          <label class="lab-field">
+            <span>Operator</span>
+            <select data-field="ap-op">
+              <option value="CROSS APPLY">CROSS APPLY (1 phase — drop unmatched)</option>
+              <option value="OUTER APPLY">OUTER APPLY (2 phases — preserve left)</option>
+            </select>
+          </label>
+          <label class="lab-field">
+            <span>Top N Orders (@n)</span>
+            <select data-field="ap-n">
+              <option value="1">TOP (1)</option>
+              <option value="2" selected>TOP (2)</option>
+              <option value="3">TOP (3)</option>
+            </select>
+          </label>
+        </div>
+        <div class="lab-result-strip">
+          <span class="result-value is-unknown" data-out="ap-verdict"></span>
+        </div>
+        <pre class="lab-sql-preview"><code data-out="ap-sql"></code></pre>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>custid</th><th>companyname</th><th>orderid</th><th>orderdate</th><th>Phase Outcome</th></tr>
+            </thead>
+            <tbody data-out="ap-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="predict-box" data-predict>
+        <div class="predict-kicker">Predict Before Checking</div>
+        <p class="predict-prompt">
+          Why does T-SQL support <code>CROSS APPLY</code> and <code>OUTER APPLY</code>, but has no <code>RIGHT OUTER APPLY</code> operator?
+        </p>
+        <div class="predict-options">
+          <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+            data-feedback="OUTER APPLY already emits NULLs for unmatched left rows; NULL handling is not the reason right-outer APPLY does not exist.">
+            Because APPLY cannot produce NULL placeholders on either side.
+          </button>
+          <button type="button" class="predict-btn" data-predict-opt data-correct="true"
+            data-feedback="Because the right table expression can depend on columns from the current left row, the right side cannot exist independently without a left row to evaluate against.">
+            Because the right expression is evaluated per left row—it cannot produce unmatched right rows without a left row.
+          </button>
+          <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+            data-feedback="RIGHT OUTER JOIN exists for symmetric joins, but APPLY is inherently asymmetric (left drives right).">
+            Because SQL Server forbids right-outer semantics across all table operators.
+          </button>
+        </div>
+        <div class="predict-feedback" data-predict-feedback hidden></div>
+      </div>
+
+      <aside class="callout callout-take">
+        <div class="callout-title">Practical Take · Pair APPLY With a Supporting Index on (FilterKey, SortKey DESC)</div>
+        <p>
+          For top-N-per-group queries where each parent has many rows, <code>CROSS APPLY</code> with <code>TOP (N)</code> often beats a full-table <code>ROW_NUMBER()</code> scan when an index exists on <code>(custid, orderdate DESC, orderid DESC)</code>: SQL Server simply seeks the first <code>N</code> rows per customer and stops immediately.
+        </p>
+      </aside>
+
+      <section class="subtopic-conclusion" aria-labelledby="h-conc-5-5">
+        <h2 id="h-conc-5-5">Conclusion</h2>
+        <p>
+          The <code>APPLY</code> operator unlocks correlated table expressions inside <code>FROM</code> by evaluating its left input first and passing each left row into a right-hand derived table or inline TVF.
+        </p>
+        <p>
+          Use <code>CROSS APPLY</code> when empty right sets should filter out the left row, and <code>OUTER APPLY</code> when every left row must be preserved with <code>NULL</code> placeholders on the right.
+        </p>
+      </section>
+
+      <section class="quick-check" aria-labelledby="h-qc-5-5">
+        <div class="quick-check-head">
+          <h2 id="h-qc-5-5">Quick Check · Unit 5.5</h2>
+          <p>Confirm APPLY evaluation order and phase differences.</p>
+        </div>
+
+        <article class="qc-card" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Without correlation, CROSS APPLY returns the exact same Cartesian product as CROSS JOIN. Its distinctive power appears when the right table expression references columns from the left table.">
+          <div class="quiz-q-num">Question 1 of 2</div>
+          <p class="quiz-prompt">When the right table expression in <code>Sales.Shippers AS S CROSS APPLY HR.Employees AS E</code> has <em>no</em> correlation to <code>S</code>, what does it produce?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1 choices</legend>
+            <label class="quiz-option" data-feedback="Correlation is optional in APPLY; SQL Server does not raise an error when the right side is self-contained."><input type="radio" name="qc55-1" value="a"> A syntax error because APPLY requires a correlation predicate.</label>
+            <label class="quiz-option"><input type="radio" name="qc55-1" value="b"> The exact same Cartesian product as CROSS JOIN between Shippers and Employees.</label>
+            <label class="quiz-option" data-feedback="APPLY never infers an implicit join key between unrelated tables."><input type="radio" name="qc55-1" value="c"> An automatic INNER JOIN on matching integer primary keys.</label>
+            <label class="quiz-option" data-feedback="With 3 shippers and 9 employees, every left row pairs with all 9 right rows (27 rows total), not an empty set."><input type="radio" name="qc55-1" value="d"> An empty result set because no ON clause matched any rows.</label>
+          </fieldset>
+        </article>
+
+        <article class="qc-card" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Customers 22 and 57 have zero orders in TSQLV6, so the correlated Top-3 query returns an empty set for them; OUTER APPLY's second logical phase keeps both customers with NULL order columns (263 + 2 = 265 rows).">
+          <div class="quiz-q-num">Question 2 of 2</div>
+          <p class="quiz-prompt">In <code>TSQLV6</code>, fetching the 3 most recent orders per customer returns 263 rows with <code>CROSS APPLY</code> and 265 rows with <code>OUTER APPLY</code>. What are the 2 extra rows?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 2 choices</legend>
+            <label class="quiz-option" data-feedback="Tied dates are resolved identically by ORDER BY orderdate DESC, orderid DESC under both CROSS APPLY and OUTER APPLY."><input type="radio" name="qc55-2" value="a"> Two orders that tied on orderdate with another customer's 3rd order.</label>
+            <label class="quiz-option" data-feedback="OUTER APPLY never adds right-side rows; it preserves unmatched rows from the left table (Sales.Customers)."><input type="radio" name="qc55-2" value="b"> Two orphan rows from Sales.Orders whose custid is NULL.</label>
+            <label class="quiz-option"><input type="radio" name="qc55-2" value="c"> Customers 22 and 57 (who placed zero orders), preserved with NULL order columns.</label>
+            <label class="quiz-option" data-feedback="APPLY does not generate summary or subtotal rows; use GROUPING SETS for totals."><input type="radio" name="qc55-2" value="d"> Two grand-total rows summarizing total orders per customer group.</label>
+          </fieldset>
+        </article>
+
+        <div class="quiz-summary-bar">
+          <div><span class="chapter-meta-line" data-qc-score></span></div>
+          <div style="display:flex; gap:0.5rem;">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="04-inline-tvfs.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 5.4 — Inline Table-Valued Functions</span></a>
+        <a class="pager-card is-next" href="06-quiz-and-exercises.html" data-complete-unit="unit-5-5"><span class="pager-dir">Next</span><span class="pager-title">Unit 5.6 — Quiz &amp; Practice Exercises</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>Chapter 5 · Unit 5.5 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/labs.js"></script>
+  <script src="../../labs.js"></script>
+  <script src="../../../../assets/js/animations.js"></script>
+  <script src="../../animations.js"></script>
+</body>
+</html>

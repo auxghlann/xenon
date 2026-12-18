@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 6.3: EXCEPT &amp; Simulating EXCEPT ALL — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch06" data-unit="unit-6-3" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <div class="unit-meta-line">
+        <span class="unit-meta-pill">Unit 6.3</span>
+        <span>~12 min</span>
+      </div>
+      <h1>EXCEPT &amp; Simulating EXCEPT ALL</h1>
+      <p class="lede">
+        The <code>EXCEPT</code> operator performs set difference, returning distinct rows present in the first input query but absent from the second. This unit explains why <code>EXCEPT</code> is noncommutative, how it outperforms verbose outer-join null logic, and how to simulate multiset <code>EXCEPT ALL</code> with <code>ROW_NUMBER()</code>.
+      </p>
+
+      <h2 class="unit-subhead">1. Noncommutative Set Difference (A EXCEPT B vs. B EXCEPT A)</h2>
+      <p>
+        Unlike <code>UNION</code> and <code>INTERSECT</code>, operand order completely changes <code>EXCEPT</code>. In <code>TSQLV6</code>, <code>HR.Employees EXCEPT Sales.Customers</code> returns only 2 employee-only cities (<code>Redmond</code> and <code>Tacoma</code>), whereas reversing the queries (<code>Sales.Customers EXCEPT HR.Employees</code>) returns 66 customer-only locations.
+      </p>
+      <p>
+        While you can express set difference via an anti-semi-join (<code>LEFT OUTER JOIN ... WHERE right.key IS NULL</code> or <code>NOT EXISTS</code>), <code>EXCEPT</code> compares every projected column automatically under distinctness semantics—so nullable columns like <code>region</code> need zero special <code>IS NULL</code> clauses.
+      </p>
+
+      <h2 class="unit-subhead">2. Simulating Standard EXCEPT ALL via ROW_NUMBER()</h2>
+      <p>
+        Standard <code>EXCEPT ALL</code> subtracts matching occurrences one-to-one: if row <em>R</em> occurs <em>x</em> times in Input 1 and <em>y</em> times in Input 2 (with <em>x &gt; y</em>), <em>R</em> appears <code>x - y</code> times in the result. Numbering duplicates with <code>ROW_NUMBER() OVER(PARTITION BY country, region, city ORDER BY (SELECT 0))</code> before applying <code>EXCEPT</code> preserves surplus copies—for example, returning <code>Redmond</code>, <code>Tacoma</code>, and 1 extra <code>Seattle</code> (because Employees has 2 Seattles vs. 1 in Customers, whereas London 4 &minus; 6 drops out).
+      </p>
+
+      <!-- INTERACTIVE LAB 6A -->
+      <div class="lab-panel" data-lab="ch6-set-ops-lab">
+        <div class="lab-header">
+          <div>
+            <span class="lab-kicker">Interactive Lab 6A</span>
+            <h3>Set Operator &amp; Multiset ALL Playground</h3>
+          </div>
+          <span class="chapter-meta-line">Employees (9) vs. Sample Customers (9)</span>
+        </div>
+        <div class="lab-controls">
+          <div class="filter-group" role="group" aria-label="Choose set operator">
+            <button type="button" class="filter-btn" data-ch6-op="union_all" aria-pressed="true">UNION ALL</button>
+            <button type="button" class="filter-btn" data-ch6-op="union_dist" aria-pressed="false">UNION</button>
+            <button type="button" class="filter-btn" data-ch6-op="intersect" aria-pressed="false">INTERSECT</button>
+            <button type="button" class="filter-btn" data-ch6-op="intersect_all" aria-pressed="false">INTERSECT ALL</button>
+            <button type="button" class="filter-btn" data-ch6-op="except_ec" aria-pressed="false">Emp EXCEPT Cust</button>
+            <button type="button" class="filter-btn" data-ch6-op="except_ce" aria-pressed="false">Cust EXCEPT Emp</button>
+            <button type="button" class="filter-btn" data-ch6-op="except_all" aria-pressed="false">EXCEPT ALL</button>
+          </div>
+        </div>
+        <div class="lab-result-strip">
+          <span class="result-value is-accept" data-out="so-verdict"></span>
+        </div>
+        <pre class="lab-sql-preview"><code data-out="so-sql"></code></pre>
+        <p class="lab-note" data-out="so-note"></p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>#</th><th>country</th><th>region</th><th>city</th></tr>
+            </thead>
+            <tbody data-out="so-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="predict-box" data-predict>
+        <div class="predict-kicker">Predict Before Checking</div>
+        <p class="predict-prompt">
+          <code>(USA, WA, Seattle)</code> appears twice in <code>HR.Employees</code> and once in <code>Sales.Customers</code>. Does <code>(USA, WA, Seattle)</code> appear in <code>Employees EXCEPT Customers</code> versus simulated <code>Employees EXCEPT ALL Customers</code>?
+        </p>
+        <div class="predict-options">
+          <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+            data-feedback="Plain EXCEPT drops a row completely if it appears even once in the second input—it ignores how many copies existed in Input 1.">
+            Appears once in both EXCEPT and EXCEPT ALL.
+          </button>
+          <button type="button" class="predict-btn" data-predict-opt data-correct="true"
+            data-feedback="Plain EXCEPT returns a row only when it appears 0 times in Input 2 (so Seattle drops); EXCEPT ALL subtracts occurrence counts (2 - 1 = 1 Seattle survives).">
+            0 times in EXCEPT (Seattle exists in Customers); 1 time in EXCEPT ALL (2 &minus; 1 = 1).
+          </button>
+          <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+            data-feedback="In EXCEPT ALL, 1 of the 2 employee occurrences is canceled by the 1 customer occurrence, leaving 1 surplus row rather than 0.">
+            0 times in both EXCEPT and EXCEPT ALL.
+          </button>
+        </div>
+        <div class="predict-feedback" data-predict-feedback hidden></div>
+      </div>
+
+      <aside class="callout callout-take">
+        <div class="callout-title">Practical Take · Use EXCEPT for Rapid Table-Diff Audits</div>
+        <p>
+          When validating a migration or ETL pipeline between a legacy view and a refactored query, running <code>(OldQuery EXCEPT NewQuery)</code> and <code>(NewQuery EXCEPT OldQuery)</code> catches every differing row—including rows that differ only by <code>NULL</code> vs. non-<code>NULL</code>—in seconds without writing twenty column-by-column join predicates.
+        </p>
+      </aside>
+
+      <section class="subtopic-conclusion" aria-labelledby="h-conc-6-3">
+        <h2 id="h-conc-6-3">Conclusion</h2>
+        <p>
+          <code>EXCEPT</code> isolates distinct rows that belong exclusively to the first input query, making operand ordering critical while eliminating manual <code>NULL</code> comparison boilerplate.
+        </p>
+        <p>
+          When row multiplicity must be accounted for, pairing <code>ROW_NUMBER()</code> per partition with <code>EXCEPT</code> inside a CTE yields exact <code>x - y</code> multiset subtraction.
+        </p>
+      </section>
+
+      <section class="quick-check" aria-labelledby="h-qc-6-3">
+        <div class="quick-check-head">
+          <h2 id="h-qc-6-3">Quick Check · Unit 6.3</h2>
+          <p>Verify EXCEPT commutativity and multiset subtraction.</p>
+        </div>
+
+        <article class="qc-card" data-quiz-type="mcq" data-answer="d"
+          data-explanation="UNION and INTERSECT are commutative (A op B equals B op A), whereas EXCEPT is noncommutative: swapping its inputs switches which unmatched rows are returned.">
+          <div class="quiz-q-num">Question 1 of 2</div>
+          <p class="quiz-prompt">Which T-SQL set operator is <em>noncommutative</em> (reversing Query 1 and Query 2 changes the logical result)?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1 choices</legend>
+            <label class="quiz-option" data-feedback="UNION returns all distinct rows from either input regardless of which query comes first."><input type="radio" name="qc63-1" value="a"> UNION</label>
+            <label class="quiz-option" data-feedback="UNION ALL returns the exact same multiset of rows (in unspecified order) whether Query 1 or Query 2 is listed first."><input type="radio" name="qc63-1" value="b"> UNION ALL</label>
+            <label class="quiz-option" data-feedback="INTERSECT returns rows common to both inputs; A INTERSECT B always equals B INTERSECT A."><input type="radio" name="qc63-1" value="c"> INTERSECT</label>
+            <label class="quiz-option"><input type="radio" name="qc63-1" value="d"> EXCEPT</label>
+          </fieldset>
+        </article>
+
+        <article class="qc-card" data-quiz-type="mcq" data-answer="a"
+          data-explanation="In EXCEPT ALL, a row occurring x times in Input 1 and y times in Input 2 appears max(0, x - y) times: 4 - 6 is negative, so 0 rows of London survive.">
+          <div class="quiz-q-num">Question 2 of 2</div>
+          <p class="quiz-prompt">Row <code>(UK, NULL, London)</code> appears 4 times in Input 1 and 6 times in Input 2. How many times does it appear in simulated <code>Input1 EXCEPT ALL Input2</code>?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 2 choices</legend>
+            <label class="quiz-option"><input type="radio" name="qc63-2" value="a"> 0 times (all 4 occurrences in Input 1 are matched by occurrences 1..4 in Input 2).</label>
+            <label class="quiz-option" data-feedback="EXCEPT ALL never returns excess rows from Input 2; it only returns surplus rows from Input 1 when x &gt; y."><input type="radio" name="qc63-2" value="b"> 2 times (the absolute difference |4 - 6|).</label>
+            <label class="quiz-option" data-feedback="4 is min(4, 6), which is the result of INTERSECT ALL—not EXCEPT ALL."><input type="radio" name="qc63-2" value="c"> 4 times (every occurrence from Input 1).</label>
+            <label class="quiz-option" data-feedback="Distinctness matches NULL to NULL cleanly, so all 4 London rows cancel out completely rather than leaving 1 row behind."><input type="radio" name="qc63-2" value="d"> 1 time (because region is NULL).</label>
+          </fieldset>
+        </article>
+
+        <div class="quiz-summary-bar">
+          <div><span class="chapter-meta-line" data-qc-score></span></div>
+          <div style="display:flex; gap:0.5rem;">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="02-intersect-and-intersect-all.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 6.2 — INTERSECT &amp; INTERSECT ALL</span></a>
+        <a class="pager-card is-next" href="04-precedence-and-logical-phases.html" data-complete-unit="unit-6-3"><span class="pager-dir">Next</span><span class="pager-title">Unit 6.4 — Precedence &amp; Logical Phases</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>Chapter 6 · Unit 6.3 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/labs.js"></script>
+  <script src="../../labs.js"></script>
+</body>
+</html>

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 4.2: Correlated Subqueries &amp; EXISTS — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch04" data-unit="unit-4-2" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-4-2">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 4</span><span>Unit 4.2</span><span>~15 min</span></div>
+        <h1 id="h-unit-4-2" style="margin-block-end: var(--sp-6);">Correlated Subqueries and EXISTS</h1>
+
+        <p class="lede">
+          A <strong>correlated subquery</strong> references columns from the outer query, evaluating conceptually once per outer row to compute per-group comparisons or existence checks. This unit covers correlated scalar subqueries, two-valued <code>EXISTS</code> and <code>NOT EXISTS</code> predicates, and debugging correlated logic.
+        </p>
+
+        <!-- CHUNK 1: CORRELATED EXECUTION MODEL -->
+        <h2 class="unit-subhead">1. How Correlation Works (and How to Debug It)</h2>
+        <p>
+          A <strong>correlated subquery</strong> references a column from the outer table (<code>WHERE O2.custid = O1.custid</code>). Logically, SQL Server re-evaluates the inner query once for every outer row.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 4.3 · Self-Contained Runs Once; Correlated Evaluates Per Outer Row</span>
+            <span class="diagram-tag">Execution Flow</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 172" role="img" aria-labelledby="svg-t-42 svg-d-42">
+              <title id="svg-t-42">Self-Contained vs Correlated Execution</title>
+              <desc id="svg-d-42">Left side shows a self-contained subquery returning one fixed global max (11011). Right side shows a correlated subquery substituting O1.custid per outer row (1 -> 11011, 2 -> 10926, 85 -> 10739).</desc>
+              <defs>
+                <marker id="arr-42" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="svg-arrow-accent"/>
+                </marker>
+              </defs>
+
+              <!-- Left: Self-Contained -->
+              <rect x="16" y="14" width="320" height="144" rx="8" class="svg-box-subtle"/>
+              <text x="176" y="36" text-anchor="middle" class="svg-title">Self-Contained (Once)</text>
+              <rect x="34" y="48" width="284" height="36" rx="6" class="svg-box"/>
+              <text x="176" y="70" text-anchor="middle" class="svg-mono-sm">MAX(O.orderid) &rarr; 11011</text>
+              <line x1="176" y1="84" x2="176" y2="104" class="svg-line-accent" marker-end="url(#arr-42)"/>
+              <rect x="34" y="108" width="284" height="36" rx="6" class="svg-box-accent"/>
+              <text x="176" y="130" text-anchor="middle" class="svg-sub">Every outer row compares to 11011</text>
+
+              <!-- Right: Correlated -->
+              <rect x="356" y="14" width="388" height="144" rx="8" class="svg-box-subtle"/>
+              <text x="550" y="36" text-anchor="middle" class="svg-title svg-text-accent">Correlated (Per Outer Row O1)</text>
+
+              <rect x="374" y="48" width="128" height="28" rx="5" class="svg-box"/>
+              <text x="438" y="66" text-anchor="middle" class="svg-mono-sm">O1.custid = 1</text>
+              <line x1="502" y1="62" x2="540" y2="62" class="svg-line-accent" marker-end="url(#arr-42)"/>
+              <rect x="544" y="48" width="182" height="28" rx="5" class="svg-box-accent"/>
+              <text x="635" y="66" text-anchor="middle" class="svg-mono-sm svg-text-accent">Inner MAX &rarr; 11011</text>
+
+              <rect x="374" y="84" width="128" height="28" rx="5" class="svg-box"/>
+              <text x="438" y="102" text-anchor="middle" class="svg-mono-sm">O1.custid = 2</text>
+              <line x1="502" y1="98" x2="540" y2="98" class="svg-line-accent" marker-end="url(#arr-42)"/>
+              <rect x="544" y="84" width="182" height="28" rx="5" class="svg-box-accent"/>
+              <text x="635" y="102" text-anchor="middle" class="svg-mono-sm svg-text-accent">Inner MAX &rarr; 10926</text>
+
+              <rect x="374" y="120" width="128" height="28" rx="5" class="svg-box"/>
+              <text x="438" y="138" text-anchor="middle" class="svg-mono-sm">O1.custid = 85</text>
+              <line x1="502" y1="134" x2="540" y2="134" class="svg-line-accent" marker-end="url(#arr-42)"/>
+              <rect x="544" y="120" width="182" height="28" rx="5" class="svg-box-accent"/>
+              <text x="635" y="138" text-anchor="middle" class="svg-mono-sm svg-text-accent">Inner MAX &rarr; 10739</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            To debug a correlated subquery in SSMS, replace <code>O1.custid</code> with one concrete constant (like <code>85</code>), verify the inner query, then put the outer alias back.
+          </figcaption>
+        </figure>
+
+        <div class="anim-stage" data-anim="anim-tsql-correlated"></div>
+
+        <!-- INTERACTIVE LAB 4A -->
+        <div class="lab-panel" data-lab="ch4-subquery-trace" aria-labelledby="lab-4a-title">
+          <div class="lab-header">
+            <div>
+              <div class="lab-kicker">Interactive Lab 4A · Row-by-Row Tracer</div>
+              <h3 id="lab-4a-title">Trace Self-Contained vs. Correlated Evaluation</h3>
+            </div>
+            <span class="chapter-meta-line">Step Through Outer Rows</span>
+          </div>
+          <p class="chapter-summary">
+            Switch modes, then click individual outer rows to see what the inner query computes and whether that row survives <code>WHERE</code>.
+          </p>
+
+          <div style="display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-block-end: var(--sp-3);">
+            <div class="filter-group" role="group" aria-label="Subquery mode">
+              <button type="button" class="filter-btn" data-sq-mode="correlated" aria-pressed="true">Correlated (Per Customer)</button>
+              <button type="button" class="filter-btn" data-sq-mode="self" aria-pressed="false">Self-Contained (Global Max)</button>
+            </div>
+            <div class="filter-group" role="group" aria-label="Select outer row to inspect">
+              <button type="button" class="filter-btn" data-sq-row="0" aria-pressed="true">Row 1 (10643)</button>
+              <button type="button" class="filter-btn" data-sq-row="1" aria-pressed="false">Row 2 (11011)</button>
+              <button type="button" class="filter-btn" data-sq-row="3" aria-pressed="false">Row 4 (10926)</button>
+              <button type="button" class="filter-btn" data-sq-row="4" aria-pressed="false">Row 5 (10248)</button>
+              <button type="button" class="filter-btn" data-sq-row="5" aria-pressed="false">Row 6 (10739)</button>
+            </div>
+          </div>
+
+          <pre class="lqp-sql-lines" style="white-space: pre-wrap; margin-block-end: var(--sp-3);" data-out="sq-sql"></pre>
+          <p class="chapter-summary" style="margin-block-end: 0.35rem;" data-out="sq-eval"></p>
+          <div class="result-value" style="margin-block-end: var(--sp-3);" data-out="sq-verdict"></div>
+
+          <div tabindex="0" role="region" aria-label="Subquery row trace table" class="table-wrapper" style="margin: 0;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>O1.custid</th>
+                  <th>O1.orderid</th>
+                  <th>O1.orderdate</th>
+                  <th>Inner MAX</th>
+                  <th>Outcome</th>
+                </tr>
+              </thead>
+              <tbody data-out="sq-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- CHUNK 2: EXISTS & TWO-VALUED LOGIC -->
+        <h2 class="unit-subhead">2. The EXISTS Predicate: Two-Valued and Short-Circuiting</h2>
+        <p>
+          <code>EXISTS</code> takes a subquery and answers one simple question: <em>does it return at least one row?</em> Unlike almost every other predicate in T-SQL, <code>EXISTS</code> uses <strong>two-valued logic</strong> — it returns only <code>TRUE</code> or <code>FALSE</code>, never <code>UNKNOWN</code>.
+        </p>
+        <p>
+          SQL Server also short-circuits <code>EXISTS</code>: the moment it finds one qualifying row, it stops scanning the inner table. And it completely ignores the inner <code>SELECT</code> list when building execution plans.
+        </p>
+
+        <div class="tabs">
+          <div class="tablist" role="tablist" aria-label="EXISTS and correlated percentage examples">
+            <button type="button" role="tab" id="tab-42-core" aria-selected="true">TSQLV6 · EXISTS &amp; Customer Share %</button>
+            <button type="button" role="tab" id="tab-42-applied" aria-selected="false">HR · Active Departments &amp; Payroll Share</button>
+          </div>
+          <div class="tab-panels">
+            <div role="tabpanel" aria-labelledby="tab-42-core">
+              <div class="tab-panel-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header">
+                    <span class="code-label">TSQLV6 · Spanish Customers Without Orders &amp; Order Share %</span>
+                    <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+                  </div>
+                  <pre><code class="lang-tsql">-- 1. Spanish customers who placed NO orders (returns Customer 22)
+SELECT C.custid, C.companyname
+FROM Sales.Customers AS C
+WHERE C.country = N'Spain'
+  AND NOT EXISTS
+    (SELECT * FROM Sales.Orders AS O
+     WHERE O.custid = C.custid);
+
+-- 2. Correlated scalar subquery in SELECT: each order's % of customer total
+SELECT orderid, custid, val,
+  CAST(100. * val / (SELECT SUM(O2.val)
+                     FROM Sales.OrderValues AS O2
+                     WHERE O2.custid = O1.custid)
+       AS NUMERIC(5,2)) AS pct
+FROM Sales.OrderValues AS O1
+ORDER BY custid, orderid;</code></pre>
+                </figure>
+              </div>
+            </div>
+            <div role="tabpanel" aria-labelledby="tab-42-applied" hidden="until-found">
+              <div class="tab-panel-body">
+                <figure class="code-figure" style="margin: 0;">
+                  <div class="code-header">
+                    <span class="code-label">HR · Departments with Open Requisitions</span>
+                    <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+                  </div>
+                  <pre><code class="lang-tsql">-- Return departments that have at least one open job posting
+SELECT D.dept_id, D.dept_name
+FROM HR.Departments AS D
+WHERE EXISTS
+  (SELECT *
+   FROM HR.JobOpenings AS J
+   WHERE J.dept_id = D.dept_id
+     AND J.status = N'Open');</code></pre>
+                </figure>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- IN-CHUNK PREDICTION -->
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Many developers argue that <code>EXISTS(SELECT 1 FROM Sales.Orders ...)</code> is faster at runtime than <code>EXISTS(SELECT * FROM Sales.Orders ...)</code>. What does SQL Server actually do?
+          </p>
+          <div class="predict-options" role="group" aria-label="Predict EXISTS SELECT star vs SELECT 1">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+              data-feedback="SQL Server never fetches all columns for EXISTS(SELECT *). The optimizer ignores the inner SELECT list entirely and checks only row existence.">
+              SELECT * reads every column from disk, slowing down the query
+            </button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true"
+              data-feedback="SQL Server ignores the subquery SELECT list inside EXISTS and produces the exact same execution plan. SELECT * stays clean and readable with no runtime penalty.">
+              Both produce the exact same execution plan at runtime
+            </button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+              data-feedback="SELECT 1 is valid syntax, not a syntax error — it just offers no runtime speed advantage over SELECT *.">
+              SELECT 1 fails because EXISTS requires a table column name
+            </button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take · Read Correlated Subqueries One Outer Row at a Time</div>
+          <p>
+            If a correlated subquery looks tangled, stop trying to simulate the entire table in your head. Pick a single concrete outer row (say, <code>custid = 85</code>), mentally plug <code>85</code> into the inner <code>WHERE</code> clause, and trace what that one inner query returns. That habit makes even 3-level nested <code>EXISTS</code> queries effortless to read and debug.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c42">
+          <h2 id="h-c42">Conclusion</h2>
+          <p>
+            That finishes correlated subqueries and <code>EXISTS</code>. You now know how inner queries reference outer rows, how to isolate them with a test constant when debugging, and why <code>EXISTS</code> operates cleanly under two-valued logic.
+          </p>
+          <p>
+            Next, Unit 4.3 puts correlated subqueries to work on two classic analytical problems: finding previous/next rows and accumulating running totals.
+          </p>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc42">
+          <div class="quick-check-head">
+            <h2 id="h-qc42">Quick Check · Unit 4.2</h2>
+            <p>Check your grasp of correlation scope and EXISTS semantics.</p>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="Highlighting and running a correlated subquery alone fails with Msg 4104 because outer alias O1 is not defined inside the subquery. Substitute a constant for O1.custid to test it standalone.">
+            <div class="quiz-q-num">Question 1 of 2</div>
+            <p class="quiz-prompt">You highlight only the inner query <code>SELECT MAX(O2.orderid) FROM Sales.Orders AS O2 WHERE O2.custid = O1.custid</code> in SSMS and run it. What happens?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Unit 4.2 Question 1</legend>
+              <label class="quiz-option" data-feedback="Because the WHERE clause references an alias outside the highlighted query, SQL Server cannot execute it as a global MAX."><input type="radio" name="qc42-1" value="a"> It returns the global maximum <code>orderid</code> across all rows.</label>
+              <label class="quiz-option"><input type="radio" name="qc42-1" value="b"> It fails because identifier <code>O1.custid</code> cannot be bound.</label>
+              <label class="quiz-option" data-feedback="Without GROUP BY and without O1 in FROM, the highlighted snippet cannot produce per-customer maximums."><input type="radio" name="qc42-1" value="c"> It returns one maximum <code>orderid</code> per distinct customer.</label>
+              <label class="quiz-option" data-feedback="An unbound table alias causes a binding error rather than returning NULL."><input type="radio" name="qc42-1" value="d"> It returns <code>NULL</code> until an explicit <code>GROUP BY</code> is added.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
+            data-explanation="EXISTS uses two-valued logic: a query either returns at least one row (TRUE) or returns zero rows (FALSE). It never evaluates to UNKNOWN.">
+            <div class="quiz-q-num">Question 2 of 2</div>
+            <p class="quiz-prompt">Which set of truth values can an <code>EXISTS</code> predicate return in T-SQL?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Unit 4.2 Question 2</legend>
+              <label class="quiz-option" data-feedback="Unlike equality or IN comparisons, EXISTS tests row existence and never produces a third UNKNOWN truth value."><input type="radio" name="qc42-2" value="a"> <code>TRUE</code>, <code>FALSE</code>, or <code>UNKNOWN</code></label>
+              <label class="quiz-option" data-feedback="Predicates return logical truth values, and EXISTS never yields NULL or UNKNOWN."><input type="radio" name="qc42-2" value="b"> <code>TRUE</code>, <code>FALSE</code>, or <code>NULL</code></label>
+              <label class="quiz-option" data-feedback="EXISTS evaluates to a boolean predicate result, not an integer code."><input type="radio" name="qc42-2" value="c"> <code>1</code>, <code>0</code>, or <code>-1</code></label>
+              <label class="quiz-option"><input type="radio" name="qc42-2" value="d"> <code>TRUE</code> or <code>FALSE</code> only</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="01-self-contained-subqueries.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 4.1 — Self-Contained Subqueries</span></a>
+        <a class="pager-card is-next" href="03-previous-next-and-running-aggregates.html" data-complete-unit="unit-4-2"><span class="pager-dir">Next</span><span class="pager-title">Unit 4.3 — Prev, Next &amp; Running Totals</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>
+          Chapter 4 · Unit 4.2 · Subqueries. Progress persists locally in browser storage.
+        </p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/labs.js"></script>
+  <script src="../../labs.js"></script>
+  <script src="../../../../assets/js/animations.js"></script>
+  <script src="../../animations.js"></script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Sub-Lesson 2.4b: String Operators & Functions — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-4b" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-4b">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 2</span><span>Sub-Lesson 2.4b · ~16 min</span></div>
+        <h1 id="h-unit-2-4b">String Operators and Functions</h1>
+
+        <p class="lede">
+          T-SQL provides a rich library of implementation-specific operators and functions for concatenating, slicing, measuring, searching, altering, trimming, formatting, compressing, splitting, and aggregating character strings. This sub-lesson walks through every core function with concrete queries, output traces, and SQL Server 2022 enhancements.
+        </p>
+
+        <h2 class="unit-subhead">1. String Concatenation: +, COALESCE, CONCAT, and CONCAT_WS</h2>
+        <p>
+          Under standard SQL, concatenating anything with <code>NULL</code> using the <strong><code>+</code></strong> operator yields <strong><code>NULL</code></strong>. In <code>Sales.Customers</code>, <code>country + N',' + region + N',' + city</code> produces <code>NULL</code> for all 60 rows whose <code>region</code> is <code>NULL</code>.
+        </p>
+        <p>
+          Three clean solutions avoid <code>NULL</code> propagation: wrap the nullable fragment with <code>COALESCE</code>, use <strong><code>CONCAT</code></strong> (substitutes <code>NULL</code> with empty string), or use <strong><code>CONCAT_WS(separator, arg1, arg2, ...)</code></strong>, which declares the separator once, skips <code>NULL</code> arguments cleanly without leaving double commas, and supports more data arguments within the 254-argument limit:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · Comparing +, COALESCE, CONCAT, and CONCAT_WS on Sales.Customers</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- 1. + propagates NULL -> returns NULL when region IS NULL (Germany, NULL, Berlin -> NULL)
+SELECT custid, country + N',' + region + N',' + city AS loc_plus
+FROM Sales.Customers;
+
+-- 2. COALESCE suppresses both comma and NULL -> 'Germany,Berlin'
+SELECT custid, country + COALESCE(N',' + region, N'') + N',' + city AS loc_coal
+FROM Sales.Customers;
+
+-- 3. CONCAT replaces NULL with '' (N',' + NULL = NULL -> '' -> 'Germany,Berlin')
+SELECT custid, CONCAT(country, N',' + region, N',' + city) AS loc_concat
+FROM Sales.Customers;
+
+-- 4. CONCAT_WS (cleanest): skips NULLs automatically -> 'Germany,Berlin' / 'Canada,BC,Tsawwassen'
+SELECT custid, CONCAT_WS(N',', country, region, city) AS loc_ws
+FROM Sales.Customers;</code></pre>
+        </figure>
+
+        <h2 class="unit-subhead">2. Slicing, Measuring, and Searching Strings</h2>
+        <p>
+          SQL string indexing is <strong>1-based</strong>. Use <code>SUBSTRING(s, start, len)</code> (safely stops at the end without error if <code>len</code> exceeds remaining characters), <code>LEFT(s, n)</code>, and <code>RIGHT(s, n)</code> to slice text.
+        </p>
+        <p>
+          Watch the difference between <strong><code>LEN</code></strong> and <strong><code>DATALENGTH</code></strong>: <code>LEN</code> counts <em>characters</em> and <strong>excludes trailing spaces</strong>, whereas <code>DATALENGTH</code> counts <em>bytes</em> (2 bytes per character for <code>NVARCHAR</code>) and <strong>includes trailing spaces</strong>. To locate substrings or patterns, use <code>CHARINDEX(sub, str[, start_pos])</code> (returns <code>0</code> if absent) and <code>PATINDEX(pattern, str)</code>:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Worked Examples: Slicing, LEN vs. DATALENGTH, CHARINDEX, and PATINDEX</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  SUBSTRING('abcde', 1, 3)                    AS sub_abc,     -- 'abc'
+  RIGHT('abcde', 3)                           AS right_cde,   -- 'cde'
+  LEN(N'abcde   ')                            AS len_chars,   -- 5 (ignores trailing spaces)
+  DATALENGTH(N'abcde')                        AS dl_bytes,    -- 10 (5 * 2 bytes for NVARCHAR)
+  DATALENGTH(N'abcde   ')                     AS dl_spaces,   -- 16 (includes 3 trailing spaces)
+  CHARINDEX(' ', 'Sara Davis')                AS space_pos,   -- 5
+  PATINDEX('%[0-9]%', 'abcd123efgh')          AS first_digit; -- 5</code></pre>
+        </figure>
+
+        <h2 class="unit-subhead">3. Replacing, Translating, Padding, Stuffing, and Trimming</h2>
+        <p>
+          <strong><code>REPLACE(str, old, new)</code></strong> replaces every occurrence of <code>old</code> with <code>new</code>—and powers a classic trick to count character occurrences by measuring how much shorter the string becomes when you remove the target character:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · Counting Occurrences of 'e' in Last Names + TRANSLATE Swap Fix</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Count how many times 'e' appears in each employee's last name
+-- Output highlights: Mortensen -> 2, Peled -> 2, Cameron -> 1, Davis -> 0
+SELECT empid, lastname,
+  LEN(lastname) - LEN(REPLACE(lastname, 'e', '')) AS numoccur
+FROM HR.Employees;
+
+-- Swapping '.' and ',' in '123.456.789,00':
+-- BUG with nested REPLACE -> '123.456.789.00' (first step turns dots into commas!)
+SELECT REPLACE(REPLACE('123.456.789,00', '.', ','), ',', '.') AS buggy_swap;
+
+-- Clean fix with TRANSLATE (maps '.' -> ',' and ',' -> '.' simultaneously) -> '123,456,789.00'
+SELECT TRANSLATE('123.456.789,00', '.,', ',.') AS clean_swap;</code></pre>
+        </figure>
+
+        <p>
+          For padding, splicing, casing, and trimming, combine <code>REPLICATE</code>, <code>STUFF</code>, <code>UPPER</code>/<code>LOWER</code>, and <strong>SQL Server 2022's enhanced <code>TRIM</code> / <code>LTRIM</code> / <code>RTRIM</code></strong> (which now accept custom characters and <code>LEADING</code>/<code>TRAILING</code>/<code>BOTH</code> directions instead of spaces only):
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · REPLICATE Zero-Padding, STUFF, UPPER/LOWER, and SQL Server 2022 TRIM</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Zero-pad supplierid to 10 digits: 29 -> '0000000029', 4 -> '0000000004'
+SELECT supplierid,
+  RIGHT(REPLICATE('0', 9) + CAST(supplierid AS VARCHAR(10)), 10) AS strsupplierid
+FROM Production.Suppliers;
+
+SELECT
+  STUFF('xyz', 2, 1, 'abc')                             AS stuffed,     -- 'xabcz' (delete 1 at pos 2, insert 'abc')
+  UPPER('Sara Davis')                                   AS up_name,     -- 'SARA DAVIS'
+  LOWER('Sara Davis')                                   AS low_name,    -- 'sara davis'
+  TRIM('/\' FROM '//\\ keep inner /\ slashes \\//')      AS trimmed,     -- ' keep inner /\ slashes '
+  TRIM(LEADING '0' FROM '000420')                       AS trim_lead,   -- '420' (SQL Server 2022)
+  RTRIM('abc///', '/')                                  AS rtrim_chars; -- 'abc' (SQL Server 2022)</code></pre>
+        </figure>
+
+        <h2 class="unit-subhead">4. FORMAT, COMPRESS/DECOMPRESS, STRING_SPLIT, and STRING_AGG</h2>
+        <p>
+          <strong><code>FORMAT(val, fmt[, culture])</code></strong> applies .NET format strings (e.g., <code>FORMAT(1759, '0000000000')</code> or <code>'d10'</code>), but carries heavy CPU overhead—on a 1,000,000-row table, <code>FORMAT</code> can take nearly a minute where <code>RIGHT(REPLICATE('0', 9) + ..., 10)</code> finishes in under a second. Use it sparingly on small final display sets.
+        </p>
+        <p>
+          <strong><code>COMPRESS</code></strong> and <strong><code>DECOMPRESS</code></strong> apply GZIP compression and return <code>VARBINARY(MAX)</code>—meaning you must explicitly <code>CAST</code> the output of <code>DECOMPRESS</code> back to <code>NVARCHAR(MAX)</code> or <code>VARCHAR(MAX)</code> to recover readable text.
+        </p>
+        <p>
+          Finally, <strong><code>STRING_SPLIT</code></strong> (a table-valued function) and <strong><code>STRING_AGG</code></strong> (a grouped aggregate) are inverses. Starting in <strong>SQL Server 2022</strong>, passing <code>1</code> as the optional third argument (<code>enable_ordinal</code>) to <code>STRING_SPLIT</code> adds a deterministic 1-based <code>ordinal</code> column. In <code>STRING_AGG</code>, add <code>WITHIN GROUP (ORDER BY ...)</code> to guarantee concatenation order (and note that limited-length inputs expand to <code>VARCHAR(8000)</code> / <code>NVARCHAR(4000)</code> unless cast to <code>MAX</code>):
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · COMPRESS/DECOMPRESS, STRING_SPLIT (SQL 2022 Ordinal), and STRING_AGG</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- GZIP round-trip (must CAST DECOMPRESS output back to NVARCHAR)
+SELECT CAST(DECOMPRESS(COMPRESS(N'Archived resume text')) AS NVARCHAR(MAX));
+
+-- Split comma-separated keys with SQL Server 2022 enable_ordinal = 1
+-- Output: (10248, 1), (10249, 2), (10250, 3)
+SELECT CAST(value AS INT) AS myvalue, ordinal
+FROM STRING_SPLIT('10248,10249,10250', ',', 1) AS S;
+
+-- Aggregate each customer's orders in descending recency order (89 rows)
+-- Output: custid 1 -> '11011,10952,10835,10702,10692,10643'
+SELECT custid,
+  STRING_AGG(CAST(orderid AS VARCHAR(10)), ',')
+    WITHIN GROUP (ORDER BY orderdate DESC, orderid DESC) AS custorders
+FROM Sales.Orders
+GROUP BY custid;</code></pre>
+        </figure>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            What do <code>LEN(N'SQL  ')</code> and <code>DATALENGTH(N'SQL  ')</code> return (there are two trailing spaces after <code>SQL</code>)?
+          </p>
+          <div class="predict-options" role="group" aria-label="LEN vs DATALENGTH trailing spaces prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="LEN excludes trailing spaces (so it counts 3, not 5), and N'...' stores 2 bytes per character."><code>5</code> and <code>5</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. LEN excludes trailing spaces and counts characters (3), while DATALENGTH includes trailing spaces and counts bytes (5 characters * 2 bytes = 10)."><code>3</code> and <code>10</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="DATALENGTH does NOT strip trailing spaces, so all 5 characters (10 bytes) are counted."><code>3</code> and <code>6</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take · Know Which Functions Scale on Millions of Rows</div>
+          <p>
+            <code>CONCAT_WS</code>, <code>TRANSLATE</code>, <code>TRIM</code>, <code>STRING_SPLIT(..., 1)</code>, and <code>STRING_AGG</code> replace pages of fragile legacy T-SQL hacks with clean, native primitives. Just keep <code>FORMAT</code> out of large-table queries and always cast <code>STRING_AGG</code> input to <code>VARCHAR(MAX)</code> / <code>NVARCHAR(MAX)</code> when groups can exceed 8,000 / 4,000 bytes.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c24b">
+          <h2 id="h-c24b">Conclusion</h2>
+          <p>
+            T-SQL's string toolbox covers NULL-safe concatenation (<code>CONCAT</code>, <code>CONCAT_WS</code>), 1-based slicing and byte-aware measurement (<code>LEN</code> vs. <code>DATALENGTH</code>), multi-character replacement (<code>REPLACE</code>, <code>TRANSLATE</code>), SQL Server 2022 directional trimming, and set-to-string conversion (<code>STRING_SPLIT</code>, <code>STRING_AGG</code>).
+          </p>
+          <p>
+            With manipulation functions covered, Sub-Lesson 2.4c focuses specifically on pattern matching with the <code>LIKE</code> predicate, wildcards, escaping, and index friendliness.
+          </p>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc24b">
+          <div class="quick-check-head">
+            <h2 id="h-qc24b">Quick Check · Sub-Lesson 2.4b</h2>
+            <p>Check your understanding of TRANSLATE, STRING_SPLIT, and DECOMPRESS.</p>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="Nested REPLACE executes sequentially: the first REPLACE turns dots into commas, so the second REPLACE then overwrites every comma (original and newly created) with dots.">
+            <div class="quiz-q-num">Question 1 of 2</div>
+            <p class="quiz-prompt">Why does <code>REPLACE(REPLACE('123.456.789,00', '.', ','), ',', '.')</code> fail to swap dots and commas, whereas <code>TRANSLATE('123.456.789,00', '.,', ',.')</code> succeeds?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Sub-Lesson 2.4b Question 1</legend>
+              <label class="quiz-option"><input type="radio" name="qc24b-1" value="a"> Nested <code>REPLACE</code> runs sequentially, overwriting already-swapped characters on the second pass.</label>
+              <label class="quiz-option" data-feedback="REPLACE replaces ALL occurrences of the target substring, not just the first match."><input type="radio" name="qc24b-1" value="b"> <code>REPLACE</code> only substitutes the first matching character in a string.</label>
+              <label class="quiz-option" data-feedback="Both REPLACE and TRANSLATE accept dots and commas as ordinary literal characters without regex escaping."><input type="radio" name="qc24b-1" value="c"> <code>REPLACE</code> treats the dot character as a regular-expression wildcard.</label>
+              <label class="quiz-option" data-feedback="Nested REPLACE returns a non-NULL string ('123.456.789.00'); it does not fail with NULL or an error."><input type="radio" name="qc24b-1" value="d"> Nesting two <code>REPLACE</code> calls always returns <code>NULL</code> in T-SQL.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="DECOMPRESS returns a VARBINARY(MAX) value; you must explicitly CAST it back to the original character type (such as NVARCHAR(MAX)) to read the uncompressed string.">
+            <div class="quiz-q-num">Question 2 of 2</div>
+            <p class="quiz-prompt">What must you do after calling <code>DECOMPRESS(cv)</code> on a GZIP-compressed <code>NVARCHAR(MAX)</code> document to return readable Unicode text?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Sub-Lesson 2.4b Question 2</legend>
+              <label class="quiz-option" data-feedback="DECOMPRESS returns binary bytes (VARBINARY(MAX)); TRIM operates on character strings and will not decode binary to Unicode."><input type="radio" name="qc24b-2" value="a"> Wrap the output in <code>TRIM()</code> to strip the GZIP header bytes.</label>
+              <label class="quiz-option" data-feedback="Passing enable_ordinal applies to STRING_SPLIT, not DECOMPRESS."><input type="radio" name="qc24b-2" value="b"> Pass <code>1</code> as the second argument to enable text output mode.</label>
+              <label class="quiz-option"><input type="radio" name="qc24b-2" value="c"> Explicitly <code>CAST</code> the <code>VARBINARY(MAX)</code> result to <code>NVARCHAR(MAX)</code>.</label>
+              <label class="quiz-option" data-feedback="DECOMPRESS always returns VARBINARY(MAX) regardless of what type was originally passed to COMPRESS."><input type="radio" name="qc24b-2" value="d"> Nothing—<code>DECOMPRESS</code> automatically restores the original <code>NVARCHAR</code> type.</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="04a-character-types-and-collation.html"><span class="pager-dir">Previous</span><span class="pager-title">2.4a Character Types &amp; Collation</span></a>
+        <a class="pager-card is-next" href="04c-pattern-matching-like.html" data-complete-unit="unit-2-4b"><span class="pager-dir">Next</span><span class="pager-title">2.4c Pattern Matching with LIKE</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>Chapter 2 · 2.4b String Functions · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

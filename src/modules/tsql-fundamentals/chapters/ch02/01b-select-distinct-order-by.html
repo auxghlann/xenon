@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Sub-Lesson 2.1b: SELECT, DISTINCT & ORDER BY — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-1b" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-1b">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 2</span><span>Sub-Lesson 2.1b · ~13 min · Includes Lab 2B</span></div>
+        <h1 id="h-unit-2-1b">SELECT, DISTINCT, ORDER BY, and Cursors vs. Relations</h1>
+
+        <p class="lede">
+          Phases 5 and 6 of logical query processing—<code>SELECT</code> (including <code>DISTINCT</code>) and <code>ORDER BY</code>—shape the output heading, control duplicate removal, and govern presentation sort order. This sub-lesson covers column aliasing pitfalls, alias scope limits, multisets vs. sets, why <code>SELECT *</code> and ordinal sorting fail in production, and why an ordered query returns a cursor rather than a table.
+        </p>
+
+        <h2 class="unit-subhead">1. The SELECT Clause: Aliasing Forms and Scope Limits</h2>
+        <p>
+          <strong><code>SELECT</code> (Phase 5)</strong> defines the output columns. Unmodified column references keep their source names, whereas calculated expressions such as <code>YEAR(orderdate)</code> or <code>COUNT(*)</code> have no column name unless you alias them. Always assign names to computed columns so your result forms a valid relation.
+        </p>
+        <p>
+          T-SQL accepts three aliasing syntaxes: standard <code>expr AS alias</code> (recommended), <code>alias = expr</code>, and space-separated <code>expr alias</code>. Avoid space-separated aliases—if you accidentally omit a comma between two column names, SQL Server silently treats the second column as an alias for the first rather than raising a syntax error:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · Silent Missing-Comma Bug (Returns 1 Column Named orderdate Holding Order IDs)</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Missing comma between orderid and orderdate!
+SELECT orderid orderdate
+FROM Sales.Orders;
+
+-- Output (830 rows affected):
+-- orderdate
+-- -----------
+-- 10248
+-- 10249
+-- 10250</code></pre>
+        </figure>
+
+        <p>
+          Because <code>SELECT</code> runs at Phase 5, any alias created in <code>SELECT</code> does <strong>not</strong> exist during Phases 1–4 (<code>FROM</code>, <code>WHERE</code>, <code>GROUP BY</code>, <code>HAVING</code>) or inside sibling expressions in the same <code>SELECT</code> list. Referencing <code>orderyear</code> in <code>WHERE</code>, <code>numorders</code> in <code>HAVING</code>, or <code>orderyear + 1</code> in the same <code>SELECT</code> raises <code>Msg 207: Invalid column name</code>. Repeat the underlying expression (or use a table expression, covered in Chapter 5):
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · Repeating Expressions Because SELECT Aliases Do Not Exist Yet</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Fails with Msg 207: orderyear does not exist in WHERE or sibling SELECT
+-- SELECT orderid, YEAR(orderdate) AS orderyear, orderyear + 1 AS nextyear
+-- FROM Sales.Orders WHERE orderyear &gt; 2021;
+
+-- Valid: repeat YEAR(orderdate)
+SELECT orderid,
+  YEAR(orderdate) AS orderyear,
+  YEAR(orderdate) + 1 AS nextyear
+FROM Sales.Orders
+WHERE YEAR(orderdate) &gt; 2021;</code></pre>
+        </figure>
+
+        <h2 class="unit-subhead">2. Multisets, DISTINCT, and Why SELECT * Hurts Maintainability</h2>
+        <p>
+          Relational algebra satisfies the <strong>closure property</strong>: every operation consumes relations and outputs a relation with no duplicate tuples. SQL, however, is built on <strong>multisets (bags)</strong>: even when the base table has a primary key (<code>orderid</code>), projecting a subset of columns can emit duplicate rows unless you explicitly add <strong><code>DISTINCT</code></strong>.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · Multiset (31 Rows) vs. Deduplicated Set with DISTINCT (16 Rows)</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Multiset: returns 31 rows (including repeated employee/year pairs)
+SELECT empid, YEAR(orderdate) AS orderyear
+FROM Sales.Orders
+WHERE custid = 71;
+
+-- Set: DISTINCT applies to the full (empid, orderyear) combination -> 16 rows
+SELECT DISTINCT empid, YEAR(orderdate) AS orderyear
+FROM Sales.Orders
+WHERE custid = 71;</code></pre>
+        </figure>
+
+        <p>
+          Avoid <code>SELECT *</code> in production code. Unlike pure relations, SQL tracks ordinal column positions from <code>CREATE TABLE</code>. If someone adds, drops, or reorders columns later, clients relying on <code>SELECT *</code> or positional bindings silently read the wrong column—whereas listing columns explicitly fails loudly if a referenced column disappears.
+        </p>
+
+        <h2 class="unit-subhead">3. The ORDER BY Clause: Presentation Order and Cursors</h2>
+        <p>
+          A table—whether stored on disk or returned by a query—represents an unordered set or multiset. Only <strong><code>ORDER BY</code> (Phase 6)</strong> guarantees presentation order (defaulting to <code>ASC</code>; specify <code>DESC</code> for descending). Because <code>ORDER BY</code> runs after <code>SELECT</code>, it is the <strong>only</strong> clause that can reference <code>SELECT</code> aliases—and if an alias shadows an underlying column name (such as <code>1 - col1 AS col1</code>), <code>ORDER BY col1</code> sorts by the new aliased expression.
+        </p>
+        <p>
+          Adding <code>ORDER BY</code> changes the logical result type: because a relational table cannot have guaranteed order, standard SQL classifies an ordered query result as a <strong>cursor</strong>. Language constructs that require relational table inputs—such as views, derived tables, CTEs, and set operators—therefore forbid bare presentation <code>ORDER BY</code> clauses.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · Sorting by a Non-Projected Column vs. the SELECT DISTINCT Restriction</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Valid without DISTINCT: sort by hiredate without returning it
+SELECT empid, firstname, lastname, country
+FROM HR.Employees
+ORDER BY hiredate;
+
+-- Invalid with DISTINCT: raises Msg 145 because each country has multiple empids!
+SELECT DISTINCT country
+FROM HR.Employees
+ORDER BY empid;</code></pre>
+        </figure>
+
+        <p>
+          Avoid ordinal positions such as <code>ORDER BY 1, 2</code>. Column names remain safe when someone edits the <code>SELECT</code> list later and are immediately clear to readers.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Trying Lab 2B</div>
+          <p class="predict-prompt">
+            <code>HR.Employees</code> has 9 rows spanning two countries (5 USA, 4 UK). Why does <code>SELECT DISTINCT country FROM HR.Employees ORDER BY empid;</code> raise <code>Msg 145</code>?
+          </p>
+          <div class="predict-options" role="group" aria-label="SELECT DISTINCT ORDER BY prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Without DISTINCT, ORDER BY can sort by columns omitted from SELECT (such as ORDER BY hiredate).">ORDER BY can never reference columns omitted from SELECT</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. DISTINCT collapses 9 rows into 2 countries, so each output row maps to multiple empid values with no defined sort key.">Each distinct country maps to multiple empid values</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Sorting strings alongside integer keys is fine in regular queries; the restriction comes strictly from DISTINCT collapsing multiple rows.">empid is an integer and cannot sort a string column</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <!-- INTERACTIVE LAB 2B -->
+        <div class="lab-panel" data-lab="ch2-parsons" aria-labelledby="lab-2b-title">
+          <div class="lab-header">
+            <div>
+              <div class="lab-kicker">Interactive Lab 2B · Clause Order Drill</div>
+              <h3 id="lab-2b-title">Arrange All 8 Logical Query Processing Phases</h3>
+            </div>
+            <span class="chapter-meta-line">Keyboard-accessible ordering</span>
+          </div>
+          <p class="chapter-summary">
+            The list starts in keyed-in SQL syntax order. Use Up / Down to place every phase in exact <strong>logical evaluation order</strong> (1 = first evaluated, 8 = last evaluated).
+          </p>
+          <ol class="parsons-list" data-out="parsons-list"></ol>
+          <div style="display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center;">
+            <button type="button" class="btn btn-primary btn-sm" data-parsons-check>Check order</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-parsons-reset>Reset</button>
+            <span class="chapter-meta-line" data-out="parsons-fb" aria-live="polite">Arrange from 1 to 8, then select Check order.</span>
+          </div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take · Never Trust "Accidental" Row Order</div>
+          <p>
+            A query without <code>ORDER BY</code> often appears sorted by primary key in development because SQL Server happens to scan a clustered index. The moment an administrator adds a nonclustered index, a table grows, or the engine switches to a parallel scan, that accidental order vanishes. If consumers expect a specific row order, write an explicit <code>ORDER BY</code>.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c21b">
+          <h2 id="h-c21b">Conclusion</h2>
+          <p>
+            <code>SELECT</code> builds the result heading and optionally removes duplicate rows with <code>DISTINCT</code>, while <code>ORDER BY</code> is the sole phase that sees <code>SELECT</code> aliases and guarantees presentation order by returning a cursor rather than an unordered table.
+          </p>
+          <p>
+            Together with <code>FROM</code> through <code>HAVING</code>, you now have the full six-phase pipeline. Next, Unit 2.2 adds row-limiting filters (<code>TOP</code> and <code>OFFSET-FETCH</code>) and a preview of window functions.
+          </p>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc21b">
+          <div class="quick-check-head">
+            <h2 id="h-qc21b">Quick Check · Sub-Lesson 2.1b</h2>
+            <p>Check your understanding of aliasing traps, cursors, and SELECT/ORDER BY scoping.</p>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="Because T-SQL accepts space-separated aliases, omitting a comma between orderid and orderdate aliases orderid as orderdate and returns a single column of order IDs.">
+            <div class="quiz-q-num">Question 1 of 2</div>
+            <p class="quiz-prompt">What does <code>SELECT orderid orderdate FROM Sales.Orders;</code> return when a comma is omitted?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Sub-Lesson 2.1b Question 1</legend>
+              <label class="quiz-option" data-feedback="Space-separated aliasing is syntactically valid in T-SQL, so the parser does not reject the query."><input type="radio" name="qc21b-1" value="a"> A syntax error near <code>orderdate</code> during parsing.</label>
+              <label class="quiz-option"><input type="radio" name="qc21b-1" value="b"> One column of order IDs aliased as <code>orderdate</code>.</label>
+              <label class="quiz-option" data-feedback="SQL never concatenates two adjacent column names separated only by whitespace."><input type="radio" name="qc21b-1" value="c"> One column concatenating <code>orderid</code> and <code>orderdate</code>.</label>
+              <label class="quiz-option" data-feedback="The first identifier is always the source column and the second becomes the alias, not the reverse."><input type="radio" name="qc21b-1" value="d"> One column of order dates aliased as <code>orderid</code>.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="Adding ORDER BY produces an ordered cursor rather than an unordered relational table, which is why constructs requiring table inputs (views, CTEs, set operators) reject bare presentation ORDER BY.">
+            <div class="quiz-q-num">Question 2 of 2</div>
+            <p class="quiz-prompt">Why does standard SQL classify a query with a presentation <code>ORDER BY</code> as returning a <em>cursor</em> instead of a table?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Sub-Lesson 2.1b Question 2</legend>
+              <label class="quiz-option"><input type="radio" name="qc21b-2" value="a"> Because relational tables are unordered sets with no row order.</label>
+              <label class="quiz-option" data-feedback="ORDER BY works cleanly whether or not DISTINCT or duplicate rows are present."><input type="radio" name="qc21b-2" value="b"> Because <code>ORDER BY</code> always injects duplicate rows into the output.</label>
+              <label class="quiz-option" data-feedback="SQL Server can still use set-based sort or index-scan operators internally; cursor here is a logical model term."><input type="radio" name="qc21b-2" value="c"> Because SQL Server must fetch ordered rows one row at a time.</label>
+              <label class="quiz-option" data-feedback="ORDER BY can reference table columns directly or SELECT aliases without affecting whether aliases remain valid."><input type="radio" name="qc21b-2" value="d"> Because <code>ORDER BY</code> removes column names from the result heading.</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="01a-from-where-group-having.html"><span class="pager-dir">Previous</span><span class="pager-title">2.1a FROM, WHERE, GROUP BY &amp; HAVING</span></a>
+        <a class="pager-card is-next" href="02-top-offset-fetch-windows.html" data-complete-unit="unit-2-1b"><span class="pager-dir">Next</span><span class="pager-title">Unit 2.2 — TOP, OFFSET-FETCH &amp; Windows</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>Chapter 2 · 2.1b SELECT–ORDER BY · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/labs.js"></script>
+  <script src="../../labs.js"></script>
+</body>
+</html>

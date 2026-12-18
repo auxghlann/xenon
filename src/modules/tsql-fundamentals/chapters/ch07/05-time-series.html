@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 7.5: Time Series — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch07" data-unit="unit-7-5" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit-single" aria-labelledby="h-unit-7-5">
+        <div class="unit-meta-line">
+          <span class="unit-meta-pill">Unit 7.5</span>
+          <span>Chapter 7 · ~12 min</span>
+        </div>
+        <h1 id="h-unit-7-5">Time Series</h1>
+        <p class="lede">
+          <strong>Time-series analysis</strong> organizes timestamped measurements—such as IoT sensor readings or periodic order activity—into uniform time buckets for aggregation and fills missing intervals when sources go offline. This unit covers SQL Server 2022's <code>DATE_BUCKET</code>, the portable custom bucket formula, and gap filling with <code>GENERATE_SERIES</code> or <code>dbo.GetNums</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. Bucketing Timestamps with DATE_BUCKET</h2>
+        <p>
+          Introduced in SQL Server 2022 and Azure SQL Database, <code>DATE_BUCKET(datepart, bucketwidth, ts[, origin])</code> returns the exact starting timestamp of the bucket containing <code>ts</code>, anchored to <code>origin</code> (which defaults to <code>1900-01-01 00:00:00.000</code> and must match the data type of <code>ts</code>).
+        </p>
+        <p>
+          For example, with 12-hour buckets anchored at <code>2022-01-01 00:05:00</code>, the buckets begin at <code>00:05</code> and <code>12:05</code> each day, so timestamp <code>2022-01-02 12:00:03</code> lands in the bucket starting <code>2022-01-02 00:05:00</code>. Choosing an origin date that falls on a Monday (<code>1900-01-01</code>), Sunday (<code>1900-01-07</code>), or fiscal-year start (<code>1900-07-01</code>) aligns weekly or fiscal-year buckets cleanly.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Aggregating 12-hour sensor buckets with DATE_BUCKET</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
+          <pre><code class="lang-tsql">DECLARE
+  @bucketwidth AS INT          = 12,
+  @origin      AS DATETIME2(0) = '19000101 00:00:00';
+
+WITH C AS
+(
+  SELECT sensorid, ts, temperature,
+    DATE_BUCKET(hour, @bucketwidth, ts, @origin) AS bucketstart
+  FROM dbo.SensorMeasurements
+)
+SELECT sensorid, bucketstart,
+  DATEADD(hour, @bucketwidth, bucketstart) AS bucketend,
+  MIN(temperature) AS mintemp,
+  MAX(temperature) AS maxtemp,
+  AVG(temperature) AS avgtemp
+FROM C
+GROUP BY sensorid, bucketstart
+ORDER BY sensorid, bucketstart;</code></pre>
+        </figure>
+
+        <h2 class="unit-subhead">2. Custom Bucket Calculation for Older Versions</h2>
+        <p>
+          On SQL Server versions earlier than 2022, you can reproduce <code>DATE_BUCKET</code> with integer division on <code>DATEDIFF</code>. Because <code>DATEDIFF(hour, @origin, ts)</code> counts boundary crossings and ignores minutes and seconds, it over-counts by 1 whenever the sub-hour portion of <code>@origin</code> exceeds that of <code>ts</code>.
+        </p>
+        <p>
+          Test whether <code>DATEADD(hour, DATEDIFF(hour, @origin, ts), @origin) &gt; ts</code> and subtract <code>1</code> if true, then apply integer division <code>/ @bucketwidth * @bucketwidth</code> and add the whole-bucket hours back to <code>@origin</code>.
+        </p>
+
+        <details class="disclosure">
+          <summary>Go deeper: Full portable bucketstart formula without DATE_BUCKET</summary>
+          <div class="disclosure-body">
+            <figure class="code-figure" style="margin-block: 0;">
+              <div class="code-header">
+                <span class="code-label">T-SQL · Pre-2022 custom bucket computation</span>
+                <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+              </div>
+              <pre><code class="lang-tsql">SELECT sensorid, ts,
+  DATEADD(
+    hour,
+    (DATEDIFF(hour, @origin, ts)
+      - CASE
+          WHEN DATEADD(hour, DATEDIFF(hour, @origin, ts), @origin) &gt; ts
+            THEN 1 ELSE 0
+        END) / @bucketwidth * @bucketwidth,
+    @origin) AS bucketstart
+FROM dbo.SensorMeasurements;</code></pre>
+            </figure>
+          </div>
+        </details>
+
+        <h2 class="unit-subhead">3. Gap Filling Missing Time Buckets</h2>
+        <p>
+          When a sensor goes offline for several intervals, <code>GROUP BY</code> simply omits those empty buckets from the output. To preserve every interval in a reporting range with <code>NULL</code> aggregates for quiet periods, generate the complete sequence of bucket start times with <code>GENERATE_SERIES</code> (SQL Server 2022+) or <code>dbo.GetNums</code> (earlier versions), <code>CROSS JOIN</code> with the master entity table (<code>dbo.Sensors</code>), and <code>LEFT OUTER JOIN</code> the aggregated buckets.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 7.6 · Multi-CTE Time-Series Gap-Filling Pipeline</span>
+            <span class="diagram-tag">Data Pipeline</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 156" role="img" aria-labelledby="svg-t-76 svg-d-76">
+              <title id="svg-t-76">Time-Series Gap-Filling Pipeline</title>
+              <desc id="svg-d-76">Stage 1 generates complete bucket timestamps via GENERATE_SERIES, Stage 2 crosses with Sensors for full sensor-by-bucket grid, Stage 3 buckets and aggregates measurements, and Stage 4 LEFT OUTER JOINs the grid to aggregates keeping NULLs for offline periods.</desc>
+              <defs>
+                <marker id="arr-76" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="svg-arrow-accent"/>
+                </marker>
+              </defs>
+
+              <rect x="16" y="20" width="166" height="114" rx="8" class="svg-seq-1"/>
+              <text x="99" y="44" text-anchor="middle" class="svg-title svg-text-seq-1">1. CTE TS</text>
+              <text x="99" y="66" text-anchor="middle" class="svg-mono-sm">GENERATE_SERIES</text>
+              <text x="99" y="90" text-anchor="middle" class="svg-sub">All 14 bucket starts</text>
+              <text x="99" y="108" text-anchor="middle" class="svg-muted">(June 9 .. June 15)</text>
+
+              <line x1="182" y1="77" x2="206" y2="77" class="svg-line-accent" marker-end="url(#arr-76)"/>
+
+              <rect x="210" y="20" width="166" height="114" rx="8" class="svg-seq-2"/>
+              <text x="293" y="44" text-anchor="middle" class="svg-title svg-text-seq-2">2. Full Grid</text>
+              <text x="293" y="66" text-anchor="middle" class="svg-mono-sm">Sensors CROSS JOIN TS</text>
+              <text x="293" y="90" text-anchor="middle" class="svg-sub">2 sensors &times; 14 buckets</text>
+              <text x="293" y="108" text-anchor="middle" class="svg-muted">= 28 target rows</text>
+
+              <line x1="376" y1="77" x2="400" y2="77" class="svg-line-accent" marker-end="url(#arr-76)"/>
+
+              <rect x="404" y="20" width="160" height="114" rx="8" class="svg-seq-4"/>
+              <text x="484" y="44" text-anchor="middle" class="svg-title svg-text-seq-4">3. CTE C1 &rarr; C2</text>
+              <text x="484" y="66" text-anchor="middle" class="svg-mono-sm">DATE_BUCKET + GROUP</text>
+              <text x="484" y="90" text-anchor="middle" class="svg-sub">Aggregates existing</text>
+              <text x="484" y="108" text-anchor="middle" class="svg-muted">23 active buckets</text>
+
+              <line x1="564" y1="77" x2="588" y2="77" class="svg-line-accent" marker-end="url(#arr-76)"/>
+
+              <rect x="592" y="20" width="152" height="114" rx="8" class="svg-seq-5"/>
+              <text x="668" y="44" text-anchor="middle" class="svg-title svg-text-seq-5">4. Gap-Filled</text>
+              <text x="668" y="66" text-anchor="middle" class="svg-mono-sm">LEFT OUTER JOIN C2</text>
+              <text x="668" y="90" text-anchor="middle" class="svg-sub">All 28 rows returned;</text>
+              <text x="668" y="108" text-anchor="middle" class="svg-muted">5 offline slots = NULL</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Crossing the entity table with a generated calendar of bucket start times creates the preserved left-hand spine so a <code>LEFT OUTER JOIN</code> retains offline intervals with <code>NULL</code> measures.
+          </figcaption>
+        </figure>
+
+        <div class="anim-stage" data-anim="anim-tsql-gapfill"></div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Complete gap-filling query with GENERATE_SERIES and DATE_BUCKET</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
+          <pre><code class="lang-tsql">DECLARE
+  @bucketwidth AS INT          = 12,
+  @startperiod AS DATETIME2(0) = '20220609 00:00:00',
+  @endperiod   AS DATETIME2(0) = '20220615 12:00:00';
+
+WITH TS AS
+(
+  SELECT DATEADD(hour, value * @bucketwidth, @startperiod) AS ts
+  FROM GENERATE_SERIES(0, DATEDIFF(hour, @startperiod, @endperiod) / @bucketwidth)
+),
+C1 AS
+(
+  SELECT sensorid, ts, temperature,
+    DATE_BUCKET(hour, @bucketwidth, ts, @startperiod) AS bucketstart
+  FROM dbo.SensorMeasurements
+),
+C2 AS
+(
+  SELECT sensorid, bucketstart,
+    MIN(temperature) AS mintemp,
+    MAX(temperature) AS maxtemp,
+    AVG(temperature) AS avgtemp
+  FROM C1
+  GROUP BY sensorid, bucketstart
+)
+SELECT S.sensorid, TS.ts AS bucketstart,
+  DATEADD(hour, @bucketwidth, TS.ts) AS bucketend,
+  mintemp, maxtemp, avgtemp
+FROM dbo.Sensors AS S
+  CROSS JOIN TS
+  LEFT OUTER JOIN C2
+    ON S.sensorid = C2.sensorid
+   AND TS.ts = C2.bucketstart
+ORDER BY S.sensorid, bucketstart;</code></pre>
+        </figure>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            You pass <code>DATE_BUCKET(week, 1, orderdate, '19000107')</code> where <code>orderdate</code> is a <code>DATE</code> column, without casting the string literal <code>'19000107'</code>. Why should you write <code>CAST('19000107' AS DATE)</code> instead?
+          </p>
+          <div class="predict-options">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+              data-feedback="January 7, 1900 is a valid Sunday date and '19000107' is a language-neutral YYYYMMDD literal; the issue is data-type alignment.">
+              Because '19000107' is interpreted differently under British language settings.
+            </button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true"
+              data-feedback="DATE_BUCKET requires the origin parameter's data type to match the input timestamp column's type (DATE). Explicitly casting '19000107' to DATE ensures exact type alignment and returns a DATE.">
+              Because the origin argument must match the input column's DATE data type.
+            </button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+              data-feedback="DATE_BUCKET supports DATE, DATETIME, DATETIME2, DATETIMEOFFSET, SMALLDATETIME, and TIME—it does not require DATETIME2.">
+              Because DATE_BUCKET rejects DATE columns and requires DATETIME2.
+            </button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <aside class="callout callout-take">
+          <div class="callout-title">Practical Take</div>
+          <p>
+            Treat gap-filling as a reusable three-step blueprint: generate the complete time spine (<code>GENERATE_SERIES</code> or a numbers/calendar table), cross-join with the tracked entities (<code>Sensors</code>, <code>Stores</code>, <code>Products</code>), and left-join pre-aggregated buckets. If you need carry-forward values across gaps, layer <code>LAST_VALUE(avgtemp) IGNORE NULLS</code> from Unit 7.1 directly on top of the gap-filled result.
+          </p>
+        </aside>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-conc-7-5">
+          <h2 id="h-conc-7-5">Conclusion</h2>
+          <p>
+            Time-series queries align irregular timestamps onto fixed intervals using <code>DATE_BUCKET</code> (or the boundary-corrected <code>DATEDIFF</code>/<code>DATEADD</code> formula on older engines), allowing standard grouping by bucket start time.
+          </p>
+          <p>
+            When missing intervals must appear in analytical output, generating the full bucket grid via <code>GENERATE_SERIES</code> or <code>dbo.GetNums</code> and applying a <code>LEFT OUTER JOIN</code> ensures every period is represented cleanly.
+          </p>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc-7-5">
+          <div class="quick-check-head">
+            <h2 id="h-qc-7-5">Quick Check · Unit 7.5</h2>
+            <p>Check your time-series bucketing and gap-filling knowledge before the final workbench.</p>
+          </div>
+
+          <article class="qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="With 12-hour buckets anchored at 2022-01-01 00:05:00, bucket starts are 00:05 and 12:05 each day. Timestamp 2022-01-02 12:00:03 falls just before 12:05, so its containing bucket starts at 2022-01-02 00:05:00.">
+            <div class="quiz-q-num">Question 1 of 2</div>
+            <p class="quiz-prompt">What does <code>DATE_BUCKET(hour, 12, CAST('20220102 12:00:03' AS DATETIME2(0)), CAST('20220101 00:05:00' AS DATETIME2(0)))</code> return?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Question 1 choices</legend>
+              <label class="quiz-option" data-feedback="Midnight (00:00:00) ignores the explicit origin offset of :05 minutes past the hour."><input type="radio" name="qc75-1" value="a"> 2022-01-02 00:00:00</label>
+              <label class="quiz-option"><input type="radio" name="qc75-1" value="b"> 2022-01-02 00:05:00</label>
+              <label class="quiz-option" data-feedback="12:00:03 is almost five minutes earlier than 12:05:00, so it has not entered the afternoon bucket yet."><input type="radio" name="qc75-1" value="c"> 2022-01-02 12:05:00</label>
+              <label class="quiz-option" data-feedback="DATE_BUCKET aligns timestamps to the anchor's minute/second offset (:05:00), not to 12:00:00."><input type="radio" name="qc75-1" value="d"> 2022-01-02 12:00:00</label>
+            </fieldset>
+          </article>
+
+          <article class="qc-card" data-quiz-type="mcq" data-answer="d"
+            data-explanation="Because DATEDIFF counts hour-boundary crossings while ignoring minutes and seconds, comparing 00:05:00 to 12:00:03 over-counts by 1 hour whenever the origin's sub-hour time exceeds the target timestamp's sub-hour time.">
+            <div class="quiz-q-num">Question 2 of 2</div>
+            <p class="quiz-prompt">In the custom pre-2022 bucket formula, why is the <code>CASE WHEN DATEADD(hour, DATEDIFF(hour, @origin, ts), @origin) &gt; ts THEN 1 ELSE 0 END</code> subtraction required?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Question 2 choices</legend>
+              <label class="quiz-option" data-feedback="DATEDIFF does not inspect Daylight Saving Time transitions; it computes pure calendar boundary differences."><input type="radio" name="qc75-2" value="a"> To adjust for Daylight Saving Time clock shifts automatically.</label>
+              <label class="quiz-option" data-feedback="Integer division already truncates toward zero cleanly without producing divide-by-zero errors for positive @bucketwidth."><input type="radio" name="qc75-2" value="b"> To prevent divide-by-zero errors when ts equals @origin.</label>
+              <label class="quiz-option" data-feedback="The CASE adjustment returns 0 or 1 to fix an integer difference, not to cast between DATETIME and DATETIME2."><input type="radio" name="qc75-2" value="c"> To convert DATETIME2 precision down to legacy DATETIME.</label>
+              <label class="quiz-option"><input type="radio" name="qc75-2" value="d"> To correct DATEDIFF over-counting by 1 when origin's sub-hour offset exceeds ts.</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div><span class="chapter-meta-line" data-qc-score></span></div>
+            <div style="display:flex; gap:0.5rem;">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Subtopic navigation">
+          <a class="pager-card" href="04-grouping-sets.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 7.4 — Grouping Sets</span></a>
+          <a class="pager-card is-next" href="06-quiz-and-exercises.html" data-complete-unit="unit-7-5"><span class="pager-dir">Next</span><span class="pager-title">Unit 7.6 — Quiz &amp; Practice Exercises</span></a>
+        </nav>
+      </section>
+
+      <footer class="colophon">
+        <p>Chapter 7 · Unit 7.5 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/animations.js"></script>
+  <script src="../../animations.js"></script>
+</body>
+</html>

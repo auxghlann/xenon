@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Chapter 7 Overview: T-SQL for Data Analysis — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch07" data-unit="overview" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Module 07</span><span>6 Subtopics · 3 Labs · 8 Exercises</span></div>
+        <h1>T-SQL for Data Analysis</h1>
+        <p class="lede">
+          Analytical queries in T-SQL extend basic grouping with <strong>window functions</strong>, row-to-column <strong>pivoting</strong>, column-to-row <strong>unpivoting</strong>, multi-level <strong>grouping sets</strong>, and <strong>time-series</strong> bucketing and gap filling. This chapter teaches each construct and the SQL Server 2022 capabilities that make analytical queries concise and accurate.
+        </p>
+
+        <div class="module-meta-strip">
+          <span>Estimated study: 65–80 min</span>
+          <span>6 Subtopics (10–15 min each) · 3 Labs</span>
+          <span>Audience: Comfortable with SELECT, GROUP BY, and joins</span>
+        </div>
+
+        <div class="objectives-box">
+          <h2>What You Will Be Able to Do</h2>
+          <ul>
+            <li><strong>Compute</strong> rankings, neighbor offsets, running totals, and shares of total with window functions, <code>IGNORE NULLS</code>, and the SQL Server 2022 <code>WINDOW</code> clause.</li>
+            <li><strong>Rotate</strong> rows into columns with standard grouped <code>CASE</code> pivoting or <code>PIVOT</code> while preventing the implicit-grouping trap.</li>
+            <li><strong>Normalize</strong> wide pivoted tables back into rows with <code>CROSS APPLY (VALUES ...)</code> or <code>UNPIVOT</code>, controlling whether <code>NULL</code> intersections stay or drop.</li>
+            <li><strong>Aggregate</strong> multiple summaries in one query using <code>GROUPING SETS</code>, <code>CUBE</code>, <code>ROLLUP</code>, and <code>GROUPING_ID</code> bitmasks.</li>
+            <li><strong>Bucketize</strong> and gap-fill irregular time-series measurements with <code>DATE_BUCKET</code>, custom arithmetic fallbacks, and <code>GENERATE_SERIES</code>.</li>
+          </ul>
+        </div>
+      </header>
+
+      <section aria-labelledby="h-syllabus">
+        <h2 id="h-syllabus">Chapter 7 Roadmap</h2>
+        <p>Work through each unit in order to connect window calculations, reshaping operations, multi-level aggregations, and time-series analysis.</p>
+
+        <ol class="subtopic-list">
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 7.1</span>
+            <div>
+              <a class="subtopic-title" href="01-window-functions.html">Window Functions (~15 min)</a>
+              <p class="subtopic-desc">Partitioning, ordering, framing, ranking, LAG/LEAD, FIRST_VALUE/LAST_VALUE with IGNORE NULLS, aggregates, WINDOW clause, and Interactive Lab 7A.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-7-1">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 7.2</span>
+            <div>
+              <a class="subtopic-title" href="02-pivoting-data.html">Pivoting Data (~12 min)</a>
+              <p class="subtopic-desc">Grouping, spreading, and aggregating phases; grouped CASE vs. PIVOT; derived-table safety; and Interactive Lab 7B.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-7-2">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 7.3</span>
+            <div>
+              <a class="subtopic-title" href="03-unpivoting-data.html">Unpivoting Data (~10 min)</a>
+              <p class="subtopic-desc">Producing copies, extracting values, filtering irrelevant rows; CROSS APPLY + VALUES vs. UNPIVOT and NULL handling.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-7-3">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 7.4</span>
+            <div>
+              <a class="subtopic-title" href="04-grouping-sets.html">Grouping Sets (~12 min)</a>
+              <p class="subtopic-desc">GROUPING SETS, CUBE power sets, ROLLUP hierarchies, GROUPING/GROUPING_ID bitmasks, and Interactive Lab 7C.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-7-4">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 7.5</span>
+            <div>
+              <a class="subtopic-title" href="05-time-series.html">Time Series (~12 min)</a>
+              <p class="subtopic-desc">Time-bucket grouping with DATE_BUCKET and custom arithmetic, plus gap filling with GENERATE_SERIES or dbo.GetNums.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-7-5">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 7.6</span>
+            <div>
+              <a class="subtopic-title" href="06-quiz-and-exercises.html">Knowledge Check &amp; Practice Exercises (1–8)</a>
+              <p class="subtopic-desc">8 graded mastery questions (including spaced review) plus 8 hands-on data analysis exercises with hints and verified solutions.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
+          </li>
+        </ol>
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">T-SQL Fundamentals Syllabus</span></a>
+        <a class="pager-card is-next" href="01-window-functions.html"><span class="pager-dir">Next</span><span class="pager-title">Unit 7.1 — Window Functions</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>
+          Chapter 7 · T-SQL for Data Analysis · Sample database: TSQLV6. Progress persists locally in browser storage.
+        </p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

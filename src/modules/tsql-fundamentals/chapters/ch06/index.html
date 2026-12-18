@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Chapter 6 Overview: Set Operators — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch06" data-unit="overview" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <div class="unit-meta-line">
+        <span class="unit-meta-pill">Chapter 6</span>
+        <span>5 Subtopics · 2 Interactive Labs · 2 Animated Walkthroughs · 6 Exercises</span>
+        <span>~55–65 min total</span>
+      </div>
+      <h1 class="chapter-title">Set Operators</h1>
+      <p class="lede">
+        Set operators combine complete rows vertically across two compatible query results using distinctness-based comparisons that treat <code>NULL</code>s cleanly. This module covers <code>UNION</code>, <code>UNION ALL</code>, <code>INTERSECT</code>, and <code>EXCEPT</code>, T-SQL workarounds for standard <code>INTERSECT ALL</code> and <code>EXCEPT ALL</code>, operator precedence, and using table expressions to circumvent unsupported logical phases.
+      </p>
+
+      <div class="overview-actions">
+        <a class="btn btn-primary" href="01-set-operator-rules-and-union.html">Start Unit 6.1</a>
+        <a class="btn" href="05-quiz-and-exercises.html">Jump to Quiz &amp; Exercises</a>
+      </div>
+
+      <section aria-labelledby="h-objectives">
+        <h2 id="h-objectives" class="unit-subhead">What You Will Learn</h2>
+        <ul>
+          <li>Apply set-operator compatibility rules (column count, data-type precedence, column naming from Query 1, and distinctness-based <code>NULL</code> matching) and choose correctly between <code>UNION ALL</code> and <code>UNION</code>.</li>
+          <li>Find common rows cleanly with <code>INTERSECT</code> and simulate standard <code>INTERSECT ALL</code> multiset matching (<code>min(x, y)</code>) using <code>ROW_NUMBER()</code> and a CTE.</li>
+          <li>Compute noncommutative set differences with <code>EXCEPT</code> and simulate <code>EXCEPT ALL</code> (<code>x - y</code>) without verbose <code>NULL</code> join predicates.</li>
+          <li>Control evaluation order across mixed set operators using precedence rules and parentheses, and wrap set operators in table expressions to apply <code>GROUP BY</code>, per-input <code>TOP</code>/<code>OFFSET-FETCH</code>, or segment-preserving <code>ORDER BY</code>.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="h-roadmap">
+        <h2 id="h-roadmap" class="unit-subhead">Chapter 6 Roadmap</h2>
+        <div class="subtopic-list" data-overview-stepper>
+          <article class="subtopic-row" data-step-unit="unit-6-1">
+            <span class="stepper-node" aria-hidden="true">1</span>
+            <div class="stepper-card">
+              <span class="subtopic-code">Unit 6.1</span>
+              <div>
+                <a class="subtopic-title" href="01-set-operator-rules-and-union.html">Set Operator Rules &amp; UNION / UNION ALL</a>
+                <p class="subtopic-desc">Input requirements, distinctness vs. equality on NULLs, multiset UNION ALL vs. distinct UNION, and performance guidance (~10 min).</p>
+              </div>
+              <span class="stepper-cta" data-step-cta>Start</span>
+            </div>
+          </article>
+
+          <article class="subtopic-row" data-step-unit="unit-6-2">
+            <span class="stepper-node" aria-hidden="true">2</span>
+            <div class="stepper-card">
+              <span class="subtopic-code">Unit 6.2</span>
+              <div>
+                <a class="subtopic-title" href="02-intersect-and-intersect-all.html">INTERSECT &amp; Simulating INTERSECT ALL</a>
+                <p class="subtopic-desc">Common distinct rows with native NULL matching, ROW_NUMBER() multiset intersection (min(x, y)), and animated walkthrough (~12 min).</p>
+              </div>
+              <span class="stepper-cta" data-step-cta>Start</span>
+            </div>
+          </article>
+
+          <article class="subtopic-row" data-step-unit="unit-6-3">
+            <span class="stepper-node" aria-hidden="true">3</span>
+            <div class="stepper-card">
+              <span class="subtopic-code">Unit 6.3</span>
+              <div>
+                <a class="subtopic-title" href="03-except-and-except-all.html">EXCEPT &amp; Simulating EXCEPT ALL</a>
+                <p class="subtopic-desc">Noncommutative set difference, advantages over outer joins and NOT EXISTS, ROW_NUMBER() multiset subtraction, and Lab 6A (~12 min).</p>
+              </div>
+              <span class="stepper-cta" data-step-cta>Start</span>
+            </div>
+          </article>
+
+          <article class="subtopic-row" data-step-unit="unit-6-4">
+            <span class="stepper-node" aria-hidden="true">4</span>
+            <div class="stepper-card">
+              <span class="subtopic-code">Unit 6.4</span>
+              <div>
+                <a class="subtopic-title" href="04-precedence-and-logical-phases.html">Precedence &amp; Circumventing Unsupported Logical Phases</a>
+                <p class="subtopic-desc">INTERSECT precedence over UNION/EXCEPT, parentheses overrides, wrapping set operators for GROUP BY / TOP / segmented sorting, animated tree, and Lab 6B (~13 min).</p>
+              </div>
+              <span class="stepper-cta" data-step-cta>Start</span>
+            </div>
+          </article>
+
+          <article class="subtopic-row" data-step-unit="quiz-practice">
+            <span class="stepper-node" aria-hidden="true">5</span>
+            <div class="stepper-card">
+              <span class="subtopic-code">Unit 6.5</span>
+              <div>
+                <a class="subtopic-title" href="05-quiz-and-exercises.html">Knowledge Check &amp; Guided Practice Exercises (1–6)</a>
+                <p class="subtopic-desc">8-item mastery quiz with non-spoiler feedback plus all 6 hands-on Chapter 6 exercises with hints and verified TSQLV6 solutions (~15 min).</p>
+              </div>
+              <span class="stepper-cta" data-step-cta>Practice</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <footer class="colophon">
+        <p>Chapter 6 · Set Operators · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

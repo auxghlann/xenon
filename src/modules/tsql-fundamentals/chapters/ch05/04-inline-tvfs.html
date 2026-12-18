@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 5.4: Inline Table-Valued Functions — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch05" data-unit="unit-5-4" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <div class="unit-meta-line">
+        <span class="unit-meta-pill">Unit 5.4</span>
+        <span>~10 min</span>
+      </div>
+      <h1>Inline Table-Valued Functions</h1>
+      <p class="lede">
+        Inline table-valued functions (inline TVFs) are permanent, reusable table expressions that accept input parameters—effectively functioning as parameterized views. This unit explains their syntax, how they differ from multi-statement TVFs, how to join them, and how to pick among all four named table expressions.
+      </p>
+
+      <h2 class="unit-subhead">1. Parameterized Views: RETURNS TABLE and RETURN</h2>
+      <p>
+        Views cannot accept input parameters; inline TVFs fill that gap while remaining true virtual table expressions that SQL Server expands inline into the calling query. Compared to a view, an inline TVF adds two required keywords: <code>RETURNS TABLE</code> in the header and <code>RETURN</code> directly before the single inner <code>SELECT</code> query.
+      </p>
+      <p>
+        Do not confuse an <strong>inline TVF</strong> with a <strong>multi-statement TVF</strong> (which declares and populates a table variable inside <code>BEGIN ... END</code>). Because a multi-statement TVF materializes a table variable instead of expanding a single query, it is not a table expression.
+      </p>
+
+      <figure class="code-figure">
+        <div class="code-header">
+          <span class="code-label">T-SQL · Defining and joining an inline TVF in TSQLV6</span>
+          <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+        </div>
+        <pre><code class="lang-tsql">CREATE OR ALTER FUNCTION dbo.GetCustOrders
+  (@cid AS INT) RETURNS TABLE
+AS
+RETURN
+  SELECT orderid, custid, empid, orderdate, requireddate,
+    shippeddate, shipperid, freight, shipname, shipaddress,
+    shipcity, shipregion, shippostalcode, shipcountry
+  FROM Sales.Orders
+  WHERE custid = @cid;
+GO
+
+-- Query and join the inline TVF just like a base table (always assign an alias)
+SELECT O.orderid, O.custid, OD.productid, OD.qty
+FROM dbo.GetCustOrders(1) AS O
+  INNER JOIN Sales.OrderDetails AS OD
+    ON O.orderid = OD.orderid;</code></pre>
+      </figure>
+
+      <h2 class="unit-subhead">2. Choosing Among the Four Named Table Expressions</h2>
+      <p>
+        Every named table expression expands virtually into the outer query, so selection comes down to two clean questions: <em>Is the definition reused across queries?</em> and <em>Does it need input parameters or recursion?</em>
+      </p>
+
+      <figure class="diagram-figure">
+        <div class="diagram-head">
+          <span class="diagram-title">Figure 5.3 · Comparing All Four T-SQL Named Table Expressions</span>
+          <span class="diagram-tag">Decision Matrix</span>
+        </div>
+        <div class="diagram-canvas">
+          <svg class="diagram-svg" viewBox="0 0 760 156" role="img" aria-labelledby="svg-t-53 svg-d-53">
+            <title id="svg-t-53">Four T-SQL Named Table Expressions Comparison</title>
+            <desc id="svg-d-53">Four peer boxes comparing Derived Tables, CTEs, Views, and Inline TVFs by scope, reuse, and parameters.</desc>
+            <rect x="14" y="16" width="174" height="124" rx="8" class="svg-box"/>
+            <text x="101" y="40" text-anchor="middle" class="svg-title">Derived Table</text>
+            <text x="101" y="62" text-anchor="middle" class="svg-sub">Scope: 1 statement</text>
+            <text x="101" y="82" text-anchor="middle" class="svg-sub">Stored: No</text>
+            <text x="101" y="102" text-anchor="middle" class="svg-sub">Multi-ref: No</text>
+            <text x="101" y="122" text-anchor="middle" class="svg-mono-sm">Quick 1-layer wrap</text>
+
+            <rect x="200" y="16" width="174" height="124" rx="8" class="svg-box"/>
+            <text x="287" y="40" text-anchor="middle" class="svg-title">CTE (WITH)</text>
+            <text x="287" y="62" text-anchor="middle" class="svg-sub">Scope: 1 statement</text>
+            <text x="287" y="82" text-anchor="middle" class="svg-sub">Stored: No</text>
+            <text x="287" y="102" text-anchor="middle" class="svg-sub">Multi-ref + Recursive</text>
+            <text x="287" y="122" text-anchor="middle" class="svg-mono-sm">Modular &amp; trees</text>
+
+            <rect x="386" y="16" width="174" height="124" rx="8" class="svg-box"/>
+            <text x="473" y="40" text-anchor="middle" class="svg-title">View</text>
+            <text x="473" y="62" text-anchor="middle" class="svg-sub">Scope: Permanent DB</text>
+            <text x="473" y="82" text-anchor="middle" class="svg-sub">Parameters: No</text>
+            <text x="473" y="102" text-anchor="middle" class="svg-sub">Securable object</text>
+            <text x="473" y="122" text-anchor="middle" class="svg-mono-sm">Shared fixed query</text>
+
+            <rect x="572" y="16" width="174" height="124" rx="8" class="svg-box"/>
+            <text x="659" y="40" text-anchor="middle" class="svg-title">Inline TVF</text>
+            <text x="659" y="62" text-anchor="middle" class="svg-sub">Scope: Permanent DB</text>
+            <text x="659" y="82" text-anchor="middle" class="svg-sub">Parameters: Yes</text>
+            <text x="659" y="102" text-anchor="middle" class="svg-sub">Inlined by optimizer</text>
+            <text x="659" y="122" text-anchor="middle" class="svg-mono-sm">Parameterized view</text>
+          </svg>
+        </div>
+        <figcaption class="diagram-caption">
+          All four expressions are virtual and unnested by SQL Server; choose based on single-statement vs. database-wide reuse and whether input parameters are needed.
+        </figcaption>
+      </figure>
+
+      <div class="predict-box" data-predict>
+        <div class="predict-kicker">Predict Before Checking</div>
+        <p class="predict-prompt">
+          When you join <code>dbo.GetCustOrders(1) AS O</code> with <code>Sales.OrderDetails AS OD</code>, why does the optimizer still use indexes on <code>Sales.Orders</code> just as effectively as a direct table join?
+        </p>
+        <div class="predict-options">
+          <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+            data-feedback="Inline TVFs do not maintain a materialized indexed copy on disk; they expand into the calling query at compile time.">
+            Because SQL Server automatically builds a clustered index on every inline TVF.
+          </button>
+          <button type="button" class="predict-btn" data-predict-opt data-correct="true"
+            data-feedback="Because an inline TVF is a true table expression, SQL Server expands (inlines) its single RETURN query directly into the outer join against Sales.Orders.">
+            Because SQL Server expands the inline TVF definition directly into the outer query against Sales.Orders.
+          </button>
+          <button type="button" class="predict-btn" data-predict-opt data-correct="false"
+            data-feedback="Table variables are used by multi-statement TVFs—which hurt cardinality estimates—not by inline TVFs.">
+            Because inline TVFs populate a pre-indexed table variable in memory first.
+          </button>
+        </div>
+        <div class="predict-feedback" data-predict-feedback hidden></div>
+      </div>
+
+      <aside class="callout callout-take">
+        <div class="callout-title">Practical Take · Always Prefer Inline TVFs Over Multi-Statement TVFs</div>
+        <p>
+          Whenever reusable parameterized logic can be expressed as a single <code>RETURN SELECT ...</code> query (even with CTEs or window functions inside), write an inline TVF instead of a multi-statement TVF. Inline TVFs let the optimizer see real base-table statistics and push predicates down into indexes instead of treating the function as an opaque black box.
+        </p>
+      </aside>
+
+      <section class="subtopic-conclusion" aria-labelledby="h-conc-5-4">
+        <h2 id="h-conc-5-4">Conclusion</h2>
+        <p>
+          Inline table-valued functions extend permanent, reusable views with input parameters while preserving full query expansion against underlying tables. Writing <code>RETURNS TABLE AS RETURN (&lt;query&gt;)</code> keeps the definition virtual and composable inside joins and <code>APPLY</code> expressions.
+        </p>
+        <p>
+          Together, derived tables, CTEs, views, and inline TVFs complete the four-part toolkit for structuring modular T-SQL queries cleanly.
+        </p>
+      </section>
+
+      <section class="quick-check" aria-labelledby="h-qc-5-4">
+        <div class="quick-check-head">
+          <h2 id="h-qc-5-4">Quick Check · Unit 5.4</h2>
+          <p>Verify inline TVF syntax and selection criteria.</p>
+        </div>
+
+        <article class="qc-card" data-quiz-type="mcq" data-answer="a"
+          data-explanation="A multi-statement TVF populates and returns a table variable across procedural statements rather than expanding a single query, so it is not classified as a virtual table expression.">
+          <div class="quiz-q-num">Question 1 of 2</div>
+          <p class="quiz-prompt">Why is a multi-statement TVF <em>not</em> considered a table expression in T-SQL?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1 choices</legend>
+            <label class="quiz-option"><input type="radio" name="qc54-1" value="a"> Because it populates and returns a table variable instead of defining a single virtual query.</label>
+            <label class="quiz-option" data-feedback="Both inline and multi-statement TVFs accept input parameters; parameterization is not what disqualifies multi-statement TVFs."><input type="radio" name="qc54-1" value="b"> Because multi-statement TVFs cannot accept input parameters.</label>
+            <label class="quiz-option" data-feedback="Multi-statement TVFs can be queried inside FROM clauses and joins just like tables; the distinction is materialization vs. virtual query expansion."><input type="radio" name="qc54-1" value="c"> Because multi-statement TVFs cannot appear in a FROM clause.</label>
+            <label class="quiz-option" data-feedback="Multi-statement TVFs are stored permanently in database metadata; persistence is shared with views and inline TVFs."><input type="radio" name="qc54-1" value="d"> Because multi-statement TVFs only live for the duration of one statement.</label>
+          </fieldset>
+        </article>
+
+        <article class="qc-card" data-quiz-type="mcq" data-answer="d"
+          data-explanation="When a table expression must be stored permanently for reuse across queries and accept input parameters such as @supid and @n, an inline TVF is the exact right choice.">
+          <div class="quiz-q-num">Question 2 of 2</div>
+          <p class="quiz-prompt">You need a permanent database object that returns the top <code>@n</code> most expensive products for a given <code>@supid</code> so multiple reports can query it. Which table expression should you create?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 2 choices</legend>
+            <label class="quiz-option" data-feedback="Derived tables live only inside a single query's FROM clause and cannot be stored permanently in the database."><input type="radio" name="qc54-2" value="a"> A derived table with external column aliasing.</label>
+            <label class="quiz-option" data-feedback="CTEs vanish as soon as their enclosing statement finishes and cannot be reused across separate reports."><input type="radio" name="qc54-2" value="b"> A Common Table Expression defined with WITH.</label>
+            <label class="quiz-option" data-feedback="Views are stored permanently, but they cannot accept input parameters like @supid and @n."><input type="radio" name="qc54-2" value="c"> A view with WITH SCHEMABINDING.</label>
+            <label class="quiz-option"><input type="radio" name="qc54-2" value="d"> An inline table-valued function (RETURNS TABLE).</label>
+          </fieldset>
+        </article>
+
+        <div class="quiz-summary-bar">
+          <div><span class="chapter-meta-line" data-qc-score></span></div>
+          <div style="display:flex; gap:0.5rem;">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="03-views.html"><span class="pager-dir">Previous</span><span class="pager-title">Unit 5.3 — Views &amp; View Options</span></a>
+        <a class="pager-card is-next" href="05-apply-operator.html" data-complete-unit="unit-5-4"><span class="pager-dir">Next</span><span class="pager-title">Unit 5.5 — The APPLY Operator</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>Chapter 5 · Unit 5.4 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Chapter 3 Overview: Joins — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch03" data-unit="overview" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Module 03</span><span>4 Subtopics · 2 Labs · ~60 min total</span></div>
+        <h1>Joins</h1>
+        <p class="lede">
+          Joins combine rows from two or more table inputs inside the <code>FROM</code> clause to produce a unified virtual result set. This chapter covers cross joins, inner joins, composite and non-equi joins, multi-join chaining, and outer joins along with how logical join phases determine which rows appear in output.
+        </p>
+
+        <div class="module-meta-strip">
+          <span>Estimated study: ~60 min</span>
+          <span>3 Lessons + Mastery Assessment</span>
+          <span>2 Interactive Labs · 10 Exercises</span>
+        </div>
+
+        <div class="objectives-box">
+          <h2>What You Will Be Able to Do</h2>
+          <ul>
+            <li>Trace cross, inner, and outer joins through their exact logical phases (Cartesian product, <code>ON</code> filter, and outer-row preservation).</li>
+            <li>Write safe ANSI SQL-92 joins, avoid accidental SQL-89 cross joins, and build number sequences with self cross joins.</li>
+            <li>Join multi-column keys cleanly, generate unique pairs with non-equi joins, and prevent 1:M fan-out overcounting in multi-join chains.</li>
+            <li>Decide accurately whether a predicate belongs in <code>ON</code> or <code>WHERE</code>, protect outer rows across 3-table chains, and count accurately with <code>COUNT(col)</code>.</li>
+          </ul>
+        </div>
+      </header>
+
+      <section aria-labelledby="h-syllabus">
+        <h2 id="h-syllabus">Chapter 3 Roadmap</h2>
+        <p>Work through each unit in order. Completion progress and quiz results sync across pages automatically.</p>
+
+        <ol class="subtopic-list">
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 3.1</span>
+            <div>
+              <a class="subtopic-title" href="01-cross-and-inner-joins.html">Cross Joins and Inner Joins</a>
+              <p class="subtopic-desc">~12 min · Logical join phases, SQL-92 vs. SQL-89 safety, self cross joins, and Join Visualizer Lab 3A.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-3-1">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 3.2</span>
+            <div>
+              <a class="subtopic-title" href="02-composite-non-equi-multi-joins.html">Composite, Non-Equi, and Multi-Join Queries</a>
+              <p class="subtopic-desc">~12 min · Multi-column keys, unique pairs with E1.empid &lt; E2.empid, written-order chaining, and 1:M fan-out.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-3-2">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 3.3</span>
+            <div>
+              <a class="subtopic-title" href="03-outer-joins.html">Outer Joins and Subtle Outer-Join Traps</a>
+              <p class="subtopic-desc">~15 min · Preserved vs. nonpreserved rows, ON vs. WHERE Lab 3B, missing dates, 3-table chains, and COUNT().</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-3-3">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 3.4</span>
+            <div>
+              <a class="subtopic-title" href="04-quiz-and-exercises.html">Knowledge Check and Practice Exercises (1–9)</a>
+              <p class="subtopic-desc">~20 min · 8 graded mastery questions plus 10 hands-on Chapter 3 exercises with progressive hints and verified T-SQL solutions.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
+          </li>
+        </ol>
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="../ch02/07-quiz-and-exercises.html"><span class="pager-dir">Previous</span><span class="pager-title">Chapter 2 Quiz &amp; Exercises</span></a>
+        <a class="pager-card is-next" href="01-cross-and-inner-joins.html"><span class="pager-dir">Next</span><span class="pager-title">Unit 3.1 — Cross &amp; Inner Joins</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>
+          Chapter 3 · Joins · Sample database: TSQLV6. Progress persists locally in browser storage.
+        </p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

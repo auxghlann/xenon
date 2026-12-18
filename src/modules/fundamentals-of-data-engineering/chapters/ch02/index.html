@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Chapter 2 Overview: The Data Engineering Lifecycle — Fundamentals of Data Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="fundamentals-of-data-engineering" data-storage-key="fde1e_progress_v1" data-chapter="ch02" data-unit="overview" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Module 02</span><span>5 Subtopics · 2 Labs · 5 Case Studies</span></div>
+        <h1>The Data Engineering Lifecycle</h1>
+        <p class="lede">
+          The <strong>data engineering lifecycle</strong> organizes cradle-to-grave data work into five technology-agnostic stages—generation, storage, ingestion, transformation, and serving—supported by six cross-cutting undercurrents. This chapter examines each stage's core engineering considerations alongside security, data management, orchestration, DataOps, architecture, and software engineering.
+        </p>
+
+        <div class="module-meta-strip">
+          <span>Estimated study: 55–70 min</span>
+          <span>5 Subtopics (10–15 min each) · 2 Labs</span>
+          <span>Audience: Completed Chapter 1</span>
+        </div>
+
+        <div class="objectives-box">
+          <h2>What You Will Be Able to Do</h2>
+          <ul>
+            <li><strong>Evaluate</strong> source systems and storage solutions by schema model, data access temperature (hot, lukewarm, cold), and workload trade-offs.</li>
+            <li><strong>Contrast</strong> batch versus streaming ingestion, push versus pull paradigms, transformation patterns, and serving tracks (analytics, ML, Reverse ETL).</li>
+            <li><strong>Apply</strong> security least-privilege practices and DAMA data management pillars—governance, metadata, quality, MDM, lineage, and privacy—across pipelines.</li>
+            <li><strong>Diagnose</strong> operational failures using the six undercurrents, including DAG orchestration, the three DataOps pillars, architecture trade-offs, and software engineering discipline.</li>
+          </ul>
+        </div>
+      </header>
+
+      <section aria-labelledby="h-syllabus">
+        <h2 id="h-syllabus">Chapter 2 Roadmap</h2>
+        <p>Start with the five lifecycle stages in Units 2.1 and 2.2, then explore the six supporting undercurrents in Units 2.3 and 2.4.</p>
+
+        <ol class="subtopic-list">
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 2.1</span>
+            <div>
+              <a class="subtopic-title" href="01-generation-and-storage.html">Lifecycle Scope, Generation &amp; Storage (~12 min)</a>
+              <p class="subtopic-desc">Data lifecycle vs. data engineering lifecycle, source system evaluation, schemaless vs. fixed schemas, storage temperatures, and Interactive Lab 2A.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-2-1">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 2.2</span>
+            <div>
+              <a class="subtopic-title" href="02-ingestion-transformation-and-serving.html">Ingestion, Transformation &amp; Serving Data (~14 min)</a>
+              <p class="subtopic-desc">Batch vs. streaming, push vs. pull and CDC, business logic and ML featurization, analytics variants (BI, operational, embedded), ML feature stores, and Reverse ETL.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-2-2">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 2.3</span>
+            <div>
+              <a class="subtopic-title" href="03-undercurrents-security-and-data-management.html">Undercurrents I: Security &amp; Data Management (~14 min)</a>
+              <p class="subtopic-desc">Least privilege and security culture, governance pillars, four metadata categories, data quality dimensions, MDM golden records, lineage, lifecycle management, and privacy.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-2-3">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 2.4</span>
+            <div>
+              <a class="subtopic-title" href="04-undercurrents-dataops-orchestration-architecture-swe.html">Undercurrents II: Orchestration, DataOps, Architecture &amp; SWE (~14 min)</a>
+              <p class="subtopic-desc">DAG orchestration vs. cron, DataOps automation/observability/incident response, architecture trade-offs, IaC and Pipelines as Code, and Interactive Lab 2B.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-2-4">Start</span>
+          </li>
+          <li class="subtopic-row">
+            <span class="subtopic-code">Unit 2.5</span>
+            <div>
+              <a class="subtopic-title" href="05-quiz-and-exercises.html">Knowledge Check &amp; Applied Case Exercises</a>
+              <p class="subtopic-desc">8 graded mastery questions (including spaced review) plus 5 realistic lifecycle and undercurrent design case studies.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
+          </li>
+        </ol>
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="../ch01/04-quiz-and-exercises.html"><span class="pager-dir">Previous</span><span class="pager-title">Chapter 1 Quiz &amp; Exercises</span></a>
+        <a class="pager-card is-next" href="01-generation-and-storage.html"><span class="pager-dir">Next</span><span class="pager-title">Unit 2.1 — Generation &amp; Storage</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>Chapter 2 · The Data Engineering Lifecycle · Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

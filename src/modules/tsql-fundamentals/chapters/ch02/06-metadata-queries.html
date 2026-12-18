@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Unit 2.6: Querying Metadata — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-6" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-6">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 2</span><span>Unit 2.6 · ~11 min</span></div>
+        <h1 id="h-unit-2-6">Querying Metadata</h1>
+
+        <p class="lede">
+          SQL Server exposes database structure—tables, columns, types, collations, nullability, constraints, and server properties—through three metadata interfaces: SQL Server <strong>catalog views</strong> (<code>sys.*</code>), standard <strong><code>INFORMATION_SCHEMA</code> views</strong>, and <strong>system stored procedures and property functions</strong>.
+        </p>
+
+        <h2 class="unit-subhead">1. Three Metadata Interfaces Compared</h2>
+        <p>
+          Choose the interface that matches whether you need complete SQL Server internals, cross-database SQL portability, or quick ad-hoc inspection:
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-meta-ifaces" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-meta-ifaces">Comparing SQL Server's Three Metadata Interfaces</caption>
+            <thead>
+              <tr><th>Interface</th><th>Standard?</th><th>Best Used For</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Catalog Views (<code>sys.*</code>)</th>
+                <td data-label="Standard?">No (SQL Server)</td>
+                <td data-label="Best For">Complete, authoritative SQL Server metadata—including SQL Server-specific features such as indexes, partitioning, and filtered constraints.</td>
+              </tr>
+              <tr>
+                <th><code>INFORMATION_SCHEMA.*</code></th>
+                <td data-label="Standard?">Yes (SQL standard)</td>
+                <td data-label="Best For">Portable cross-RDBMS metadata queries (tables, columns, views); omits SQL Server-specific concepts such as indexing.</td>
+              </tr>
+              <tr>
+                <th>System Procs &amp; Property Functions</th>
+                <td data-label="Standard?">No (SQL Server)</td>
+                <td data-label="Best For">Digested human-readable object inspection (<code>sp_help</code>) and quick scalar checks (<code>SERVERPROPERTY</code>, <code>OBJECTPROPERTY</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Querying Tables and Columns via sys.* and INFORMATION_SCHEMA</h2>
+        <p>
+          Catalog views store numeric internal IDs (<code>schema_id</code>, <code>object_id</code>, <code>system_type_id</code>) that you translate with helper functions like <code>SCHEMA_NAME()</code>, <code>OBJECT_ID()</code>, and <code>TYPE_NAME()</code>. Notice in <code>sys.columns</code> that <code>max_length</code> is always reported in <strong>bytes</strong> (so <code>NVARCHAR(40)</code> displays <code>max_length = 80</code>), whereas <code>INFORMATION_SCHEMA.COLUMNS.CHARACTER_MAXIMUM_LENGTH</code> reports <em>characters</em> (<code>40</code>):
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · Listing All Tables and Inspecting Sales.Orders Columns via sys.*</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">USE TSQLV6;
+
+-- All 11 user tables in TSQLV6 with schema names
+SELECT SCHEMA_NAME(schema_id) AS table_schema_name, name AS table_name
+FROM sys.tables;
+
+-- Column metadata for Sales.Orders via sys.columns
+SELECT
+  name AS column_name,
+  TYPE_NAME(system_type_id) AS column_type,
+  max_length,
+  collation_name,
+  is_nullable
+FROM sys.columns
+WHERE object_id = OBJECT_ID(N'Sales.Orders');</code></pre>
+        </figure>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-syscols" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-syscols">Abbreviated Output of sys.columns for Sales.Orders (Note max_length in Bytes!)</caption>
+            <thead>
+              <tr><th>column_name</th><th>column_type</th><th>max_length</th><th>collation_name</th><th>is_nullable</th></tr>
+            </thead>
+            <tbody>
+              <tr><th><code>orderid</code></th><td data-label="Type"><code>int</code></td><td data-label="Bytes">4</td><td data-label="Collation"><code>NULL</code></td><td data-label="Nullable">0</td></tr>
+              <tr><th><code>custid</code></th><td data-label="Type"><code>int</code></td><td data-label="Bytes">4</td><td data-label="Collation"><code>NULL</code></td><td data-label="Nullable">1</td></tr>
+              <tr><th><code>orderdate</code></th><td data-label="Type"><code>date</code></td><td data-label="Bytes">3</td><td data-label="Collation"><code>NULL</code></td><td data-label="Nullable">0</td></tr>
+              <tr><th><code>shipname</code></th><td data-label="Type"><code>nvarchar</code></td><td data-label="Bytes">80 (40 byte pairs)</td><td data-label="Collation"><code>Latin1_General_CI_AS</code></td><td data-label="Nullable">0</td></tr>
+              <tr><th><code>shipregion</code></th><td data-label="Type"><code>nvarchar</code></td><td data-label="Bytes">30 (15 byte pairs)</td><td data-label="Collation"><code>Latin1_General_CI_AS</code></td><td data-label="Nullable">1</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · Portable Standard Equivalents via INFORMATION_SCHEMA</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- List base tables only (excluding views)
+SELECT TABLE_SCHEMA, TABLE_NAME
+FROM INFORMATION_SCHEMA.TABLES
+WHERE TABLE_TYPE = N'BASE TABLE';
+
+-- List columns of Sales.Orders
+SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH,
+  COLLATION_NAME, IS_NULLABLE
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_SCHEMA = N'Sales'
+  AND TABLE_NAME = N'Orders';</code></pre>
+        </figure>
+
+        <h2 class="unit-subhead">3. System Stored Procedures and Property Functions</h2>
+        <p>
+          For interactive exploration in SSMS or Azure Data Studio, system stored procedures return formatted summaries, while scalar property functions inspect instance, database, object, or column traits inside a single <code>SELECT</code>:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · System Stored Procedures and Scalar Property Functions</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Quick interactive object inspection
+EXEC sys.sp_tables;
+EXEC sys.sp_help           @objname = N'Sales.Orders';
+EXEC sys.sp_columns        @table_name = N'Orders', @table_owner = N'Sales';
+EXEC sys.sp_helpconstraint @objname = N'Sales.Orders';
+
+-- Scalar property checks (instance, database, object, column)
+SELECT
+  SERVERPROPERTY('Collation')                                     AS instance_collation,
+  DATABASEPROPERTYEX(N'TSQLV6', 'Collation')                      AS db_collation,
+  OBJECTPROPERTY(OBJECT_ID(N'Sales.Orders'), 'TableHasPrimaryKey') AS has_pk,          -- 1
+  COLUMNPROPERTY(OBJECT_ID(N'Sales.Orders'), N'shipcountry', 'AllowsNull') AS allows_null; -- 0</code></pre>
+        </figure>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Column <code>shipname</code> in <code>Sales.Orders</code> is defined as <code>NVARCHAR(40)</code>. What value does <code>sys.columns.max_length</code> report for <code>shipname</code>?
+          </p>
+          <div class="predict-options" role="group" aria-label="sys.columns max_length NVARCHAR prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="INFORMATION_SCHEMA.COLUMNS.CHARACTER_MAXIMUM_LENGTH reports 40, whereas sys.columns.max_length always reports bytes (2 bytes per byte pair for NVARCHAR)."><code>40</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. sys.columns.max_length reports byte length, so NVARCHAR(40) reports 80 bytes (40 byte pairs * 2)."><code>80</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="-1 is reported only for MAX columns (VARCHAR(MAX) / NVARCHAR(MAX)), not fixed-limit NVARCHAR(40)."><code>-1</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take · Default to sys.* for SQL Server Audits</div>
+          <p>
+            Whenever you write diagnostic queries or schema audits specifically for SQL Server or Azure SQL, query <code>sys.*</code> catalog views directly—they are faster, complete, and never miss SQL Server-specific metadata like indexes, filtered constraints, or exact byte lengths. Keep <code>EXEC sys.sp_help</code> handy for fast interactive table lookups.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c26">
+          <h2 id="h-c26">Conclusion</h2>
+          <p>
+            Catalog views (<code>sys.tables</code>, <code>sys.columns</code>) provide complete SQL Server metadata, <code>INFORMATION_SCHEMA</code> views offer portable standard metadata, and system procedures and property functions surface digested summaries and scalar checks in one call.
+          </p>
+          <p>
+            That finishes all teaching units for Chapter 2. Continue to Unit 2.7 to test your single-table querying skills with the Chapter 2 Knowledge Check and 10 hands-on practice exercises.
+          </p>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc26">
+          <div class="quick-check-head">
+            <h2 id="h-qc26">Quick Check · Unit 2.6</h2>
+            <p>Verify metadata view differences and property functions.</p>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="INFORMATION_SCHEMA follows the SQL standard, which omits vendor-specific physical storage objects such as indexes; use sys.indexes and other sys.* catalog views instead.">
+            <div class="quiz-q-num">Question 1 of 2</div>
+            <p class="quiz-prompt">Why should you query <code>sys.*</code> catalog views instead of <code>INFORMATION_SCHEMA</code> when auditing table indexes in SQL Server?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Unit 2.6 Question 1</legend>
+              <label class="quiz-option"><input type="radio" name="qc26-1" value="a"> <code>INFORMATION_SCHEMA</code> covers only standard SQL metadata and omits indexes.</label>
+              <label class="quiz-option" data-feedback="INFORMATION_SCHEMA views are read-only system views that never alter user tables or require elevated write roles."><input type="radio" name="qc26-1" value="b"> <code>INFORMATION_SCHEMA</code> requires sysadmin rights whereas <code>sys.*</code> does not.</label>
+              <label class="quiz-option" data-feedback="INFORMATION_SCHEMA is still supported in SQL Server 2022 and Azure SQL Database; its limitation is scope, not removal."><input type="radio" name="qc26-1" value="c"> <code>INFORMATION_SCHEMA</code> was removed in SQL Server 2022.</label>
+              <label class="quiz-option" data-feedback="INFORMATION_SCHEMA.TABLES covers all schemas in the current database, not just dbo."><input type="radio" name="qc26-1" value="d"> <code>INFORMATION_SCHEMA</code> returns objects only from the <code>dbo</code> schema.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="DATABASEPROPERTYEX returns database-level properties (such as collation), whereas SERVERPROPERTY checks instance-level properties and OBJECTPROPERTY checks table/object properties.">
+            <div class="quiz-q-num">Question 2 of 2</div>
+            <p class="quiz-prompt">Which property function returns the effective collation of the <code>TSQLV6</code> database?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Unit 2.6 Question 2</legend>
+              <label class="quiz-option" data-feedback="SERVERPROPERTY('Collation') returns the SQL Server instance collation, which can differ from a user database's collation."><input type="radio" name="qc26-2" value="a"> <code>SERVERPROPERTY('Collation')</code></label>
+              <label class="quiz-option" data-feedback="OBJECTPROPERTY inspects an individual table or schema-scoped object, not a database."><input type="radio" name="qc26-2" value="b"> <code>OBJECTPROPERTY(OBJECT_ID(N'TSQLV6'), 'Collation')</code></label>
+              <label class="quiz-option"><input type="radio" name="qc26-2" value="c"> <code>DATABASEPROPERTYEX(N'TSQLV6', 'Collation')</code></label>
+              <label class="quiz-option" data-feedback="COLUMNPROPERTY inspects a specific column on a table rather than database-level properties."><input type="radio" name="qc26-2" value="d"> <code>COLUMNPROPERTY(N'TSQLV6', 'Collation')</code></label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="05b-date-time-functions-and-zones.html"><span class="pager-dir">Previous</span><span class="pager-title">2.5b Date/Time Functions &amp; Time Zones</span></a>
+        <a class="pager-card is-next" href="07-quiz-and-exercises.html" data-complete-unit="unit-2-6"><span class="pager-dir">Next</span><span class="pager-title">Unit 2.7 — Quiz &amp; Practice Exercises (1–10)</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>Chapter 2 · Unit 2.6 · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

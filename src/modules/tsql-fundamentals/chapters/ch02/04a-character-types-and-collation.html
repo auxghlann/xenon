@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Sub-Lesson 2.4a: Character Data Types & Collation — T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-4a" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-4a">
+        <div class="unit-meta-line"><span class="unit-meta-pill">Chapter 2</span><span>Sub-Lesson 2.4a · ~13 min</span></div>
+        <h1 id="h-unit-2-4a">Character Data Types, Unicode Encoding, and Collation</h1>
+
+        <p class="lede">
+          SQL Server stores text using two character-type families—regular (<code>CHAR</code>/<code>VARCHAR</code>) and National/N-kind (<code>NCHAR</code>/<code>NVARCHAR</code>)—whose encoding, storage footprint, sorting, and case sensitivity are governed by <strong>collation</strong>. This sub-lesson covers fixed vs. variable sizing, UTF-8 vs. UTF-16/UCS-2, <code>MAX</code> storage thresholds, the four-level collation hierarchy, and identifier quoting.
+        </p>
+
+        <h2 class="unit-subhead">1. Regular vs. N-Kind Types and Unicode Encoding</h2>
+        <p>
+          SQL Server splits character types into <strong>regular types</strong> (<code>CHAR</code>, <code>VARCHAR</code>, literals written as <code>'text'</code>) and <strong>N-kind types</strong> (<code>NCHAR</code>, <code>NVARCHAR</code>, literals prefixed with <code>N'text'</code>). Their sizing units and encodings differ fundamentally:
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-char-types" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-char-types">Character Data Types: Sizing Units, Encodings, and Storage Trade-Offs</caption>
+            <thead>
+              <tr><th>Type</th><th>Length Behavior</th><th>Size Unit <code>(n)</code></th><th>Encoding &amp; Unicode Support</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th><code>CHAR(n)</code></th>
+                <td data-label="Length">Fixed (always reserves full <code>n</code> bytes; avoids row-expansion splits on update)</td>
+                <td data-label="Unit"><code>n</code> <strong>bytes</strong> (1–8,000)</td>
+                <td data-label="Encoding">Code-page subset before SQL 2019; full Unicode with <strong>UTF-8</strong> collation (<code>_UTF8</code>) in SQL 2019+ (1 byte for ASCII 0–127).</td>
+              </tr>
+              <tr>
+                <th><code>VARCHAR(n | MAX)</code></th>
+                <td data-label="Length">Variable (actual bytes + 2-byte offset; faster reads, possible row expansion on update)</td>
+                <td data-label="Unit"><code>n</code> <strong>bytes</strong> or <code>MAX</code> (up to 2 GB)</td>
+                <td data-label="Encoding">Same as <code>CHAR</code>. Very compact for mostly English/ASCII text under a <code>_UTF8</code> collation.</td>
+              </tr>
+              <tr>
+                <th><code>NCHAR(n)</code></th>
+                <td data-label="Length">Fixed (always reserves <code>2 * n</code> bytes)</td>
+                <td data-label="Unit"><code>n</code> <strong>byte pairs</strong> (1–4,000)</td>
+                <td data-label="Encoding"><strong>UTF-16</strong> (full Unicode) with supplementary-character (<code>_SC</code>) collation; otherwise <strong>UCS-2</strong> subset. More economical than UTF-8 for East Asian scripts.</td>
+              </tr>
+              <tr>
+                <th><code>NVARCHAR(n | MAX)</code></th>
+                <td data-label="Length">Variable (actual byte pairs + 2-byte offset)</td>
+                <td data-label="Unit"><code>n</code> <strong>byte pairs</strong> or <code>MAX</code> (up to 2 GB)</td>
+                <td data-label="Encoding">Same as <code>NCHAR</code>. Always prefix literals with <code>N'...'</code> to avoid implicit conversions that hurt index seeks.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Notice a critical subtlety: <code>VARCHAR(10)</code> means 10 <strong>bytes</strong> (not necessarily 10 characters if multi-byte UTF-8 glyphs are stored), and <code>NVARCHAR(10)</code> means 10 <strong>byte pairs</strong> (20 bytes, not necessarily 10 characters if UTF-16 surrogate pairs are stored). For <code>VARCHAR(MAX)</code> and <code>NVARCHAR(MAX)</code>, values up to <strong>8,000 bytes</strong> (by default) stay inline in the data row; anything larger moves off-row into Large Object (LOB) storage up to 2 GB.
+        </p>
+
+        <h2 class="unit-subhead">2. Anatomy of a Collation and the Four-Level Hierarchy</h2>
+        <p>
+          A <strong>collation</strong> bundles language/code-page support, sorting order, case sensitivity, and accent sensitivity. Query <code>SELECT name, description FROM sys.fn_helpcollations();</code> to inspect every supported collation. Breaking down <code>Latin1_General_CI_AS</code>:
+        </p>
+        <ul>
+          <li><strong><code>Latin1_General</code>:</strong> Code page 1252 (English, German, and most Western European characters).</li>
+          <li><strong>Dictionary sort (default):</strong> Because <code>BIN</code> is absent, characters sort in dictionary order (<code>A</code> and <code>a</code> &lt; <code>B</code> and <code>b</code>), whereas <code>BIN</code> sorts by raw binary code points (<code>A &lt; B &lt; a &lt; b</code>).</li>
+          <li><strong><code>CI</code> / <code>CS</code>:</strong> Case-insensitive (<code>a = A</code>) vs. case-sensitive (<code>a &lt;&gt; A</code>).</li>
+          <li><strong><code>AS</code> / <code>AI</code>:</strong> Accent-sensitive (<code>à &lt;&gt; ä</code>) vs. accent-insensitive.</li>
+        </ul>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 2.3 · Four-Level Collation Resolution Hierarchy (Lowest Level Wins)</span>
+            <span class="diagram-tag">Hierarchy</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 156" role="img" aria-labelledby="svg-t-24a svg-d-24a">
+              <title id="svg-t-24a">SQL Server Four-Level Collation Precedence</title>
+              <desc id="svg-d-24a">Four sequential boxes showing Instance collation flowing to Database collation, Column collation, and Expression COLLATE clause as the highest-priority override.</desc>
+              <defs>
+                <marker id="arr-24a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="svg-arrow-accent"/>
+                </marker>
+              </defs>
+
+              <rect x="16" y="20" width="166" height="114" rx="8" class="svg-seq-1"/>
+              <text x="99" y="44" text-anchor="middle" class="svg-title svg-text-seq-1">1. Instance</text>
+              <text x="99" y="66" text-anchor="middle" class="svg-sub">System DBs &amp; default</text>
+              <text x="99" y="84" text-anchor="middle" class="svg-sub">for user DBs + all</text>
+              <text x="99" y="102" text-anchor="middle" class="svg-mono-sm">@variables/@params</text>
+
+              <line x1="182" y1="77" x2="206" y2="77" class="svg-line-accent" marker-end="url(#arr-24a)"/>
+
+              <rect x="210" y="20" width="166" height="114" rx="8" class="svg-seq-2"/>
+              <text x="293" y="44" text-anchor="middle" class="svg-title svg-text-seq-2">2. Database</text>
+              <text x="293" y="66" text-anchor="middle" class="svg-sub">Controls object &amp;</text>
+              <text x="293" y="84" text-anchor="middle" class="svg-sub">column metadata</text>
+              <text x="293" y="102" text-anchor="middle" class="svg-muted">(T1 vs. t1 names)</text>
+
+              <line x1="376" y1="77" x2="400" y2="77" class="svg-line-accent" marker-end="url(#arr-24a)"/>
+
+              <rect x="404" y="20" width="160" height="114" rx="8" class="svg-seq-4"/>
+              <text x="484" y="44" text-anchor="middle" class="svg-title svg-text-seq-4">3. Column</text>
+              <text x="484" y="66" text-anchor="middle" class="svg-sub">Set via COLLATE</text>
+              <text x="484" y="84" text-anchor="middle" class="svg-sub">in CREATE TABLE</text>
+              <text x="484" y="102" text-anchor="middle" class="svg-muted">Overrides DB default</text>
+
+              <line x1="564" y1="77" x2="588" y2="77" class="svg-line-accent" marker-end="url(#arr-24a)"/>
+
+              <rect x="592" y="20" width="152" height="114" rx="8" class="svg-seq-5"/>
+              <text x="668" y="44" text-anchor="middle" class="svg-title svg-text-seq-5">4. Expression</text>
+              <text x="668" y="66" text-anchor="middle" class="svg-mono-sm">COLLATE ...</text>
+              <text x="668" y="88" text-anchor="middle" class="svg-sub">Lowest level wins</text>
+              <text x="668" y="106" text-anchor="middle" class="svg-muted">per comparison</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            On-premises SQL Server and Azure SQL Managed Instance support all four levels (Azure SQL Database supports Database, Column, and Expression). Notice that variable/parameter names always inherit the <strong>instance</strong> collation, even inside a case-sensitive database.
+          </figcaption>
+        </figure>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">TSQLV6 · Overriding a Case-Insensitive Column to Case-Sensitive with COLLATE</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Default CI collation: matches 'Davis' (1 row returned: empid 1, Sara Davis)
+SELECT empid, firstname, lastname
+FROM HR.Employees
+WHERE lastname = N'davis';
+
+-- Expression-level override to CS: returns 0 rows because 'Davis' &lt;&gt; 'davis'
+SELECT empid, firstname, lastname
+FROM HR.Employees
+WHERE lastname COLLATE Latin1_General_CS_AS = N'davis';</code></pre>
+        </figure>
+
+        <h2 class="unit-subhead">3. Quoted Identifiers and Escaping Single Quotes</h2>
+        <p>
+          In standard SQL (enforced when <code>QUOTED_IDENTIFIER</code> is <code>ON</code>, the default in ODBC/OLE DB), <strong>single quotes</strong> delimit string literals (<code>'literal'</code>) and <strong>double quotes</strong> delimit irregular identifiers (<code>"Irregular Identifier"</code>, equivalent to T-SQL brackets <code>[Irregular Identifier]</code>). Never turn <code>QUOTED_IDENTIFIER OFF</code>—nonstandard behavior breaks indexed views and modern features.
+        </p>
+        <p>
+          To include a literal apostrophe inside a character string, <strong>double the single quote</strong>: write <code>'abc''de'</code> to store <code>abc'de</code>.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Your SQL Server instance uses a <strong>case-insensitive</strong> collation (<code>CI</code>), and you connect to a user database created with a <strong>case-sensitive</strong> collation (<code>CS</code>). You declare both <code>@p INT</code> and <code>@P INT</code> in the same batch. What happens?
+          </p>
+          <div class="predict-options" role="group" aria-label="Instance vs database variable collation prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Database collation governs table/column metadata, NOT local variable or parameter identifiers—those inherit the instance collation!">Succeeds — database CS collation treats @p and @P as distinct</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. Variable and parameter identifier casing is governed by the instance collation (CI), so SQL Server raises an error saying @P has already been declared.">Fails — variable names follow the instance's CI collation</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take · Match Literal Prefixes to Column Types</div>
+          <p>
+            If a column is <code>NVARCHAR</code>, always write <code>N'Davis'</code>; if it is <code>VARCHAR</code>, write <code>'Davis'</code> without <code>N</code>. Because <code>NVARCHAR</code> has higher data-type precedence than <code>VARCHAR</code>, comparing a <code>VARCHAR</code> column against an <code>N'...'</code> literal forces SQL Server to convert every row's column value to <code>NVARCHAR</code>—disabling index seeks!
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c24a">
+          <h2 id="h-c24a">Conclusion</h2>
+          <p>
+            Choosing between regular (<code>CHAR</code>/<code>VARCHAR</code>) and N-kind (<code>NCHAR</code>/<code>NVARCHAR</code>) types depends on length variability, script mix (UTF-8 vs. UTF-16 storage economics), and the 8,000-byte inline threshold for <code>MAX</code> types.
+          </p>
+          <p>
+            Collation flows down four levels—instance, database, column, and expression—controlling sorting, casing, and identifier resolution. Next, Sub-Lesson 2.4b works through every core T-SQL string operator and function.
+          </p>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc24a">
+          <div class="quick-check-head">
+            <h2 id="h-qc24a">Quick Check · Sub-Lesson 2.4a</h2>
+            <p>Check your mastery of UTF-8/UTF-16 sizing and collation precedence.</p>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="NVARCHAR(10) allocates up to 10 byte pairs (20 bytes), whereas VARCHAR(10) allocates up to 10 bytes—neither strictly guarantees 10 characters when multi-byte encodings or surrogate pairs are used.">
+            <div class="quiz-q-num">Question 1 of 2</div>
+            <p class="quiz-prompt">What does the number <code>10</code> specify in <code>VARCHAR(10)</code> versus <code>NVARCHAR(10)</code>?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Sub-Lesson 2.4a Question 1</legend>
+              <label class="quiz-option" data-feedback="Multi-byte UTF-8 characters and UTF-16 surrogate pairs can take multiple bytes or byte pairs, so 10 does not strictly guarantee 10 characters."><input type="radio" name="qc24a-1" value="a"> Exactly 10 characters in both types regardless of encoding.</label>
+              <label class="quiz-option"><input type="radio" name="qc24a-1" value="b"> 10 bytes in <code>VARCHAR(10)</code> and 10 byte pairs (20 bytes) in <code>NVARCHAR(10)</code>.</label>
+              <label class="quiz-option" data-feedback="This reverses the sizing units: NVARCHAR uses byte pairs (2 bytes each), not VARCHAR."><input type="radio" name="qc24a-1" value="c"> 10 byte pairs in <code>VARCHAR(10)</code> and 10 bytes in <code>NVARCHAR(10)</code>.</label>
+              <label class="quiz-option" data-feedback="Both types still have fixed upper bounds (8,000 bytes / 4,000 byte pairs); only MAX enables LOB storage up to 2 GB."><input type="radio" name="qc24a-1" value="d"> 10 kilobytes of inline storage before moving values off-row.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
+            data-explanation="An expression-level COLLATE clause sits at the bottom of the four-level hierarchy and overrides column, database, and instance collations for that comparison.">
+            <div class="quiz-q-num">Question 2 of 2</div>
+            <p class="quiz-prompt">Column <code>lastname</code> uses <code>Latin1_General_CI_AS</code>. How do you run a one-off case-sensitive search for <code>N'davis'</code> without altering the table?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Sub-Lesson 2.4a Question 2</legend>
+              <label class="quiz-option" data-feedback="LOWER() converts both sides to lowercase, making a comparison case-insensitive rather than case-sensitive."><input type="radio" name="qc24a-2" value="a"> Wrap both sides in <code>LOWER(lastname) = LOWER(N'davis')</code>.</label>
+              <label class="quiz-option" data-feedback="QUOTED_IDENTIFIER controls double quotes around identifiers, not string case sensitivity."><input type="radio" name="qc24a-2" value="b"> Run <code>SET QUOTED_IDENTIFIER ON</code> before the <code>SELECT</code>.</label>
+              <label class="quiz-option" data-feedback="Prefixing with N marks the literal as Unicode (NVARCHAR); it does not change case sensitivity."><input type="radio" name="qc24a-2" value="c"> Prefix the literal with <code>N</code> so SQL Server compares exact case.</label>
+              <label class="quiz-option"><input type="radio" name="qc24a-2" value="d"> Apply <code>WHERE lastname COLLATE Latin1_General_CS_AS = N'davis'</code>.</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+
+      </section>
+
+      <nav class="unit-pager" aria-label="Subtopic navigation">
+        <a class="pager-card" href="03d-greatest-least-all-at-once.html"><span class="pager-dir">Previous</span><span class="pager-title">2.3d GREATEST, LEAST &amp; All-at-Once</span></a>
+        <a class="pager-card is-next" href="04b-string-operators-and-functions.html" data-complete-unit="unit-2-4a"><span class="pager-dir">Next</span><span class="pager-title">2.4b String Operators &amp; Functions</span></a>
+      </nav>
+
+      <footer class="colophon">
+        <p>Chapter 2 · 2.4a Types & Collation · Sample database: TSQLV6. Progress persists locally in browser storage.</p>
+      </footer>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>
