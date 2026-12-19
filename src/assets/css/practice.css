@@ -133,25 +133,19 @@
   background: var(--bg-subtle);
 }
 
-/* Two-Column Sticky Problem Spec */
+/* Single-Column Tabbed Problem Spec */
 .practice-spec {
-  max-width: 74rem;
+  max-width: 56rem;
   margin-inline: auto;
   padding: var(--sp-6) var(--sp-5) var(--sp-12);
 }
 
-.practice-two-col {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
-  gap: var(--sp-7);
-  align-items: start;
-}
-
-.practice-main-col {
-  min-width: 0;
-}
-
 .practice-spec-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--sp-4);
   padding-bottom: var(--sp-5);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -186,6 +180,53 @@
   margin-block: 0 var(--sp-3);
 }
 
+.practice-tabs {
+  margin-block: var(--sp-4) 0;
+}
+
+.practice-tab-panel {
+  min-width: 0;
+}
+
+.practice-prose p {
+  line-height: 1.68;
+  margin-block: 0 var(--sp-4);
+}
+
+.practice-prose ul {
+  margin-block: 0 var(--sp-5);
+  padding-inline-start: 1.25rem;
+}
+
+.practice-prose li {
+  line-height: 1.65;
+  margin-block-end: var(--sp-2);
+}
+
+.practice-subhead {
+  font-size: 1rem;
+  margin-block: var(--sp-5) var(--sp-3);
+}
+
+.practice-hints-block {
+  margin-top: var(--sp-6);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.practice-dl-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  margin-bottom: var(--sp-4);
+}
+
 .practice-note {
   font-size: 0.87rem;
   color: var(--text-secondary);
@@ -202,105 +243,27 @@
   color: var(--text-muted);
 }
 
-/* Sticky Right Column: Artifacts & Contract */
-.practice-sticky-col {
-  position: sticky;
-  top: calc(var(--topbar-h) + var(--sp-5));
-  max-height: calc(100vh - var(--topbar-h) - 2.5rem);
-  overflow-y: auto;
-}
-
-.practice-contract-box {
-  padding: var(--sp-5);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-}
-
-.practice-contract-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--sp-2);
-  padding-bottom: var(--sp-3);
-  margin-bottom: var(--sp-4);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.practice-contract-head strong {
-  font-size: 0.92rem;
-  color: var(--text-primary);
-}
-
-.practice-contract-subhead {
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin: var(--sp-4) 0 var(--sp-2);
-}
-
-.practice-contract-subhead:first-of-type {
-  margin-top: 0;
-}
-
 .practice-dl-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
-  margin-bottom: var(--sp-3);
 }
 
 .practice-dl-meta-list {
-  margin: 0 0 var(--sp-3);
-  font-size: 0.78rem;
+  margin: 0;
+  font-size: 0.8rem;
   color: var(--text-muted);
 }
 
-.practice-schema-card {
-  padding: var(--sp-3);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-subtle);
-  margin-bottom: var(--sp-2);
+.practice-schema-block {
+  margin-bottom: var(--sp-5);
 }
 
-.practice-schema-card h4 {
+.practice-schema-title {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  margin: 0 0 var(--sp-1);
-}
-
-.practice-schema-cols {
-  font-size: 0.77rem;
-  color: var(--text-secondary);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.practice-schema-note {
-  margin: var(--sp-2) 0 0;
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  line-height: 1.45;
-}
-
-.practice-contract-table {
-  margin-block: 0;
-}
-
-.practice-contract-table .data-table {
-  font-size: 0.8rem;
-}
-
-.practice-contract-table .data-table th,
-.practice-contract-table .data-table td {
-  padding: 0.5rem 0.65rem;
-}
-
-.practice-contract-type {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  margin-top: 0.15rem;
+  font-size: 0.9rem;
+  margin: 0 0 var(--sp-2);
+  color: var(--text-primary);
 }
 
 .practice-hints {
@@ -311,19 +274,6 @@
 
 .practice-hints .disclosure {
   margin-block: 0;
-}
-
-@media (max-width: 64rem) {
-  .practice-two-col {
-    grid-template-columns: 1fr;
-    gap: var(--sp-5);
-  }
-
-  .practice-sticky-col {
-    position: static;
-    max-height: none;
-    overflow: visible;
-  }
 }
 
 @media (max-width: 48rem) {

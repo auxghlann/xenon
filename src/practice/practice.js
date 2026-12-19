@@ -262,90 +262,124 @@
   }
 
   /* ------------------------------------------------------------------
-   * 5. Two-Column Sticky Spec View
+   * 5. Single-Column Tabbed Spec View
    * ------------------------------------------------------------------ */
-  function renderInlineSqlSection(p) {
-    if (p.datasetMode !== "inline" || !p.inlineSql) return "";
-    return `
-      <section class="practice-section" id="sql-seed" aria-labelledby="sec-seed">
-        <h2 id="sec-seed">Input Schema &amp; Seed SQL</h2>
+  function formatRichText(str) {
+    const codeSpans = [];
+    const escaped = esc(str).replace(/`([^`]+)`/g, (_, code) => {
+      const idx = codeSpans.push(`<code>${code}</code>`) - 1;
+      return `\u0000CODE${idx}\u0000`;
+    });
+    const formatted = escaped
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    return formatted.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeSpans[Number(idx)]);
+  }
+
+  function renderSchemaTabPanel(p) {
+    let html = "";
+
+    if (p.datasets && p.datasets.length) {
+      const metaSummary = p.datasets.map((d) => `${d.label.replace(/^Download\s+/i, "")} (${d.meta})`).join(" · ");
+      html += `
+        <div class="practice-dl-banner">
+          <div>
+            <strong>Downloadable Dataset</strong>
+            <div class="practice-dl-meta-list" style="margin:0.15rem 0 0">${esc(metaSummary)}</div>
+          </div>
+          <div class="practice-dl-actions" style="margin:0">
+            ${p.datasets.map((d) => `<a class="btn btn-primary btn-sm" href="${esc(d.file)}" download>${esc(d.label)}</a>`).join("")}
+          </div>
+        </div>`;
+    }
+
+    if (p.inputSchemas && p.inputSchemas.length) {
+      html += `<h2 class="practice-subhead" style="margin-top:0">Schema Documentation</h2>`;
+      html += p.inputSchemas.map((s) => `
+        <div class="practice-schema-block">
+          <h3 class="practice-schema-title">${esc(s.name)}</h3>
+          ${s.note ? `<p class="practice-note">${formatRichText(s.note)}</p>` : ""}
+          ${s.columns && s.columns.length ? `
+            <div class="table-wrapper" style="margin-block:0">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Column</th>
+                    <th>Type</th>
+                    <th>Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${s.columns.map((c) => `
+                    <tr>
+                      <td><code>${esc(c.name)}</code></td>
+                      <td><code>${esc(c.type)}</code></td>
+                      <td>${formatRichText(c.desc)}</td>
+                    </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>` : ""}
+        </div>`).join("");
+    }
+
+    if (p.datasetMode === "inline" && p.inlineSql) {
+      html += `
+        <h2 class="practice-subhead">Seed SQL</h2>
         <p class="practice-note">Copy and run this self-contained DDL and seed script in your local SQL engine (SQL Server, PostgreSQL, DuckDB, or SQLite).</p>
-        <figure class="code-figure">
+        <figure class="code-figure" style="margin-block:0">
           <div class="code-header">
             <span class="code-label">${esc(p.inlineSqlLabel || "SQL Seed")}</span>
             <button type="button" class="btn btn-sm" data-copy-sql>Copy SQL</button>
           </div>
           <pre><code class="lang-tsql">${esc(p.inlineSql)}</code></pre>
-        </figure>
-      </section>`;
+        </figure>`;
+    }
+
+    return html;
   }
 
-  function renderStickyContract(p, done, isCase) {
-    let datasetHtml = "";
-    if (p.datasets && p.datasets.length) {
-      const metaSummary = p.datasets.map((d) => `${d.label.replace(/^Download\s+/i, "")} (${d.meta})`).join(" · ");
-      datasetHtml += `
-        <h3 class="practice-contract-subhead">Dataset Files</h3>
-        <p class="practice-dl-meta-list">${esc(metaSummary)}</p>
-        <div class="practice-dl-actions">
-          ${p.datasets.map((d) => `<a class="btn btn-primary btn-sm" href="${esc(d.file)}" download>${esc(d.label)}</a>`).join("")}
-        </div>`;
-    } else if (p.datasetMode === "inline") {
-      datasetHtml += `
-        <h3 class="practice-contract-subhead">Dataset</h3>
-        <p class="practice-dl-meta-list">${esc(p.inlineSqlLabel || p.datasetLabel)}</p>
-        <div class="practice-dl-actions">
-          <a class="btn btn-sm" href="#sql-seed" data-scroll-seed>Jump to SQL Seed</a>
+  function renderOutputTabPanel(p, isCase) {
+    let html = `
+      <h2 class="practice-subhead" style="margin-top:0">${isCase ? "Target Model Contract" : "Expected Output Schema"}</h2>
+      <p class="practice-note"><strong>Grain:</strong> ${formatRichText(p.outputGrain)}</p>
+      <div class="table-wrapper" style="margin-block:0 var(--sp-6)">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>${isCase ? "Target Table" : "Column"}</th>
+              <th>${isCase ? "Role" : "Type"}</th>
+              <th>Contract / Rule</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${p.outputSchema.map((o) => `
+              <tr>
+                <td><code>${esc(o.col)}</code></td>
+                <td><code>${esc(o.type)}</code></td>
+                <td>${formatRichText(o.rule)}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>`;
+
+    if (p.expectedResult) {
+      html += `
+        <h2 class="practice-subhead">${esc(p.expectedResult.title)}</h2>
+        <p class="practice-note">${isCase ? "Use these checkpoints to verify your local ETL pipeline output against the raw dataset." : "Your query should reproduce these exact rows and ordering against the provided seed data."}</p>
+        <div class="table-wrapper" style="margin-block:0">
+          <table class="data-table">
+            <thead>
+              <tr>${p.expectedResult.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr>
+            </thead>
+            <tbody>
+              ${p.expectedResult.rows.map((r) => `
+                <tr>${r.map((v) => `<td>${isCase ? formatRichText(v) : `<code>${esc(v)}</code>`}</td>`).join("")}</tr>`).join("")}
+            </tbody>
+          </table>
         </div>`;
     }
 
-    let inputHtml = "";
-    if (p.inputSchemas && p.inputSchemas.length) {
-      inputHtml = `
-        <h3 class="practice-contract-subhead">Input Tables</h3>
-        ${p.inputSchemas.map((s) => `
-          <div class="practice-schema-card">
-            <h4>${esc(s.name)}</h4>
-            <div class="practice-schema-cols"><code>${esc(s.cols)}</code></div>
-            ${s.note ? `<p class="practice-schema-note">${esc(s.note)}</p>` : ""}
-          </div>`).join("")}`;
-    }
-
-    return `
-      <aside class="practice-sticky-col" aria-label="Dataset and output contract">
-        <div class="practice-contract-box">
-          <div class="practice-contract-head">
-            <strong>Artifacts &amp; Contract</strong>
-            <button type="button" class="btn btn-sm practice-solve-btn${done ? " is-solved" : ""}" data-toggle-solve="${esc(p.id)}" aria-pressed="${done ? "true" : "false"}">
-              ${done ? "Solved" : "Mark as Solved"}
-            </button>
-          </div>
-          ${datasetHtml}
-          ${inputHtml}
-          <h3 class="practice-contract-subhead">${isCase ? "Target Model Contract" : "Expected Output Schema"}</h3>
-          <p class="practice-note" style="font-size:0.8rem"><strong>Grain:</strong> ${esc(p.outputGrain)}</p>
-          <div class="table-wrapper practice-contract-table">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>${isCase ? "Target Table" : "Column"}</th>
-                  <th>Contract / Rule</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${p.outputSchema.map((o) => `
-                  <tr>
-                    <td>
-                      <code>${esc(o.col)}</code>
-                      <div class="practice-contract-type">${esc(o.type)}</div>
-                    </td>
-                    <td>${esc(o.rule)}</td>
-                  </tr>`).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </aside>`;
+    return html;
   }
 
   function renderDetail(main, problem) {
@@ -358,63 +392,63 @@
     const prev = idx > 0 ? PROBLEMS[idx - 1] : null;
     const next = idx >= 0 && idx < PROBLEMS.length - 1 ? PROBLEMS[idx + 1] : null;
     const isCase = problem.format === "Case Study";
+    const schemaTabLabel = problem.datasetMode === "inline" ? "Schema & Seed SQL" : "Schema & Dataset";
 
     main.innerHTML = `
-      <div class="practice-two-col">
-        <div class="practice-main-col">
-          <header class="practice-spec-head">
-            <h1>${esc(problem.num)}. ${esc(problem.title)}</h1>
-            <div class="practice-meta-row">
-              <span class="practice-badge${isCase ? " is-case" : ""}">${esc(problem.format)}</span>
-              <span class="practice-badge">${esc(problem.topic)}</span>
-              <span class="practice-badge ${diffClass(problem.difficulty)}">${esc(problem.difficulty)}</span>
-            </div>
-            ${problem.prerequisites && problem.prerequisites.length ? `
-              <div class="practice-prereq-list">
-                <span>Prerequisites:</span>
-                ${problem.prerequisites.map((pr) => `<span class="practice-badge">${esc(pr)}</span>`).join("")}
-              </div>` : ""}
-          </header>
+      <header class="practice-spec-head">
+        <div>
+          <h1>${esc(problem.num)}. ${esc(problem.title)}</h1>
+          <div class="practice-meta-row">
+            <span class="practice-badge${isCase ? " is-case" : ""}">${esc(problem.format)}</span>
+            <span class="practice-badge">${esc(problem.topic)}</span>
+            <span class="practice-badge ${diffClass(problem.difficulty)}">${esc(problem.difficulty)}</span>
+          </div>
+          ${problem.prerequisites && problem.prerequisites.length ? `
+            <div class="practice-prereq-list">
+              <span>Prerequisites:</span>
+              ${problem.prerequisites.map((pr) => `<span class="practice-badge">${esc(pr)}</span>`).join("")}
+            </div>` : ""}
+        </div>
+        <button type="button" class="btn btn-sm practice-solve-btn${done ? " is-solved" : ""}" data-toggle-solve="${esc(problem.id)}" aria-pressed="${done ? "true" : "false"}">
+          ${done ? "Solved" : "Mark as Solved"}
+        </button>
+      </header>
 
-          <section class="practice-section" aria-labelledby="sec-statement">
-            <h2 id="sec-statement">Problem Statement</h2>
-            <p>${esc(problem.statement)}</p>
-            <ul>
-              ${problem.constraints.map((c) => `<li>${esc(c)}</li>`).join("")}
-            </ul>
+      <div class="tabs practice-tabs">
+        <div class="tablist" role="tablist" aria-label="Problem sections">
+          <button type="button" id="tab-statement" role="tab" aria-selected="true" aria-controls="panel-statement">Problem Statement</button>
+          <button type="button" id="tab-schema" role="tab" aria-selected="false" aria-controls="panel-schema">${schemaTabLabel}</button>
+          <button type="button" id="tab-output" role="tab" aria-selected="false" aria-controls="panel-output">Expected Output</button>
+        </div>
+        <div class="tab-panels">
+          <section id="panel-statement" role="tabpanel" aria-labelledby="tab-statement" class="practice-tab-panel">
+            <div class="practice-prose">
+              <p>${formatRichText(problem.statement)}</p>
+              <h2 class="practice-subhead">Requirements</h2>
+              <ul>
+                ${problem.constraints.map((c) => `<li>${formatRichText(c)}</li>`).join("")}
+              </ul>
+            </div>
+            <div class="practice-hints-block">
+              <h2 class="practice-subhead">Progressive Hints</h2>
+              <div class="practice-hints">
+                ${problem.hints.map((h) => `
+                  <details class="disclosure">
+                    <summary>${esc(h.title)}</summary>
+                    <div class="disclosure-body"><p>${formatRichText(h.body)}</p></div>
+                  </details>`).join("")}
+              </div>
+            </div>
           </section>
 
-          ${renderInlineSqlSection(problem)}
+          <section id="panel-schema" role="tabpanel" aria-labelledby="tab-schema" class="practice-tab-panel" hidden="until-found">
+            ${renderSchemaTabPanel(problem)}
+          </section>
 
-          ${problem.expectedResult ? `
-            <section class="practice-section" aria-labelledby="sec-expected">
-              <h2 id="sec-expected">${esc(problem.expectedResult.title)}</h2>
-              <div class="table-wrapper">
-                <table class="data-table">
-                  <thead>
-                    <tr>${problem.expectedResult.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr>
-                  </thead>
-                  <tbody>
-                    ${problem.expectedResult.rows.map((r) => `
-                      <tr>${r.map((v) => `<td>${isCase ? esc(v) : `<code>${esc(v)}</code>`}</td>`).join("")}</tr>`).join("")}
-                  </tbody>
-                </table>
-              </div>
-            </section>` : ""}
-
-          <section class="practice-section" aria-labelledby="sec-hints">
-            <h2 id="sec-hints">Progressive Hints</h2>
-            <div class="practice-hints">
-              ${problem.hints.map((h) => `
-                <details class="disclosure">
-                  <summary>${esc(h.title)}</summary>
-                  <div class="disclosure-body"><p>${esc(h.body)}</p></div>
-                </details>`).join("")}
-            </div>
+          <section id="panel-output" role="tabpanel" aria-labelledby="tab-output" class="practice-tab-panel" hidden="until-found">
+            ${renderOutputTabPanel(problem, isCase)}
           </section>
         </div>
-
-        ${renderStickyContract(problem, done, isCase)}
       </div>
 
       <nav class="unit-pager" aria-label="Problem navigation">
@@ -439,23 +473,18 @@
       </nav>
     `;
 
-    // Highlight inline SQL seed & wire Copy button via shared platform runtime
+    // Wire shared platform ARIA tabs + SQL syntax highlighting & Copy button
+    if (LM.initTabs) LM.initTabs(main);
     if (LM.initCodeBlocks) LM.initCodeBlocks(main);
 
     const solveBtn = main.querySelector("[data-toggle-solve]");
     if (solveBtn) {
       solveBtn.addEventListener("click", () => {
         toggleSolved(problem.id);
-        renderDetail(main, problem);
-      });
-    }
-
-    const scrollSeed = main.querySelector("[data-scroll-seed]");
-    if (scrollSeed) {
-      scrollSeed.addEventListener("click", (e) => {
-        e.preventDefault();
-        const target = document.getElementById("sql-seed");
-        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        const nowSolved = isSolved(problem.id);
+        solveBtn.classList.toggle("is-solved", nowSolved);
+        solveBtn.setAttribute("aria-pressed", nowSolved ? "true" : "false");
+        solveBtn.textContent = nowSolved ? "Solved" : "Mark as Solved";
       });
     }
 
