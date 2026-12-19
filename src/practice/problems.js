@@ -18,14 +18,37 @@
       prerequisites: ["LEFT JOIN predicate placement", "COUNT(col) vs COUNT(*)", "COALESCE"],
       datasetMode: "inline",
       datasetLabel: "Inline SQL (14 rows)",
-      statement: "Operations wants a March fulfillment ledger covering every active account in the accounts table. For each active account, count how many shipments reached 'DELIVERED' status and sum their delivered net_amount. Active accounts with no delivered shipments must still appear with 0 shipments and 0.00 revenue.",
+      statement: "Operations needs a March fulfillment ledger covering **every active account** in `accounts`. For each active customer, report how many shipments were successfully delivered and the total delivered revenue. Active accounts with *no delivered shipments at all*—whether they had zero orders or only cancelled and in-transit shipments—must still appear in the ledger with zero counts and zero revenue.",
       constraints: [
-        "Include only accounts where is_active = 1.",
-        "Count and sum only shipments where status = 'DELIVERED' (exclude 'CANCELLED' and 'IN_TRANSIT').",
-        "Active accounts with zero matching delivered shipments must return delivered_shipments = 0 and delivered_revenue = 0.00 (never NULL).",
-        "Order results by delivered_revenue DESC, then account_id ASC."
+        "Include only **active accounts** (`is_active` is `1`); exclude inactive legacy accounts.",
+        "Count and total only shipments whose `status` is `DELIVERED`, ignoring `CANCELLED` and `IN_TRANSIT` records.",
+        "Active accounts with no delivered shipments must display `0` for `delivered_shipments` and `0.00` for `delivered_revenue` rather than blank or `NULL` values.",
+        "Sort the report from **highest to lowest** `delivered_revenue`, breaking ties by `account_id` in ascending order."
       ],
       inlineSqlLabel: "ANSI SQL Seed (accounts: 5 rows, shipments: 9 rows)",
+      inputSchemas: [
+        {
+          name: "accounts (5 rows)",
+          note: "Customer master table containing both active (`1`) and inactive (`0`) B2B accounts.",
+          columns: [
+            { name: "account_id", type: "INT (PK)", desc: "Unique account identifier" },
+            { name: "company_name", type: "VARCHAR(60)", desc: "Account display name" },
+            { name: "region", type: "VARCHAR(20)", desc: "Assigned sales region (`West`, `East`, `South`)" },
+            { name: "is_active", type: "INT", desc: "Active flag: `1` = active, `0` = inactive" }
+          ]
+        },
+        {
+          name: "shipments (9 rows)",
+          note: "March shipment log linked to `accounts.account_id`. Includes delivered, in-transit, and cancelled shipments.",
+          columns: [
+            { name: "shipment_id", type: "INT (PK)", desc: "Unique shipment identifier" },
+            { name: "account_id", type: "INT (FK)", desc: "References `accounts.account_id`" },
+            { name: "ship_date", type: "DATE", desc: "Shipment dispatch date" },
+            { name: "status", type: "VARCHAR(20)", desc: "Lifecycle status: `DELIVERED`, `IN_TRANSIT`, or `CANCELLED`" },
+            { name: "net_amount", type: "DECIMAL(10,2)", desc: "Net invoice value of the shipment in USD" }
+          ]
+        }
+      ],
       inlineSql: `CREATE TABLE accounts (
     account_id   INT         NOT NULL PRIMARY KEY,
     company_name VARCHAR(60) NOT NULL,
@@ -104,17 +127,25 @@ INSERT INTO shipments (shipment_id, account_id, ship_date, status, net_amount) V
       inputSchemas: [
         {
           name: "pos_transactions (36 rows)",
-          cols: "txn_id INT PK, store_code VARCHAR(10), category VARCHAR(30), txn_type VARCHAR(10), gross_amount DECIMAL(10,2), cost_amount DECIMAL(10,2), txn_date DATE",
-          note: "txn_type is 'SALE' or 'RETURN'. Both sales and returns store positive gross_amount and cost_amount values."
+          note: "Point-of-sale transaction ledger across 3 stores and 6 categories. Both sales and returns store **positive** `gross_amount` and `cost_amount` values.",
+          columns: [
+            { name: "txn_id", type: "INT (PK)", desc: "Unique transaction identifier" },
+            { name: "store_code", type: "VARCHAR(10)", desc: "Retail branch code (`NYC-01`, `CHI-02`, `AUS-03`)" },
+            { name: "category", type: "VARCHAR(30)", desc: "Merchandising category name" },
+            { name: "txn_type", type: "VARCHAR(10)", desc: "Transaction direction: `SALE` or `RETURN`" },
+            { name: "gross_amount", type: "DECIMAL(10,2)", desc: "Positive gross dollar amount of the sale or return" },
+            { name: "cost_amount", type: "DECIMAL(10,2)", desc: "Positive cost of goods associated with the transaction" },
+            { name: "txn_date", type: "DATE", desc: "Transaction calendar date" }
+          ]
         }
       ],
-      statement: "Merchandising needs a category profitability and return-rate audit across all stores. Because returns are recorded as positive dollar figures with txn_type = 'RETURN', your query must subtract returns from sales to compute net revenue and net cost, then flag high-return categories.",
+      statement: "Merchandising is auditing category profitability and return rates across all retail stores. In `pos_transactions`, *both* sales and returns are logged as **positive dollar amounts**, distinguished only by `txn_type`. Produce a category summary that nets out returns against sales and highlights the categories with the highest return rates.",
       constraints: [
-        "net_revenue = SUM(SALE gross_amount) - SUM(RETURN gross_amount); net_cost = SUM(SALE cost_amount) - SUM(RETURN cost_amount).",
-        "net_margin_pct = ROUND((net_revenue - net_cost) * 100.0 / net_revenue, 2).",
-        "return_rate_pct = ROUND(SUM(RETURN gross_amount) * 100.0 / SUM(SALE gross_amount), 2); categories with zero returns must report 0.00.",
-        "Return only categories with at least 3 SALE transactions AND net_revenue >= 500.00.",
-        "Order by return_rate_pct DESC, then category ASC."
+        "Compute **net revenue** by subtracting total returned gross dollars from total sale gross dollars, and compute **net cost** the same way across `cost_amount`.",
+        "Express **net margin** (`net_margin_pct`) as net profit as a percentage of net revenue, rounded to **two decimal places**.",
+        "Express **return rate** (`return_rate_pct`) as returned gross dollars as a percentage of total sale gross dollars, rounded to **two decimal places**. Categories with zero returns must report `0.00`.",
+        "Include only qualifying categories that recorded **at least 3 sales** and generated **at least 500.00** in net revenue.",
+        "Sort from **highest to lowest** `return_rate_pct`, breaking ties alphabetically by `category`."
       ],
       outputGrain: "1 row per qualifying category. Ordered by return_rate_pct DESC, category ASC.",
       outputSchema: [
@@ -161,16 +192,29 @@ INSERT INTO shipments (shipment_id, account_id, ship_date, status, net_amount) V
       prerequisites: ["Half-open date ranges", "Timestamp difference arithmetic", "NULL-safe CASE logic"],
       datasetMode: "inline",
       datasetLabel: "Inline SQL (12 rows)",
-      statement: "Support leadership reviews first-response SLA compliance for all tickets opened during March 2025 (UTC). Calculate each ticket's elapsed response time in whole minutes, classify whether the SLA target was met, and flag whether the first response occurred on the same UTC calendar date as ticket creation.",
+      statement: "Support leadership is auditing first-response service-level compliance for **all tickets opened during March 2025 (UTC)**. For each qualifying ticket in `support_tickets`, measure how many whole minutes elapsed before the first agent reply, determine whether the response met its priority target, and flag whether that reply happened on the *same UTC calendar day* the ticket was opened.",
       constraints: [
-        "Include only tickets opened in March 2025: opened_at >= '2025-03-01 00:00:00' AND opened_at < '2025-04-01 00:00:00'.",
-        "SLA targets by priority: P1 = 30 minutes, P2 = 120 minutes, P3 = 480 minutes.",
-        "response_minutes is the whole-minute elapsed duration from opened_at to first_response_at (NULL if first_response_at IS NULL).",
-        "sla_status is 'UNACKNOWLEDGED' when first_response_at IS NULL, 'BREACHED' when response_minutes > sla_target_min, and 'MET' when response_minutes <= sla_target_min (exact boundary counts as MET).",
-        "is_same_utc_day is 1 if opened_at and first_response_at share the same calendar date, 0 if they cross midnight, and NULL if unacknowledged.",
-        "Order by opened_at ASC, then ticket_id ASC."
+        "Include **every ticket opened in March 2025**, including late-night tickets opened minutes before midnight on March 31, while excluding February and April tickets.",
+        "Apply first-response targets by priority: **30 minutes** for `P1`, **120 minutes** for `P2`, and **480 minutes** for `P3`.",
+        "Calculate `response_minutes` as the whole-minute elapsed duration between `opened_at` and `first_response_at`, leaving it `NULL` when no response exists yet.",
+        "Classify `sla_status` as `UNACKNOWLEDGED` when no first response has been logged, `BREACHED` when elapsed time *strictly exceeds* the priority target, and `MET` when the response arrives within or *exactly on* the target.",
+        "Set `is_same_utc_day` to `1` if the ticket was opened and first answered on the same UTC date, `0` if the response crossed midnight into a later date, and `NULL` if unacknowledged.",
+        "Sort chronologically by `opened_at`, breaking ties by `ticket_id` ascending."
       ],
       inlineSqlLabel: "ANSI SQL Seed (support_tickets: 12 rows)",
+      inputSchemas: [
+        {
+          name: "support_tickets (12 rows)",
+          note: "All timestamps are recorded in **UTC**. Includes tickets opened in late February, March, and early April, plus unacknowledged and midnight-crossing tickets.",
+          columns: [
+            { name: "ticket_id", type: "INT (PK)", desc: "Unique support ticket identifier" },
+            { name: "priority", type: "VARCHAR(5)", desc: "Severity tier: `P1` (30m SLA), `P2` (120m SLA), or `P3` (480m SLA)" },
+            { name: "opened_at", type: "TIMESTAMP", desc: "UTC timestamp when the ticket was created" },
+            { name: "first_response_at", type: "TIMESTAMP (NULL)", desc: "UTC timestamp of first agent reply; `NULL` if still unacknowledged" },
+            { name: "resolved_at", type: "TIMESTAMP (NULL)", desc: "UTC timestamp of resolution; `NULL` if still open" }
+          ]
+        }
+      ],
       inlineSql: `CREATE TABLE support_tickets (
     ticket_id         INT         NOT NULL PRIMARY KEY,
     priority          VARCHAR(5)  NOT NULL, -- 'P1', 'P2', 'P3'
@@ -239,15 +283,27 @@ INSERT INTO support_tickets (ticket_id, priority, opened_at, first_response_at, 
       prerequisites: ["TRIM / UPPER / LOWER", "Delimiter search & SUBSTRING", "Safe numeric casting"],
       datasetMode: "inline",
       datasetLabel: "Inline SQL (11 rows)",
-      statement: "Vendor catalog feeds arrive with inconsistent whitespace, mixed casing, optional market suffixes on SKUs, and non-numeric placeholder prices ('N/A', 'TBD', empty strings). Write a staging query that normalizes every row without raising a conversion error.",
+      statement: "Catalog feeds from external vendors land in `raw_vendor_items` with extra whitespace, inconsistent letter casing, optional regional suffixes on SKU codes, and messy price text containing currency symbols, thousands commas, or placeholders like `N/A` and `TBD`. Build a staging projection that cleans every record *without failing on non-numeric prices*.",
       constraints: [
-        "Trim leading and trailing spaces from raw_sku and vendor_email before splitting.",
-        "raw_sku has either 3 hyphen-delimited segments (DEPT-ITEM-MARKET) or 2 segments (DEPT-ITEM). Uppercase dept_code and market_code; default missing market_code to 'UNSPECIFIED'.",
-        "email_domain must be the lowercased substring strictly after '@'.",
-        "unit_price must strip '$', ',', and whitespace, then cast to DECIMAL(10,2). Non-numeric values ('N/A', 'TBD', '') must return NULL without error.",
-        "Order results by row_id ASC."
+        "Strip leading and trailing whitespace from `raw_sku` and `vendor_email` before parsing.",
+        "Split `raw_sku` on hyphens into `dept_code`, `item_code`, and `market_code`. Some SKUs include three parts (*department-item-market*) while others omit the market; uppercase both `dept_code` and `market_code`, and default missing markets to `UNSPECIFIED`.",
+        "Extract `email_domain` as the **lowercased** domain portion appearing after the `@` symbol.",
+        "Parse `unit_price` into a two-decimal numeric value after removing dollar signs, commas, and spaces. Any blank or non-numeric placeholder (`N/A`, `TBD`, or empty text) must safely resolve to `NULL`.",
+        "Sort results by `row_id` in ascending order."
       ],
       inlineSqlLabel: "ANSI SQL Seed (raw_vendor_items: 11 rows)",
+      inputSchemas: [
+        {
+          name: "raw_vendor_items (11 rows)",
+          note: "Raw landing feed from third-party vendors with uncleaned whitespace, mixed case, optional SKU market suffixes, and non-numeric price placeholders.",
+          columns: [
+            { name: "row_id", type: "INT (PK)", desc: "Source feed row number" },
+            { name: "raw_sku", type: "VARCHAR(50)", desc: "Hyphen-delimited SKU (`DEPT-ITEM-MARKET` or `DEPT-ITEM`) with inconsistent spaces and casing" },
+            { name: "vendor_email", type: "VARCHAR(100)", desc: "Vendor contact email with inconsistent casing and surrounding whitespace" },
+            { name: "raw_price_text", type: "VARCHAR(30) (NULL)", desc: "Unparsed price string (may contain `$`, commas, spaces, empty text, `N/A`, or `TBD`)" }
+          ]
+        }
+      ],
       inlineSql: `CREATE TABLE raw_vendor_items (
     row_id         INT          NOT NULL PRIMARY KEY,
     raw_sku        VARCHAR(50)  NOT NULL,
@@ -325,24 +381,33 @@ INSERT INTO raw_vendor_items (row_id, raw_sku, vendor_email, raw_price_text) VAL
       inputSchemas: [
         {
           name: "customers (14 rows)",
-          cols: "customer_id INT PK, signup_date DATE, plan_tier VARCHAR(20)",
-          note: "Signups span 2024-11, 2024-12, and 2025-01. Some customers never complete payment."
+          note: "Account signup directory spanning `2024-11`, `2024-12`, and `2025-01`. Some signed-up customers never complete payment.",
+          columns: [
+            { name: "customer_id", type: "INT (PK)", desc: "Unique customer identifier" },
+            { name: "signup_date", type: "DATE", desc: "Calendar date the customer created their account" },
+            { name: "plan_tier", type: "VARCHAR(20)", desc: "Initial subscription tier (`Starter`, `Growth`, `Enterprise`)" }
+          ]
         },
         {
           name: "invoices (34 rows)",
-          cols: "invoice_id INT PK, customer_id INT FK, billing_month DATE, amount_usd DECIMAL(10,2), invoice_status VARCHAR(10)",
-          note: "invoice_status is 'PAID', 'FAILED', or 'VOID'. A customer may have multiple invoices (base plan + add-on) in the same billing_month."
+          note: "Monthly subscription and add-on invoice ledger. A customer can have **multiple invoices** in the same `billing_month`.",
+          columns: [
+            { name: "invoice_id", type: "INT (PK)", desc: "Unique invoice identifier" },
+            { name: "customer_id", type: "INT (FK)", desc: "References `customers.customer_id`" },
+            { name: "billing_month", type: "DATE", desc: "First day of the billed calendar month (`YYYY-MM-01`)" },
+            { name: "amount_usd", type: "DECIMAL(10,2)", desc: "Invoice amount in USD" },
+            { name: "invoice_status", type: "VARCHAR(10)", desc: "Payment state: `PAID`, `FAILED`, or `VOID`" }
+          ]
         }
       ],
-      statement: "Finance needs a monthly signup cohort retention report. Group customers by their signup calendar month (YYYY-MM), measure how many paid in their signup month (month 0) and the immediately following calendar month (month 1), compute the month-1 retention rate over the full signup cohort, and sum all paid revenue generated in those first two months.",
+      statement: "Finance tracks early subscription stickiness through a **monthly signup cohort** report. Group customers in `customers` by the calendar month they signed up, count how many converted to a paid invoice during their signup month (*month 0*) and renewed in the immediately following calendar month (*month 1*), and total the paid revenue each cohort generated across those first two months.",
       constraints: [
-        "cohort_customers counts all distinct customers who signed up in cohort_month, including customers with zero PAID invoices.",
-        "Consider ONLY invoices where invoice_status = 'PAID' (exclude 'FAILED' and 'VOID').",
-        "month0_paid_customers = distinct cohort customers with >= 1 PAID invoice in their signup month.",
-        "month1_paid_customers = distinct cohort customers with >= 1 PAID invoice in signup_month + 1 calendar month (must handle 2024-12 -> 2025-01 accurately).",
-        "month1_retention_pct = ROUND(month1_paid_customers * 100.0 / cohort_customers, 1).",
-        "paid_revenue_60d = total PAID amount_usd for that cohort across month 0 and month 1 combined (exclude month 2+ renewals).",
-        "Order by cohort_month ASC."
+        "Count **every distinct customer** who signed up in each `cohort_month` (`YYYY-MM`) toward `cohort_customers`, even if they never completed a payment.",
+        "Consider **only paid invoices** (`invoice_status` is `PAID`); exclude failed attempts (`FAILED`) and voided adjustments (`VOID`).",
+        "A single customer may receive multiple paid invoices in the same month (such as a base plan plus an add-on). Count each customer **at most once** per month for `month0_paid_customers` and `month1_paid_customers`, while including *all* of their paid invoices in revenue.",
+        "Align month 1 to the **immediately following calendar month**, cleanly crossing the year boundary from December 2024 into January 2025.",
+        "Report `month1_retention_pct` as the share of the full signup cohort that paid in month 1, rounded to **one decimal place**.",
+        "Sum `paid_revenue_60d` strictly across month 0 and month 1 combined, excluding renewals from month 2 or later, and sort chronologically by `cohort_month`."
       ],
       outputGrain: "1 row per signup cohort_month (YYYY-MM). Ordered by cohort_month ASC.",
       outputSchema: [
@@ -396,28 +461,51 @@ INSERT INTO raw_vendor_items (row_id, raw_sku, vendor_email, raw_price_text) VAL
       inputSchemas: [
         {
           name: "raw_customers.csv (10 rows)",
-          cols: "customer_id, full_name, email, country, updated_at",
-          note: "Contains duplicate customer_ids with newer updated_at snapshots (C-101, C-104), mixed-case emails with whitespace, mixed-case country codes, and an earlier blank country."
+          note: "Contains duplicate `customer_id` snapshots (`C-101`, `C-104`) with newer `updated_at` timestamps, mixed-case emails with extra spaces, mixed-case country codes, and an earlier blank country.",
+          columns: [
+            { name: "customer_id", type: "TEXT", desc: "Source customer identifier (non-unique in raw dump)" },
+            { name: "full_name", type: "TEXT", desc: "Customer full name" },
+            { name: "email", type: "TEXT", desc: "Uncleaned email address" },
+            { name: "country", type: "TEXT (nullable)", desc: "2-letter country code (mixed case or blank)" },
+            { name: "updated_at", type: "ISO-8601 UTC", desc: "Profile update timestamp used to pick latest snapshot" }
+          ]
         },
         {
           name: "raw_products.csv (8 rows)",
-          cols: "sku, product_name, category, unit_cost_raw, updated_at",
-          note: "Contains a product rename + category change + cost update for SKU-200 on 2025-02-01 and '$'-formatted unit_cost_raw strings."
+          note: "Contains a product rename, category move, and unit cost update for `SKU-200` on `2025-02-01`, plus `$`-prefixed currency strings.",
+          columns: [
+            { name: "sku", type: "TEXT", desc: "Product SKU natural key (non-unique in raw dump)" },
+            { name: "product_name", type: "TEXT", desc: "Catalog product title" },
+            { name: "category", type: "TEXT", desc: "Product category name" },
+            { name: "unit_cost_raw", type: "TEXT", desc: "Dollar-formatted unit cost (for example `$48.50`)" },
+            { name: "updated_at", type: "ISO-8601 UTC", desc: "Catalog revision timestamp" }
+          ]
         },
         {
           name: "raw_orders.csv (28 rows)",
-          cols: "order_id, line_number, customer_id, sku, order_date, qty, unit_price_raw, discount_usd, order_status, ingested_at",
-          note: "Contains duplicate webhook retries for identical (order_id, line_number) pairs, mixed date formats (YYYY-MM-DD and YYYY/MM/DD), COMPLETED/CANCELLED/RETURNED statuses, and 1 line (ORD-5008) referencing SKU-999 not present in raw_products.csv."
+          note: "Contains 3 duplicate webhook retries on identical `(order_id, line_number)` keys, mixed `YYYY-MM-DD` / `YYYY/MM/DD` dates, and 1 line (`ORD-5008`) referencing uncatalogued `SKU-999`.",
+          columns: [
+            { name: "order_id", type: "TEXT", desc: "Order header identifier" },
+            { name: "line_number", type: "INT", desc: "Line sequence within the order" },
+            { name: "customer_id", type: "TEXT", desc: "Natural key referencing `raw_customers.csv`" },
+            { name: "sku", type: "TEXT", desc: "Natural key referencing `raw_products.csv` (may be late-arriving)" },
+            { name: "order_date", type: "TEXT", desc: "Order date string with mixed `-` and `/` separators" },
+            { name: "qty", type: "INT", desc: "Units ordered on the line" },
+            { name: "unit_price_raw", type: "TEXT", desc: "Dollar-formatted unit selling price" },
+            { name: "discount_usd", type: "DECIMAL(10,2)", desc: "Line-level discount amount in USD" },
+            { name: "order_status", type: "TEXT", desc: "`COMPLETED`, `CANCELLED`, or `RETURNED`" },
+            { name: "ingested_at", type: "ISO-8601 UTC", desc: "Landing arrival timestamp used to retain earliest delivery" }
+          ]
         }
       ],
-      statement: "A retail team dumps three raw CSV extracts nightly from its storefront and ERP into landing storage. Analysts currently query the raw files directly, causing double-counted revenue from retry duplicates, dropped orders when new SKUs arrive before the product sync, and inconsistent country rollups. Design and implement a reproducible ETL pipeline in your local toolset (SQL, dbt, DuckDB, Python, or Spark) that cleans the extracts through a staging layer and loads a Kimball star schema.",
+      statement: "A retail team lands three raw CSV dumps nightly from its storefront and ERP (`raw_customers.csv`, `raw_products.csv`, and `raw_orders.csv`). Analysts currently query those raw extracts directly, which causes **double-counted revenue** from duplicate webhook retries, **vanishing orders** whenever a new SKU sells before the nightly product sync finishes, and inconsistent regional rollups. Design and build a reproducible ETL pipeline in your local stack (*SQL, dbt, DuckDB, Python, or Spark*) that cleans all three sources through a staging layer and loads a **Kimball star schema**.",
       constraints: [
-        "Staging (stg_*): trim strings, normalize emails to lowercase, uppercase country codes (defaulting blank to 'UNKNOWN'), standardize order_date to ISO YYYY-MM-DD, strip '$' from currency fields into DECIMAL(10,2), and deduplicate each source deterministically.",
-        "dim_customer: Type 1 dimension at grain 1 row per customer_id, keeping the record with the latest updated_at.",
-        "dim_product: Type 1 dimension at grain 1 row per sku (latest updated_at), PLUS a reserved Unknown Member row (product_sk = -1, sku = 'UNKNOWN', unit_cost = 0.00) so late-arriving fact rows never lose referential integrity.",
-        "dim_date: calendar dimension covering at least February 2025 with integer surrogate key date_sk (YYYYMMDD).",
-        "fct_order_lines: transaction fact at grain 1 row per unique (order_id, line_number), deduplicated by retaining earliest ingested_at. Preserve COMPLETED, CANCELLED, and RETURNED statuses so downstream finance and ops metrics reconcile cleanly.",
-        "Route any order line whose sku is missing from dim_product to product_sk = -1 rather than dropping the fact row."
+        "**Staging cleanup**: Trim whitespace, lowercase customer emails, uppercase country codes (defaulting blanks to `UNKNOWN`), unify mixed order date formats to ISO `YYYY-MM-DD`, and parse currency text into clean two-decimal numbers.",
+        "**Customer dimension (`dim_customer`)**: Maintain one current record per `customer_id`, keeping the *most recently updated* profile whenever duplicate customer snapshots appear.",
+        "**Product dimension (`dim_product`)**: Maintain one current record per `sku` (latest update wins), and seed a dedicated **Unknown Member** row (`product_sk` of `-1`, `sku` of `UNKNOWN`, zero unit cost) so orders referencing uncatalogued SKUs never break referential integrity.",
+        "**Date dimension (`dim_date`)**: Provide a calendar table covering at least February 2025 keyed by an integer `YYYYMMDD` surrogate key.",
+        "**Order line fact (`fct_order_lines`)**: Store one row per unique order line (`order_id` + `line_number`), deduplicating webhook retries by keeping the *earliest ingested* record. Retain `COMPLETED`, `CANCELLED`, and `RETURNED` lines so finance and operations reconcile to the same source of truth.",
+        "**Late-arriving SKUs**: Route any order line whose `sku` is absent from `dim_product` to the Unknown Member (`-1`) rather than dropping the sale."
       ],
       outputGrain: "4 target warehouse tables: dim_customer (1 row/customer_id), dim_product (1 row/sku + Unknown Member), dim_date (1 row/day), fct_order_lines (1 row per unique order_id + line_number).",
       outputSchema: [
@@ -473,17 +561,24 @@ INSERT INTO raw_vendor_items (row_id, raw_sku, vendor_email, raw_price_text) VAL
       inputSchemas: [
         {
           name: "raw_billing_events.csv (32 rows)",
-          cols: "event_id, account_id, event_type, plan_tier, monthly_price_usd, event_ts, ingested_at",
-          note: "event_type values: account_created, plan_upgraded, plan_downgraded, account_cancelled, account_reactivated. Contains 4 duplicate event_id deliveries with later ingested_at timestamps, multiple plan changes within a single month (ACC-07 in March), and cancel-then-reactivate lifecycles (ACC-04, ACC-05)."
+          note: "Append-only webhook log across 10 accounts (Jan–Apr 2025). Contains **4 duplicate `event_id` deliveries**, mid-month upgrade/downgrade round-trips (`ACC-07`), and cancel-then-reactivate lifecycles (`ACC-04`, `ACC-05`).",
+          columns: [
+            { name: "event_id", type: "TEXT", desc: "Webhook event identifier (duplicates share the same `event_id`)" },
+            { name: "account_id", type: "TEXT", desc: "Customer account identifier (`ACC-01`..`ACC-10`)" },
+            { name: "event_type", type: "TEXT", desc: "`account_created`, `plan_upgraded`, `plan_downgraded`, `account_cancelled`, or `account_reactivated`" },
+            { name: "plan_tier", type: "TEXT", desc: "Subscription tier associated with the event (`Starter`, `Growth`, `Enterprise`)" },
+            { name: "monthly_price_usd", type: "DECIMAL(10,2)", desc: "Monthly subscription rate after the event (`0.00` on cancellation)" },
+            { name: "event_ts", type: "ISO-8601 UTC", desc: "Business timestamp when the subscription state changed" },
+            { name: "ingested_at", type: "ISO-8601 UTC", desc: "Webhook landing timestamp (later values indicate retry duplicates)" }
+          ]
         }
       ],
-      statement: "Your billing service emits at-least-once webhook events into raw_billing_events.csv whenever an account signs up, upgrades, downgrades, cancels, or reactivates. Leadership needs historical point-in-time account state plus a monthly recurring revenue (MRR) movement table for January through April 2025. Build a layered ETL pipeline (`raw` -> `stg_billing_events` -> `dim_account_history` -> `fct_mrr_monthly`) that reconstructs exact state intervals and month-end MRR snapshots.",
+      statement: "Your billing service appends subscription lifecycle webhooks into `raw_billing_events.csv` whenever an account signs up, upgrades, downgrades, cancels, or reactivates. Because webhook delivery is *at-least-once*, the raw stream contains duplicate event deliveries, mid-month plan round-trips, and accounts that churn and later return. Build a layered ETL pipeline (`raw` -> `stg_billing_events` -> `dim_account_history` -> `fct_mrr_monthly`) that reconstructs **point-in-time account history** and produces **month-end recurring revenue (MRR) snapshots** for January through April 2025.",
       constraints: [
-        "stg_billing_events: deduplicate strictly by event_id retaining the earliest ingested_at timestamp. Always derive timeline ordering from business event_ts (not ingested_at).",
-        "dim_account_history (SCD Type 2): 1 row per account state interval. Set valid_from_ts = event_ts, valid_to_ts = next event_ts for that account (NULL for the latest state), is_current = 1 when valid_to_ts IS NULL, and account_status = 'CANCELLED' for account_cancelled events else 'ACTIVE'.",
-        "fct_mrr_monthly (Periodic Snapshot Fact): evaluate account state as of month-end 23:59:59Z for 2025-01-31, 2025-02-28, 2025-03-31, and 2025-04-30 using half-open interval matching: valid_from_ts <= month_end_ts AND (valid_to_ts IS NULL OR month_end_ts < valid_to_ts).",
-        "active_mrr_usd is monthly_price_usd when account_status = 'ACTIVE', else 0.00.",
-        "Classify each account's month-over-month movement_type relative to its prior month-end active_mrr_usd: NEW (no prior snapshot and mrr > 0), EXPANSION (mrr > prev > 0), CONTRACTION (0 < mrr < prev), RETAINED (mrr = prev > 0), CHURN (prev > 0 and mrr = 0), REACTIVATION (prev = 0 and mrr > 0), INACTIVE (prev = 0 and mrr = 0)."
+        "**Staging (`stg_billing_events`)**: Remove duplicate webhook deliveries by `event_id`, retaining the *earliest ingested* record. Always order an account's lifecycle strictly by its business timestamp (`event_ts`), not arrival time.",
+        "**Account history (`dim_account_history`, SCD Type 2)**: Represent each account state as a non-overlapping validity interval starting at `event_ts` and ending when the account's next event occurs (open-ended for the current state). Flag current rows with `is_current`, and mark cancellation states as `CANCELLED` while all other lifecycle states remain `ACTIVE`.",
+        "**Monthly MRR snapshot (`fct_mrr_monthly`)**: Evaluate every seen account's active state as of **month-end (`23:59:59Z`)** for January, February, March, and April 2025, counting `monthly_price_usd` as `active_mrr_usd` only while the account is `ACTIVE` (otherwise `0.00`).",
+        "**MRR movement classification**: Compare each account's month-end MRR to its prior month-end snapshot and classify the change as `NEW` (first active month), `EXPANSION` (higher active MRR), `CONTRACTION` (lower but still active MRR), `RETAINED` (unchanged active MRR), `CHURN` (dropped to zero), `REACTIVATION` (returned from zero to active), or `INACTIVE` (remained at zero)."
       ],
       outputGrain: "stg_billing_events (1 row/event_id), dim_account_history (1 row/account state interval), fct_mrr_monthly (1 row per month_end_date x seen account_id).",
       outputSchema: [

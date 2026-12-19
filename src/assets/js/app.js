@@ -491,8 +491,11 @@
   /* ------------------------------------------------------------------
    * 4. Accessible ARIA Tabs (with hidden="until-found" & beforematch)
    * ------------------------------------------------------------------ */
-  function initTabs() {
-    document.querySelectorAll(".tabs").forEach((tabsRoot) => {
+  function initTabs(scope) {
+    const root = scope || document;
+    root.querySelectorAll(".tabs").forEach((tabsRoot) => {
+      if (tabsRoot.dataset.tabsInit) return;
+      tabsRoot.dataset.tabsInit = "1";
       const tablist = tabsRoot.querySelector('[role="tablist"]');
       if (!tablist) return;
       const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
@@ -1239,6 +1242,7 @@
     loadState,
     saveState,
     initCodeBlocks,
+    initTabs,
     breadcrumbBarHtml
   });
 
