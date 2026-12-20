@@ -1,7 +1,5 @@
 window.LM_PRACTICE.register({
   id: "vendor-sku-normalization",
-  datasetMode: "inline",
-  datasetLabel: "Inline SQL (11 rows)",
   statement: "Catalog feeds from external vendors land in `raw_vendor_items` with extra whitespace, inconsistent letter casing, optional regional suffixes on SKU codes, and messy price text containing currency symbols, thousands commas, or placeholders like `N/A` and `TBD`. Build a staging projection that cleans every record *without failing on non-numeric prices*.",
   constraints: [
     "Strip leading and trailing whitespace from `raw_sku` and `vendor_email` before parsing.",

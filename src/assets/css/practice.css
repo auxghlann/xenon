@@ -171,15 +171,6 @@
   font-weight: 600;
 }
 
-.practice-section {
-  margin-block: var(--sp-6);
-}
-
-.practice-section > h2 {
-  font-size: 1.1rem;
-  margin-block: 0 var(--sp-3);
-}
-
 .practice-tabs {
   margin-block: var(--sp-4) 0;
 }

@@ -1,7 +1,5 @@
 window.LM_PRACTICE.register({
   id: "store-margin-return-audit",
-  datasetMode: "download",
-  datasetLabel: "store_sales.sql",
   datasets: [
     { file: "datasets/store_sales.sql", label: "Download store_sales.sql", meta: "36 rows · 1 table (pos_transactions)" }
   ],

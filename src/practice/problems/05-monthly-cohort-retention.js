@@ -1,7 +1,5 @@
 window.LM_PRACTICE.register({
   id: "monthly-cohort-retention",
-  datasetMode: "download",
-  datasetLabel: "saas_billing.sql",
   datasets: [
     { file: "datasets/saas_billing.sql", label: "Download saas_billing.sql", meta: "48 rows · 2 tables (customers: 14, invoices: 34)" }
   ],

@@ -1,7 +1,5 @@
 window.LM_PRACTICE.register({
   id: "support-ticket-sla-windows",
-  datasetMode: "inline",
-  datasetLabel: "Inline SQL (12 rows)",
   statement: "Support leadership is auditing first-response service-level compliance for **all tickets opened during March 2025 (UTC)**. For each qualifying ticket in `support_tickets`, measure how many whole minutes elapsed before the first agent reply, determine whether the response met its priority target, and flag whether that reply happened on the *same UTC calendar day* the ticket was opened.",
   constraints: [
     "Include **every ticket opened in March 2025**, including late-night tickets opened minutes before midnight on March 31, while excluding February and April tickets.",

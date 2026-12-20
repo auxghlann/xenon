@@ -1,7 +1,5 @@
 window.LM_PRACTICE.register({
   id: "billing-webhook-scd2-etl",
-  datasetMode: "download",
-  datasetLabel: "raw_billing_events.csv",
   datasets: [
     { file: "datasets/raw_billing_events.csv", label: "Download raw_billing_events.csv", meta: "32 raw event rows across 10 accounts (Jan–Apr 2025)" }
   ],
