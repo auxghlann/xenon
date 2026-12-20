@@ -9,9 +9,10 @@
   const LM = window.LM;
   if (!PRACTICE || !LM) return;
 
-  const PROBLEMS = PRACTICE.problems;
+  const PROBLEMS = PRACTICE.catalog || [];
   const STORAGE_KEY = PRACTICE.storageKey || "xenon_practice_v1";
   const esc = LM.escapeHtml;
+  let renderToken = 0;
 
   const filters = {
     search: "",
@@ -502,11 +503,24 @@
   function render() {
     const main = document.getElementById("main-content");
     if (!main) return;
+    const token = ++renderToken;
     const activeId = getActiveProblemId();
-    const problem = activeId ? PROBLEMS.find((p) => p.id === activeId) : null;
-    if (problem) {
-      renderDetail(main, problem);
-      window.scrollTo(0, 0);
+    const meta = activeId ? PROBLEMS.find((p) => p.id === activeId) : null;
+    if (meta) {
+      PRACTICE.load(meta.id)
+        .then((problem) => {
+          if (token !== renderToken) return;
+          renderDetail(main, problem);
+          window.scrollTo(0, 0);
+        })
+        .catch(() => {
+          if (token !== renderToken) return;
+          setBreadcrumb(meta);
+          main.className = "practice-spec";
+          main.innerHTML = `<div class="practice-empty">Failed to load problem specification. <a href="index.html" data-back-catalog>Return to Practice catalog</a>.</div>`;
+          const back = main.querySelector("[data-back-catalog]");
+          if (back) back.addEventListener("click", (e) => { e.preventDefault(); navigateTo(null); });
+        });
     } else {
       renderCatalog(main);
     }
