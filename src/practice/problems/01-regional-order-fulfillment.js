@@ -1,7 +1,5 @@
 window.LM_PRACTICE.register({
   id: "regional-order-fulfillment",
-  datasetMode: "inline",
-  datasetLabel: "Inline SQL (14 rows)",
   statement: "Operations needs a March fulfillment ledger covering **every active account** in `accounts`. For each active customer, report how many shipments were successfully delivered and the total delivered revenue. Active accounts with *no delivered shipments at all*—whether they had zero orders or only cancelled and in-transit shipments—must still appear in the ledger with zero counts and zero revenue.",
   constraints: [
     "Include only **active accounts** (`is_active` is `1`); exclude inactive legacy accounts.",

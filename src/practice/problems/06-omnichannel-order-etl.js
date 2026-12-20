@@ -1,7 +1,5 @@
 window.LM_PRACTICE.register({
   id: "omnichannel-order-etl",
-  datasetMode: "download",
-  datasetLabel: "3 raw CSVs (46 rows)",
   datasets: [
     { file: "datasets/raw_customers.csv", label: "Download raw_customers.csv", meta: "10 rows" },
     { file: "datasets/raw_products.csv", label: "Download raw_products.csv", meta: "8 rows" },

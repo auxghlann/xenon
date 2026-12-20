@@ -23,7 +23,7 @@
   };
 
   /* ------------------------------------------------------------------
-   * 1. Isolated Solved-State Persistence
+   * 1. Isolated Solved-State Persistence & Routing
    * ------------------------------------------------------------------ */
   function loadSolved() {
     try {
@@ -46,71 +46,15 @@
     }
   }
 
-  function isSolved(id) {
-    return Boolean(solvedMap[id]);
-  }
-
-  function toggleSolved(id) {
-    if (solvedMap[id]) delete solvedMap[id];
-    else solvedMap[id] = true;
-    saveSolved();
-  }
-
-  function solvedCount() {
-    return PROBLEMS.filter((p) => isSolved(p.id)).length;
-  }
-
-  /* ------------------------------------------------------------------
-   * 2. Route Resolution (#slug or ?p=slug; file:// & HTTP safe)
-   * ------------------------------------------------------------------ */
-  function getActiveProblemId() {
-    const hash = (window.location.hash || "").replace(/^#/, "").trim();
-    if (hash && PROBLEMS.some((p) => p.id === hash)) return hash;
-    try {
-      const q = new URLSearchParams(window.location.search).get("p");
-      if (q && PROBLEMS.some((p) => p.id === q)) return q;
-    } catch {
-      /* Ignore URL parsing fallback */
-    }
-    return null;
-  }
-
-  function navigateTo(problemId) {
-    if (problemId) {
-      window.location.hash = problemId;
-    } else if (window.location.hash) {
-      try {
-        window.history.pushState(null, "", window.location.pathname + window.location.search);
-        render();
-      } catch {
-        window.location.hash = "";
-      }
-    } else if (window.location.search.includes("p=")) {
-      window.location.href = "index.html";
-    } else {
-      render();
-    }
-  }
-
-  /* ------------------------------------------------------------------
-   * 3. Helpers & Shared Fragments
-   * ------------------------------------------------------------------ */
-  function diffClass(diff) {
-    return diff === "Easy" ? "is-easy" : diff === "Medium" ? "is-medium" : "is-hard";
-  }
-
-  function uniqueTopics() {
-    return Array.from(new Set(PROBLEMS.map((p) => p.topic)));
-  }
-
   function filteredProblems() {
     const q = filters.search.trim().toLowerCase();
     return PROBLEMS.filter((p) => {
+      const done = Boolean(solvedMap[p.id]);
       if (filters.format !== "all" && p.format !== filters.format) return false;
       if (filters.topic !== "all" && p.topic !== filters.topic) return false;
       if (filters.difficulty !== "all" && p.difficulty !== filters.difficulty) return false;
-      if (filters.status === "solved" && !isSolved(p.id)) return false;
-      if (filters.status === "unsolved" && isSolved(p.id)) return false;
+      if (filters.status === "solved" && !done) return false;
+      if (filters.status === "unsolved" && done) return false;
       if (q) {
         const hay = `${p.num} ${p.title} ${p.summary} ${p.topic} ${p.format} ${(p.prerequisites || []).join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -122,24 +66,9 @@
   function setBreadcrumb(problem) {
     const slot = document.getElementById("practice-breadcrumb-slot");
     if (!slot) return;
-    if (!problem) {
-      slot.innerHTML = "";
-      return;
-    }
-    slot.innerHTML = LM.breadcrumbBarHtml(
-      [
-        { label: "Practice", href: "index.html" },
-        { label: `${problem.num}. ${problem.title}` }
-      ],
-      true
-    );
-    const backLink = slot.querySelector('a[href="index.html"]');
-    if (backLink) {
-      backLink.addEventListener("click", (e) => {
-        e.preventDefault();
-        navigateTo(null);
-      });
-    }
+    slot.innerHTML = problem
+      ? LM.breadcrumbBarHtml([{ label: "Practice", href: "#" }, { label: `${problem.num}. ${problem.title}` }], true)
+      : "";
   }
 
   /* ------------------------------------------------------------------
@@ -150,9 +79,9 @@
     document.title = "Practice — xenon";
     main.className = "hub-main";
 
-    const solved = solvedCount();
+    const solved = PROBLEMS.filter((p) => solvedMap[p.id]).length;
     const pct = PROBLEMS.length ? Math.round((solved / PROBLEMS.length) * 100) : 0;
-    const topics = uniqueTopics();
+    const topics = Array.from(new Set(PROBLEMS.map((p) => p.topic)));
     const list = filteredProblems();
 
     main.innerHTML = `
@@ -212,7 +141,7 @@
             </thead>
             <tbody>
               ${list.map((p) => {
-                const done = isSolved(p.id);
+                const done = Boolean(solvedMap[p.id]);
                 const statusText = done ? "Solved" : "Unsolved";
                 return `
                   <tr class="practice-row" data-open-id="${esc(p.id)}">
@@ -222,12 +151,12 @@
                       </span>
                     </td>
                     <td>
-                      <a class="practice-title-link" href="#${esc(p.id)}" data-open-link="${esc(p.id)}">${esc(p.num)}. ${esc(p.title)}</a>
+                      <a class="practice-title-link" href="#${esc(p.id)}">${esc(p.num)}. ${esc(p.title)}</a>
                       <div class="practice-row-sub">${esc(p.summary)}</div>
                     </td>
                     <td><span class="practice-badge${p.format === "Case Study" ? " is-case" : ""}">${esc(p.format)}</span></td>
                     <td>${esc(p.topic)}</td>
-                    <td><span class="practice-badge ${diffClass(p.difficulty)}">${esc(p.difficulty)}</span></td>
+                    <td><span class="practice-badge is-${p.difficulty.toLowerCase()}">${esc(p.difficulty)}</span></td>
                   </tr>`;
               }).join("")}
             </tbody>
@@ -257,7 +186,7 @@
     main.querySelectorAll("[data-open-id]").forEach((row) => {
       row.addEventListener("click", (e) => {
         if (e.target.closest("a")) return;
-        navigateTo(row.dataset.openId);
+        window.location.hash = row.dataset.openId;
       });
     });
   }
@@ -323,7 +252,7 @@
         </div>`).join("");
     }
 
-    if (p.datasetMode === "inline" && p.inlineSql) {
+    if (p.inlineSql) {
       html += `
         <h2 class="practice-subhead">Seed SQL</h2>
         <p class="practice-note">Copy and run this self-contained DDL and seed script in your local SQL engine (SQL Server, PostgreSQL, DuckDB, or SQLite).</p>
@@ -388,12 +317,12 @@
     document.title = `${problem.num}. ${problem.title} — Practice — xenon`;
     main.className = "practice-spec";
 
-    const done = isSolved(problem.id);
+    const done = Boolean(solvedMap[problem.id]);
     const idx = PROBLEMS.findIndex((x) => x.id === problem.id);
     const prev = idx > 0 ? PROBLEMS[idx - 1] : null;
     const next = idx >= 0 && idx < PROBLEMS.length - 1 ? PROBLEMS[idx + 1] : null;
     const isCase = problem.format === "Case Study";
-    const schemaTabLabel = problem.datasetMode === "inline" ? "Schema & Seed SQL" : "Schema & Dataset";
+    const schemaTabLabel = problem.inlineSql ? "Schema & Seed SQL" : "Schema & Dataset";
 
     main.innerHTML = `
       <header class="practice-spec-head">
@@ -402,7 +331,7 @@
           <div class="practice-meta-row">
             <span class="practice-badge${isCase ? " is-case" : ""}">${esc(problem.format)}</span>
             <span class="practice-badge">${esc(problem.topic)}</span>
-            <span class="practice-badge ${diffClass(problem.difficulty)}">${esc(problem.difficulty)}</span>
+            <span class="practice-badge is-${problem.difficulty.toLowerCase()}">${esc(problem.difficulty)}</span>
           </div>
           ${problem.prerequisites && problem.prerequisites.length ? `
             <div class="practice-prereq-list">
@@ -410,7 +339,7 @@
               ${problem.prerequisites.map((pr) => `<span class="practice-badge">${esc(pr)}</span>`).join("")}
             </div>` : ""}
         </div>
-        <button type="button" class="btn btn-sm practice-solve-btn${done ? " is-solved" : ""}" data-toggle-solve="${esc(problem.id)}" aria-pressed="${done ? "true" : "false"}">
+        <button type="button" class="btn btn-sm practice-solve-btn${done ? " is-solved" : ""}" data-toggle-solve aria-pressed="${done ? "true" : "false"}">
           ${done ? "Solved" : "Mark as Solved"}
         </button>
       </header>
@@ -458,7 +387,7 @@
                <span class="pager-dir">Previous problem</span>
                <span class="pager-title">${esc(prev.num)}. ${esc(prev.title)}</span>
              </a>`
-          : `<a class="pager-card is-prev" href="index.html" data-back-catalog>
+          : `<a class="pager-card is-prev" href="#">
                <span class="pager-dir">Catalog</span>
                <span class="pager-title">All Practice Problems</span>
              </a>`}
@@ -467,7 +396,7 @@
                <span class="pager-dir">Next problem</span>
                <span class="pager-title">${esc(next.num)}. ${esc(next.title)}</span>
              </a>`
-          : `<a class="pager-card is-next" href="index.html" data-back-catalog>
+          : `<a class="pager-card is-next" href="#">
                <span class="pager-dir">Catalog</span>
                <span class="pager-title">Back to Practice Catalog</span>
              </a>`}
@@ -481,20 +410,15 @@
     const solveBtn = main.querySelector("[data-toggle-solve]");
     if (solveBtn) {
       solveBtn.addEventListener("click", () => {
-        toggleSolved(problem.id);
-        const nowSolved = isSolved(problem.id);
+        if (solvedMap[problem.id]) delete solvedMap[problem.id];
+        else solvedMap[problem.id] = true;
+        saveSolved();
+        const nowSolved = Boolean(solvedMap[problem.id]);
         solveBtn.classList.toggle("is-solved", nowSolved);
         solveBtn.setAttribute("aria-pressed", nowSolved ? "true" : "false");
         solveBtn.textContent = nowSolved ? "Solved" : "Mark as Solved";
       });
     }
-
-    main.querySelectorAll("[data-back-catalog]").forEach((a) => {
-      a.addEventListener("click", (e) => {
-        e.preventDefault();
-        navigateTo(null);
-      });
-    });
   }
 
   /* ------------------------------------------------------------------
@@ -504,7 +428,7 @@
     const main = document.getElementById("main-content");
     if (!main) return;
     const token = ++renderToken;
-    const activeId = getActiveProblemId();
+    const activeId = (window.location.hash || "").replace(/^#/, "").trim();
     const meta = activeId ? PROBLEMS.find((p) => p.id === activeId) : null;
     if (meta) {
       PRACTICE.load(meta.id)
@@ -517,9 +441,7 @@
           if (token !== renderToken) return;
           setBreadcrumb(meta);
           main.className = "practice-spec";
-          main.innerHTML = `<div class="practice-empty">Failed to load problem specification. <a href="index.html" data-back-catalog>Return to Practice catalog</a>.</div>`;
-          const back = main.querySelector("[data-back-catalog]");
-          if (back) back.addEventListener("click", (e) => { e.preventDefault(); navigateTo(null); });
+          main.innerHTML = `<div class="practice-empty">Failed to load problem specification. <a href="#">Return to Practice catalog</a>.</div>`;
         });
     } else {
       renderCatalog(main);
@@ -527,7 +449,6 @@
   }
 
   window.addEventListener("hashchange", render);
-  window.addEventListener("popstate", render);
   window.addEventListener("storage", (e) => {
     if (e.key === STORAGE_KEY) {
       solvedMap = loadSolved();
