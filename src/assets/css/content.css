@@ -687,6 +687,15 @@ details.disclosure:not([open])::details-content {
   grid-area: 1 / 1;
 }
 
+.tab-panels > [role="tabpanel"]:not([hidden]) {
+  position: relative;
+  z-index: 1;
+}
+
+.tab-panels > [role="tabpanel"][hidden] {
+  pointer-events: none;
+}
+
 .tab-panel-body {
   padding: var(--sp-4);
   border: 1px solid var(--border-subtle);

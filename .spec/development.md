@@ -17,7 +17,7 @@
   2. Every relative `href` and `src` across `index.html` and `src/**/*.html` resolves on disk.
   3. Every page with `[data-lab]` loads `assets/js/labs.js` + its course's `../../labs.js` and references a registered lab ID; every page with `[data-anim]` loads `assets/js/animations.js` + its course's `../../animations.js` and references a registered animation ID.
   4. Every `[data-predict]` block has 1 true option, >=1 false option, and `data-feedback` on every option; every incorrect MCQ `.quiz-option` has non-spoiler `data-feedback`, and every `data-quiz-type="text"` card has `data-wrong-hint`.
-  5. Every dataset file referenced in `src/practice/problems.js` resolves on disk under `src/practice/datasets/`.
+  5. Every problem script listed in `src/practice/problems/index.js` and every dataset file referenced in `src/practice/problems/*.js` resolves on disk with zero unindexed problem files.
   6. Zero undefined `var(--...)` references in `styles.css` partials, zero external Google Fonts links, zero emojis, and zero forbidden book/author/page callbacks.
 - **Interactive Browser Audit (Playwright MCP)**:
   1. Test root `index.html` redirect -> `src/index.html` catalog -> course hubs -> overview pure-CSS vertical stepper -> subtopic navigation and cross-course `localStorage` isolation.
