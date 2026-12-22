@@ -5,110 +5,104 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
-  <title>Chapter 5 Overview: Table Expressions — T-SQL Fundamentals</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <title>Module 5: Working with Text and Dates | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="../../../../assets/css/styles.css">
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch05" data-unit="overview" data-root="../../../..">
   <main id="main-content" class="lesson-main">
-      <div class="unit-meta-line"><span>~70–85 min read</span></div>
-      <h1 class="chapter-title">Table Expressions</h1>
-      <p class="lede">
-        Named table expressions are virtual queries—derived tables, common table expressions, views, and inline table-valued functions—that you assign a name and query like base tables. This module covers how SQL Server unnests table expressions, when to choose each of the four types, how recursive CTEs traverse hierarchies, and how the APPLY operator evaluates correlated table expressions per left-hand row.
-      </p>
+      <header class="module-header">
+        <div class="unit-meta-line"><span>~68 min read</span></div>
+        <h1>Working with Text and Dates</h1>
+        <p class="lede">
+          This module covers how SQL Server stores, compares, transforms, and filters character strings and temporal values. Using the 6-row <code>dbo.SupportContacts</code> and <code>dbo.ServiceEvents</code> tables, lessons build step by step from data types and collations through string manipulation, safe date literals, half-open ranges, time zones, and date spines.
+        </p>
 
-      <div class="overview-actions">
-        <a class="btn btn-primary" href="01-derived-tables.html">Start Unit 5.1</a>
-        <a class="btn" href="06-quiz-and-exercises.html">Jump to Quiz &amp; Exercises</a>
-      </div>
-
-      <section aria-labelledby="h-objectives">
-        <h2 id="h-objectives" class="unit-subhead">What You Will Learn</h2>
-        <ul>
-          <li>Apply the three mandatory relational requirements for every table expression inner query (no presentation <code>ORDER BY</code>, named columns, unique column names) and choose between inline and external column aliasing.</li>
-          <li>Replace nested and duplicated derived tables with modular, multi-reference Common Table Expressions (CTEs) and traverse hierarchies using recursive CTEs with <code>MAXRECURSION</code> safeguards.</li>
-          <li>Build reusable database views with <code>CREATE OR ALTER VIEW</code>, avoid the <code>SELECT *</code> and "ordered view" myths, and enforce protection with <code>ENCRYPTION</code>, <code>SCHEMABINDING</code>, and <code>WITH CHECK OPTION</code>.</li>
-          <li>Encapsulate parameterized queries in inline table-valued functions (inline TVFs) and pair them with <code>CROSS APPLY</code> and <code>OUTER APPLY</code> to solve top-N-per-group queries cleanly.</li>
-        </ul>
-      </section>
-
-      <section aria-labelledby="h-roadmap">
-        <h2 id="h-roadmap" class="unit-subhead">Chapter 5 Roadmap</h2>
-        <div class="subtopic-list" data-overview-stepper>
-          <article class="subtopic-row" data-step-unit="unit-5-1">
-            <span class="stepper-node" aria-hidden="true">1</span>
-            <div class="stepper-card">
-              <span class="subtopic-code">Unit 5.1</span>
-              <div>
-                <a class="subtopic-title" href="01-derived-tables.html">Derived Tables</a>
-                <p class="subtopic-desc">Virtual unnested queries, the 3 inner-query rules, inline vs. external aliasing, local arguments, nesting complexity, and multiple-reference limits (~12 min).</p>
-              </div>
-              <span class="stepper-cta" data-step-cta>Start</span>
-            </div>
-          </article>
-
-          <article class="subtopic-row" data-step-unit="unit-5-2">
-            <span class="stepper-node" aria-hidden="true">2</span>
-            <div class="stepper-card">
-              <span class="subtopic-code">Unit 5.2</span>
-              <div>
-                <a class="subtopic-title" href="02-common-table-expressions.html">Common Table Expressions (CTEs)</a>
-                <p class="subtopic-desc">Modular comma-separated CTEs, multiple self-join references, recursive CTEs with anchor/recursive passes, animated recursion trace, and Lab 5A (~15 min).</p>
-              </div>
-              <span class="stepper-cta" data-step-cta>Start</span>
-            </div>
-          </article>
-
-          <article class="subtopic-row" data-step-unit="unit-5-3">
-            <span class="stepper-node" aria-hidden="true">3</span>
-            <div class="stepper-card">
-              <span class="subtopic-code">Unit 5.3</span>
-              <div>
-                <a class="subtopic-title" href="03-views.html">Views &amp; View Options</a>
-                <p class="subtopic-desc">Reusable stored views, SELECT * metadata pitfalls, why ORDER BY inside views never guarantees output order, ENCRYPTION, SCHEMABINDING, CHECK OPTION, and Lab 5B (~15 min).</p>
-              </div>
-              <span class="stepper-cta" data-step-cta>Start</span>
-            </div>
-          </article>
-
-          <article class="subtopic-row" data-step-unit="unit-5-4">
-            <span class="stepper-node" aria-hidden="true">4</span>
-            <div class="stepper-card">
-              <span class="subtopic-code">Unit 5.4</span>
-              <div>
-                <a class="subtopic-title" href="04-inline-tvfs.html">Inline Table-Valued Functions</a>
-                <p class="subtopic-desc">Parameterized views with RETURNS TABLE, contrast with multi-statement TVFs, joining inline TVFs, and a 4-way table expression selector (~10 min).</p>
-              </div>
-              <span class="stepper-cta" data-step-cta>Start</span>
-            </div>
-          </article>
-
-          <article class="subtopic-row" data-step-unit="unit-5-5">
-            <span class="stepper-node" aria-hidden="true">5</span>
-            <div class="stepper-card">
-              <span class="subtopic-code">Unit 5.5</span>
-              <div>
-                <a class="subtopic-title" href="05-apply-operator.html">The APPLY Operator</a>
-                <p class="subtopic-desc">Correlated left-to-right evaluation, CROSS APPLY vs. OUTER APPLY logical phases, top-N-per-group queries with TOP/OFFSET-FETCH/inline TVFs, animated trace, and Lab 5C (~14 min).</p>
-              </div>
-              <span class="stepper-cta" data-step-cta>Start</span>
-            </div>
-          </article>
-
-          <article class="subtopic-row" data-step-unit="quiz-practice">
-            <span class="stepper-node" aria-hidden="true">6</span>
-            <div class="stepper-card">
-              <span class="subtopic-code">Unit 5.6</span>
-              <div>
-                <a class="subtopic-title" href="06-quiz-and-exercises.html">Knowledge Check &amp; Guided Practice Exercises (1–6)</a>
-                <p class="subtopic-desc">8-item mastery quiz with non-spoiler feedback plus all 10 hands-on Chapter 5 exercises (1, 2-1 through 6-2) with hints and TSQLV6 solutions (~20 min).</p>
-              </div>
-              <span class="stepper-cta" data-step-cta>Practice</span>
-            </div>
-          </article>
+        <div class="objectives-box">
+          <h2>What You Will Be Able to Do</h2>
+          <ul>
+            <li>Select between <code>CHAR</code>, <code>VARCHAR</code>, <code>NCHAR</code>, <code>NVARCHAR</code>, <code>MAX</code>, and UTF-8 collations, and predict case, accent, and trailing-space comparison outcomes.</li>
+            <li>Measure, trim, slice, replace, and combine text safely with <code>LEN</code>, <code>DATALENGTH</code>, <code>TRIM</code>, <code>CHARINDEX</code>, <code>SUBSTRING</code>, <code>CONCAT</code>, and <code>CONCAT_WS</code>.</li>
+            <li>Aggregate and split delimited text with <code>STRING_AGG</code> and <code>STRING_SPLIT</code>, and match patterns accurately using <code>LIKE</code> wildcards and <code>ESCAPE</code>.</li>
+            <li>Choose modern date and time types, write language-neutral literals, filter timestamps with half-open ranges, convert time zones with DST awareness, and build gap-free date spines.</li>
+          </ul>
         </div>
+      </header>
+
+      <section aria-labelledby="h-syllabus">
+        <h2 id="h-syllabus">Module 5 Roadmap</h2>
+        <p>Lessons 5.1 through 5.3 use <code>dbo.SupportContacts</code> (6 rows), and Lessons 5.4 through 5.6 use <code>dbo.ServiceEvents</code> (6 rows). Click Next at the bottom of a lesson to record it as complete.</p>
+
+        <ol class="subtopic-list">
+          <li class="subtopic-row">
+            <span class="subtopic-code">5.1</span>
+            <div>
+              <a class="subtopic-title" href="01-character-types-and-collation.html">Character Data Types and Collation</a>
+              <p class="subtopic-desc">~10 min · <code>CHAR</code>, <code>VARCHAR</code>, <code>NCHAR</code>, <code>NVARCHAR</code>, <code>MAX</code>, UTF-8 byte sizing, <code>CI</code>/<code>CS</code> and <code>AI</code>/<code>AS</code> collations, and trailing-space comparisons.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-5-1">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">5.2</span>
+            <div>
+              <a class="subtopic-title" href="02-core-string-functions.html">Core String Functions</a>
+              <p class="subtopic-desc">~10 min · <code>LEN</code>, <code>DATALENGTH</code>, <code>TRIM</code>/<code>LTRIM</code>/<code>RTRIM</code>, <code>UPPER</code>/<code>LOWER</code>, <code>REPLACE</code>, <code>LEFT</code>/<code>RIGHT</code>, <code>CHARINDEX</code>, <code>SUBSTRING</code>, and <code>CONCAT</code> vs. <code>+</code>.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-5-2">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">5.3</span>
+            <div>
+              <a class="subtopic-title" href="03-aggregating-splitting-and-like.html">Aggregating, Splitting, and Pattern Matching</a>
+              <p class="subtopic-desc">~9 min · <code>STRING_AGG</code>, <code>STRING_SPLIT</code> with ordinal order, <code>LIKE</code> wildcards (<code>%</code>, <code>_</code>, <code>[]</code>, <code>[^]</code>), and literal matching with <code>ESCAPE</code>.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-5-3">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">5.4</span>
+            <div>
+              <a class="subtopic-title" href="04-date-types-and-safe-literals.html">Date and Time Types and Safe Literals</a>
+              <p class="subtopic-desc">~9 min · <code>DATE</code>, <code>TIME</code>, <code>DATETIME2</code>, <code>DATETIMEOFFSET</code>, <code>SMALLDATETIME</code>, legacy <code>DATETIME</code> rounding, and unambiguous literals.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-5-4">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">5.5</span>
+            <div>
+              <a class="subtopic-title" href="05-date-math-and-half-open-ranges.html">Date Math and Half-Open Ranges</a>
+              <p class="subtopic-desc">~11 min · <code>DATEADD</code>, <code>DATEDIFF</code> boundary crossings, <code>DATETRUNC</code>, <code>EOMONTH</code>, and half-open <code>[start, end)</code> filters vs. <code>BETWEEN</code>.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-5-5">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">5.6</span>
+            <div>
+              <a class="subtopic-title" href="06-timezones-and-date-spines.html">Time Zones and Generating Date Spines</a>
+              <p class="subtopic-desc">~11 min · <code>DATETIMEOFFSET</code>, <code>SWITCHOFFSET</code>, DST-aware <code>AT TIME ZONE</code>, and gap-free calendar spines with <code>GENERATE_SERIES</code>.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-5-6">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">5.7</span>
+            <div>
+              <a class="subtopic-title" href="07-quiz-and-practice.html">Knowledge Check</a>
+              <p class="subtopic-desc">~8 min · 6 interactive challenges (predict output, fill blanks, drag to reorder).</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
+          </li>
+        </ol>
       </section>
 
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">All Modules</span></a>
+        <a class="pager-card is-next" href="01-character-types-and-collation.html"><span class="pager-dir">Next</span><span class="pager-title">5.1 Character Data Types and Collation</span></a>
+      </nav>
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>

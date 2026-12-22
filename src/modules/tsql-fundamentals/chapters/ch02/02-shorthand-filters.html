@@ -6,22 +6,25 @@
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
   <title>2.2 Shorthand Filters (IN, BETWEEN, LIKE) | T-SQL Fundamentals</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="../../../../assets/css/styles.css">
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-2" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-2">
-        <div class="unit-meta-line"><span>~9 min read</span></div>
+        <div class="unit-meta-line"><span>~11 min read</span></div>
         <h1 id="h-unit-2-2">Shorthand Filters (IN, BETWEEN, LIKE)</h1>
 
         <p class="lede">
-          This lesson covers three compact filtering operators: <code>IN</code> for value lists, <code>BETWEEN</code> for inclusive ranges, and <code>LIKE</code> for basic text pattern matching with wildcards.
+          Lesson 2.1 showed how compound <code>AND</code> and <code>OR</code> chains can grow repetitive. This lesson introduces three shorthand predicates: <code>IN</code> for discrete lists, <code>BETWEEN</code> for inclusive ranges, and <code>LIKE</code> for flexible text matching with wildcards, explaining how SQL translates each one underneath.
         </p>
 
-        <h2 class="unit-subhead">1. Matching Value Lists with IN</h2>
+        <h2 class="unit-subhead">1. Matching Value Lists With IN</h2>
         <p>
-          In Lesson 2.1 you wrote <code>region = 'East' OR region = 'West'</code>. When checking one column against several candidate values, <strong><code>IN</code></strong> expresses the same filter cleanly as a comma-separated list (and <code>NOT IN</code> negates the list).
+          Suppose you need orders from East, North, or South. Writing three <code>region = ...</code> comparisons joined by <code>OR</code> works, but it is noisy and easy to mistype. <strong><code>IN</code></strong> tests whether a single expression matches any value inside a comma-separated list.
+        </p>
+        <p>
+          Internally, SQL simply expands <code>region IN ('East', 'North')</code> into <code>region = 'East' OR region = 'North'</code>. Similarly, <strong><code>NOT IN</code></strong> expands into an <code>AND</code> chain of <code>&lt;&gt;</code> tests.
         </p>
 
         <figure class="code-figure">
@@ -35,7 +38,8 @@ FROM dbo.Orders
 WHERE region IN ('East', 'North')
 ORDER BY order_id;
 
--- Excludes listed regions (returns 3 West rows: 1001, 1003, 1006)
+-- Equivalent to region <> 'East' AND region <> 'North' AND region <> 'South'
+-- Returns 3 West rows: 1001, 1003, 1006
 SELECT order_id, region
 FROM dbo.Orders
 WHERE region NOT IN ('East', 'North', 'South')
@@ -43,12 +47,12 @@ ORDER BY order_id;</code></pre>
         </figure>
 
         <p>
-          Note that when a list contains missing (<code>NULL</code>) values, <code>NOT IN</code> behaves surprisingly. Module 3 covers that edge case in full once we introduce <code>NULL</code>.
+          Keep in mind that every column in <code>dbo.Orders</code> is <code>NOT NULL</code>. When a <code>NOT IN</code> list contains <code>NULL</code>, it can silently return zero rows (explained in full in Module 3).
         </p>
 
-        <h2 class="unit-subhead">2. Matching Inclusive Ranges with BETWEEN</h2>
+        <h2 class="unit-subhead">2. Matching Inclusive Ranges With BETWEEN</h2>
         <p>
-          To test whether a value sits between two endpoints, <strong><code>BETWEEN low AND high</code></strong> acts as shorthand for <code>col &gt;= low AND col &lt;= high</code>. Both endpoints are <strong>inclusive</strong>, meaning values sitting right on the lower or upper boundary are kept.
+          To test whether a number, date, or string falls within two boundaries, <strong><code>BETWEEN low AND high</code></strong> expands to <code>col &gt;= low AND col &lt;= high</code>. Both endpoints are <strong>inclusive</strong>, meaning rows sitting exactly on <code>low</code> or <code>high</code> are kept.
         </p>
 
         <figure class="diagram-figure">
@@ -90,7 +94,7 @@ ORDER BY order_id;</code></pre>
             </svg>
           </div>
           <figcaption class="diagram-caption">
-            Because <code>BETWEEN</code> includes both edges, always put the smaller value first (<code>BETWEEN 300 AND 500</code>, never <code>BETWEEN 500 AND 300</code>, which returns zero rows).
+            Because <code>BETWEEN</code> checks <code>&gt;= low AND &lt;= high</code>, always place the smaller value first. Writing <code>BETWEEN 500 AND 300</code> matches zero rows silently.
           </figcaption>
         </figure>
 
@@ -106,28 +110,37 @@ WHERE qty * unit_price BETWEEN 300 AND 500
 ORDER BY order_id;</code></pre>
         </figure>
 
-        <h2 class="unit-subhead">3. Basic Pattern Matching with LIKE</h2>
         <p>
-          When you only know part of a text string, <strong><code>LIKE</code></strong> matches patterns using <strong>wildcard</strong> characters instead of exact equality.
+          Choose <strong><code>IN</code></strong> when checking discrete, separate values (like regions or status codes). Choose <strong><code>BETWEEN</code></strong> when checking a continuous span (like prices or order IDs).
+        </p>
+
+        <h2 class="unit-subhead">3. Pattern Matching With LIKE and Wildcards</h2>
+        <p>
+          Equality (<code>=</code>) requires an exact character-for-character match. When you only know part of a text string (a prefix, suffix, or specific letter position), <strong><code>LIKE</code></strong> matches patterns using <strong>wildcard</strong> characters.
         </p>
 
         <div tabindex="0" role="region" aria-labelledby="tbl-like-cards" class="table-wrapper">
           <table class="data-table is-stackable">
-            <caption id="tbl-like-cards">Common T-SQL LIKE Wildcards</caption>
+            <caption id="tbl-like-cards">T-SQL LIKE Wildcards</caption>
             <thead>
               <tr><th>Wildcard</th><th>Matches</th><th>Example Pattern</th><th>Matches in dbo.Orders</th></tr>
             </thead>
             <tbody>
-              <tr><th><code>%</code></th><td data-label="Matches">Zero or more characters</td><td data-label="Example"><code>'North%'</code></td><td data-label="Result"><code>Northwind Supply</code> (1001, 1006)</td></tr>
+              <tr><th><code>%</code></th><td data-label="Matches">Zero, one, or many characters</td><td data-label="Example"><code>'North%'</code></td><td data-label="Result"><code>Northwind Supply</code> (1001, 1006)</td></tr>
               <tr><th><code>_</code></th><td data-label="Matches">Exactly one character</td><td data-label="Example"><code>'_e%'</code></td><td data-label="Result"><code>Redwood Logistics</code>, <code>Metro Foods</code></td></tr>
               <tr><th><code>[CR]</code></th><td data-label="Matches">One character from list (T-SQL)</td><td data-label="Example"><code>'[CR]%'</code></td><td data-label="Result"><code>Crestline Medical</code>, <code>Redwood Logistics</code></td></tr>
+              <tr><th><code>[^N]</code></th><td data-label="Matches">One character NOT in list (T-SQL)</td><td data-label="Example"><code>'[^NC]%'</code></td><td data-label="Result">Starts with neither N nor C</td></tr>
             </tbody>
           </table>
         </div>
 
+        <p>
+          Notice how <code>%</code> allows zero characters: <code>'Supply%'</code> matches <code>'Supply'</code> by itself as well as <code>'Supply Co'</code>. By contrast, <code>_</code> demands <em>strictly</em> one character in that position, so <code>'_e%'</code> requires some single character before <code>e</code>.
+        </p>
+
         <figure class="code-figure">
           <div class="code-header">
-            <span class="code-label">T-SQL · Pattern Matching with % and _</span>
+            <span class="code-label">T-SQL · Suffix Match and Positional Match</span>
             <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
           </div>
           <pre><code class="lang-tsql">-- Ends with 'Supply' (returns 1001 and 1006)
@@ -147,9 +160,9 @@ ORDER BY order_id;</code></pre>
           <summary>Go deeper: Escaping literal wildcards and choosing ranges safely</summary>
           <div class="disclosure-body">
             <ul>
-              <li><strong>Searching for a literal <code>%</code> or <code>_</code>:</strong> Use <code>ESCAPE '\'</code> (for example <code>WHERE note LIKE '%10\%%' ESCAPE '\'</code>) so the engine treats <code>%</code> as a plain character rather than a wildcard.</li>
-              <li><strong><code>BETWEEN</code> vs. explicit <code>&gt;=</code> / <code>&lt;</code>:</strong> Inclusive <code>BETWEEN</code> works cleanly on whole numbers. For timestamps with time-of-day fractions (covered in Module 5), explicit half-open ranges (<code>&gt;= start AND &lt; next_day</code>) prevent missing rows or grabbing midnight from the next day.</li>
-              <li><strong>Keep <code>IN</code> lists readable:</strong> Long hardcoded lists belong in a lookup table once you cover joins in Module 6.</li>
+              <li><strong>Searching for a literal <code>%</code> or <code>_</code>:</strong> Use <code>ESCAPE '\'</code> (for example <code>WHERE note LIKE '%10\%%' ESCAPE '\'</code>) so SQL treats <code>%</code> as a plain character rather than a wildcard.</li>
+              <li><strong><code>BETWEEN</code> on timestamps:</strong> Inclusive <code>BETWEEN</code> works cleanly on whole numbers. For timestamps with time-of-day fractions (covered in Module 5), half-open ranges (<code>&gt;= start AND &lt; next_day</code>) prevent missing late-night rows or grabbing midnight from the next day.</li>
+              <li><strong>Long <code>IN</code> lists:</strong> Hardcoding dozens of values inside <code>IN (...)</code> gets hard to maintain; once you learn joins (Module 6), move long lists into a lookup table.</li>
             </ul>
           </div>
         </details>
@@ -168,28 +181,29 @@ ORDER BY order_id;</code></pre>
         </div>
 
         <div class="callout callout-take">
-          <div class="callout-title">Practical Take: Put Smaller Endpoints First</div>
+          <div class="callout-title">Practical Take: Match the Operator to the Question</div>
           <p>
-            Use <code>IN</code> instead of long chains of <code>OR</code>, remember both ends of <code>BETWEEN</code> are inclusive with the smaller value first, and reserve <code>LIKE</code> for partial text matches rather than exact equality.
+            Reach for <code>IN</code> for discrete lists, <code>BETWEEN</code> (low bound first) for inclusive numeric spans, and <code>LIKE</code> only when matching partial text patterns.
           </p>
         </div>
 
         <section class="subtopic-conclusion" aria-labelledby="h-c22">
           <h2 id="h-c22">Conclusion</h2>
           <p>
-            <code>IN</code> simplifies equality lists, <code>BETWEEN</code> covers inclusive ranges, and <code>LIKE</code> matches flexible text patterns with <code>%</code>, <code>_</code>, and character sets.
+            <code>IN</code> simplifies equality lists into compact syntax, <code>BETWEEN</code> checks inclusive boundaries (<code>&gt;=</code> and <code>&lt;=</code>), and <code>LIKE</code> matches flexible text patterns with <code>%</code>, <code>_</code>, and T-SQL character sets.
           </p>
           <p>
-            So far most examples have filtered on existing values. Next, Lesson 2.3 covers arithmetic expressions, the integer division trap, and comparing multiple values side by side with <code>GREATEST</code> and <code>LEAST</code>.
+            So far you have filtered on raw columns and simple multiplication. Next, Lesson 2.3 explores arithmetic precedence, the integer division trap, rounding helpers, and comparing values across columns with <code>GREATEST</code> and <code>LEAST</code>.
           </p>
 
           <details class="disclosure is-key-terms">
-            <summary>Key terms: IN, Inclusive Range, Wildcard</summary>
+            <summary>Key terms</summary>
             <div class="disclosure-body">
               <ul>
-                <li><strong><code>IN</code> predicate:</strong> Tests whether a column matches any value inside a comma-separated list (shorthand for multiple <code>OR</code> equalities).</li>
-                <li><strong>Inclusive range:</strong> A range where both boundary endpoints are included in the match (<code>col &gt;= low AND col &lt;= high</code>).</li>
-                <li><strong>Wildcard:</strong> A placeholder character inside a <code>LIKE</code> pattern (such as <code>%</code> for any length or <code>_</code> for a single character).</li>
+                <li><strong><code>IN</code> predicate:</strong> Tests whether an expression equals any value in a comma-separated list (shorthand for chained <code>OR</code> equalities).</li>
+                <li><strong>Inclusive range:</strong> A boundary test where both low and high endpoints qualify (<code>col &gt;= low AND col &lt;= high</code>).</li>
+                <li><strong>Wildcard:</strong> A special symbol inside a <code>LIKE</code> pattern representing unknown characters (<code>%</code> for any count, <code>_</code> for exactly one).</li>
+                <li><strong>Escape character:</strong> A marker declared with <code>ESCAPE</code> that tells <code>LIKE</code> to treat the next wildcard character literally.</li>
               </ul>
             </div>
           </details>
@@ -200,28 +214,43 @@ ORDER BY order_id;</code></pre>
             <h2 id="h-qc22">Quick Check · 2.2</h2>
           </div>
 
-          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
-            data-explanation="BETWEEN is inclusive on both sides, so order 1008 (500.00) is kept along with 1002, 1003, 1007, and 1009 (5 rows total).">
-            <p class="quiz-prompt">How many rows match <code>WHERE qty * unit_price BETWEEN 300 AND 500</code> on <code>dbo.Orders</code>?</p>
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="Price 60 matches BETWEEN 40 AND 60 (inclusive), leaving products 11 (A-205), 12 (P-209), and 13 (B-310). Only product 12 also matches LIKE 'P-%' (1 row).">
+            <p class="quiz-prompt">How many rows match <code>WHERE price BETWEEN 40 AND 60 AND sku LIKE 'P-%'</code> on this <code>dbo.Products</code> table?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.Products</caption>
+                <thead><tr><th>id</th><th>sku</th><th>name</th><th>price</th></tr></thead>
+                <tbody>
+                  <tr><td>10</td><td><code>P-100</code></td><td>USB Cable</td><td>15</td></tr>
+                  <tr><td>11</td><td><code>A-205</code></td><td>Audio Hub</td><td>40</td></tr>
+                  <tr><td>12</td><td><code>P-209</code></td><td>Power Bank</td><td>60</td></tr>
+                  <tr><td>13</td><td><code>B-310</code></td><td>Base Dock</td><td>60</td></tr>
+                  <tr><td>14</td><td><code>C-400</code></td><td>Cable Tie</td><td>12</td></tr>
+                </tbody>
+              </table>
+            </div>
             <fieldset class="quiz-options">
               <legend class="sr-only">Lesson 2.2 Question 1</legend>
-              <label class="quiz-option" data-feedback="4 rows leaves out order 1008 (500.00), which is included because BETWEEN includes both endpoints."><input type="radio" name="qc22-1" value="a"> 4 rows (excluding 500.00)</label>
-              <label class="quiz-option" data-feedback="Order 1004 totals 600.00 and order 1006 totals 720.00; both exceed the upper bound 500."><input type="radio" name="qc22-1" value="b"> 7 rows</label>
-              <label class="quiz-option"><input type="radio" name="qc22-1" value="c"> 5 rows (including order 1008 at 500.00)</label>
-              <label class="quiz-option" data-feedback="BETWEEN works cleanly on numeric calculations like qty * unit_price."><input type="radio" name="qc22-1" value="d"> 0 rows</label>
+              <label class="quiz-option"><input type="radio" name="qc22-1" value="a"> 1 row (product 12)</label>
+              <label class="quiz-option" data-feedback="0 rows would happen only if price 60 were excluded, but BETWEEN includes both endpoints."><input type="radio" name="qc22-1" value="b"> 0 rows</label>
+              <label class="quiz-option" data-feedback="Product 10 starts with 'P-' but its price is 15, which fails BETWEEN 40 AND 60."><input type="radio" name="qc22-1" value="c"> 2 rows (products 10 and 12)</label>
+              <label class="quiz-option" data-feedback="Products 11 and 13 match the price range but do not start with 'P-'."><input type="radio" name="qc22-1" value="d"> 3 rows (products 11, 12, and 13)</label>
             </fieldset>
           </article>
 
           <article class="quiz-card qc-card" data-quiz-type="fill"
-            data-explanation="LIKE uses _ to match exactly one leading character, followed by e, followed by % for the rest of the name."
-            data-wrong-hint="Pick the pattern-matching keyword and the pattern with a single leading underscore.">
-            <p class="quiz-prompt">Complete the filter to match customer names whose <strong>second</strong> letter is <code>e</code>.</p>
-            <div class="fill-code">WHERE customer_name <button type="button" class="fill-slot" data-blank="0" data-answer="LIKE"></button> <button type="button" class="fill-slot" data-blank="1" data-answer="'_e%'"></button>;</div>
+            data-explanation="LIKE '_-%' requires exactly one character before the hyphen, and IN (15, 40) matches discrete prices 15 or 40 (products 10 and 11)."
+            data-wrong-hint="Use the pattern where a single underscore precedes the hyphen, and the list operator for discrete values.">
+            <p class="quiz-prompt">Complete the filter on <code>dbo.Products</code> to return SKUs whose <strong>second</strong> character is <code>-</code> and whose price is either <code>15</code> or <code>40</code>.</p>
+            <div class="fill-code">WHERE sku <button type="button" class="fill-slot" data-blank="0" data-answer="LIKE"></button> <button type="button" class="fill-slot" data-blank="1" data-answer="'_-%'"></button>
+  AND price <button type="button" class="fill-slot" data-blank="2" data-answer="IN"></button> (15, 40);</div>
             <div class="fill-bank" role="group" aria-label="Token choices">
-              <button type="button" class="fill-chip" data-token="'%e%'">'%e%'</button>
-              <button type="button" class="fill-chip" data-token="LIKE">LIKE</button>
-              <button type="button" class="fill-chip" data-token="'_e%'">'_e%'</button>
+              <button type="button" class="fill-chip" data-token="'%-%'">'%-%'</button>
               <button type="button" class="fill-chip" data-token="IN">IN</button>
+              <button type="button" class="fill-chip" data-token="'_-%'">'_-%'</button>
+              <button type="button" class="fill-chip" data-token="LIKE">LIKE</button>
+              <button type="button" class="fill-chip" data-token="BETWEEN">BETWEEN</button>
             </div>
           </article>
 

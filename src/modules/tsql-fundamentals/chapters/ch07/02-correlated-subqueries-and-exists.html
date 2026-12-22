@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>7.2 Correlated Subqueries and EXISTS | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch07" data-unit="unit-7-2" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-7-2">
+        <div class="unit-meta-line"><span>~12 min read</span></div>
+        <h1 id="h-unit-7-2">Correlated Subqueries and EXISTS</h1>
+
+        <p class="lede">
+          Building on Lesson 7.1, this lesson covers correlated subqueries that reference outer-row columns, shows how <code>EXISTS</code> and <code>NOT EXISTS</code> stay strictly two-valued around <code>NULL</code>, and compares them with <code>NOT IN</code> and <code>LEFT JOIN ... IS NULL</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. How Correlation Binds Outer and Inner Rows</h2>
+        <p>
+          A <strong>correlated subquery</strong> references one or more columns from the outer query. Because the inner query depends on the outer row's values, you cannot highlight and run the inner query by itself.
+        </p>
+        <p>
+          Your mental model is logical per-row re-evaluation: SQL steps through each row of the outer table, substitutes that row's value into the inner query, computes the inner result, and then tests the outer predicate. (Physically, the optimizer often rewrites correlation into a hash or merge join for speed.)
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 7.2 · Outer-to-Inner Correlation Binding</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 210" role="img" aria-labelledby="svg-t-72 svg-d-72">
+              <title id="svg-t-72">Correlated subquery binding per outer row</title>
+              <desc id="svg-d-72">Shows two outer rows from dbo.Accounts binding their account_type value into an inner AVG(balance) query: Checking compares against 10433.33 and Savings compares against 5700.00.</desc>
+
+              <rect x="16" y="20" width="210" height="72" rx="8" class="svg-box-accent"/>
+              <text x="121" y="45" text-anchor="middle" class="svg-title svg-text-accent">Outer Row (a)</text>
+              <text x="121" y="66" text-anchor="middle" class="svg-mono-sm">101 | Checking | 18500</text>
+              <text x="121" y="83" text-anchor="middle" class="svg-muted">binds a.account_type</text>
+
+              <rect x="16" y="118" width="210" height="72" rx="8" class="svg-box"/>
+              <text x="121" y="143" text-anchor="middle" class="svg-title">Outer Row (a)</text>
+              <text x="121" y="164" text-anchor="middle" class="svg-mono-sm">104 | Savings  |  6200</text>
+              <text x="121" y="181" text-anchor="middle" class="svg-muted">binds a.account_type</text>
+
+              <line x1="226" y1="56" x2="294" y2="56" class="svg-line-accent"/>
+              <polygon points="294,51 304,56 294,61" class="svg-arrow-accent"/>
+              <text x="262" y="48" text-anchor="middle" class="svg-mono-sm">'Checking'</text>
+
+              <line x1="226" y1="154" x2="294" y2="154" class="svg-line"/>
+              <polygon points="294,149 304,154 294,159" class="svg-arrow"/>
+              <text x="262" y="146" text-anchor="middle" class="svg-mono-sm">'Savings'</text>
+
+              <rect x="306" y="20" width="276" height="72" rx="8" class="svg-box-subtle"/>
+              <text x="444" y="45" text-anchor="middle" class="svg-label">Inner Query (a2)</text>
+              <text x="444" y="66" text-anchor="middle" class="svg-mono-sm">AVG(a2.balance) WHERE 'Checking'</text>
+              <text x="444" y="83" text-anchor="middle" class="svg-sub">Returns 10433.33</text>
+
+              <rect x="306" y="118" width="276" height="72" rx="8" class="svg-box-subtle"/>
+              <text x="444" y="143" text-anchor="middle" class="svg-label">Inner Query (a2)</text>
+              <text x="444" y="164" text-anchor="middle" class="svg-mono-sm">AVG(a2.balance) WHERE 'Savings'</text>
+              <text x="444" y="181" text-anchor="middle" class="svg-sub">Returns 5700.00</text>
+
+              <line x1="582" y1="56" x2="614" y2="56" class="svg-line-ok"/>
+              <polygon points="614,51 624,56 614,61" class="svg-arrow-ok"/>
+
+              <line x1="582" y1="154" x2="614" y2="154" class="svg-line-ok"/>
+              <polygon points="614,149 624,154 614,159" class="svg-arrow-ok"/>
+
+              <rect x="626" y="24" width="118" height="64" rx="8" class="svg-box-ok"/>
+              <text x="685" y="51" text-anchor="middle" class="svg-label svg-text-ok">Keep</text>
+              <text x="685" y="70" text-anchor="middle" class="svg-mono-sm">18500 &gt; 10433</text>
+
+              <rect x="626" y="122" width="118" height="64" rx="8" class="svg-box-ok"/>
+              <text x="685" y="149" text-anchor="middle" class="svg-label svg-text-ok">Keep</text>
+              <text x="685" y="168" text-anchor="middle" class="svg-mono-sm">6200 &gt; 5700</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Because the inner query references the outer alias <code>a.account_type</code>, each account is compared against the average of its own type rather than the whole table.
+          </figcaption>
+        </figure>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Accounts Above Their Own Type Average</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT a.account_id, a.account_name, a.account_type, a.balance
+FROM dbo.Accounts AS a
+WHERE a.balance &gt; (
+  SELECT AVG(a2.balance)
+  FROM dbo.Accounts AS a2
+  WHERE a2.account_type = a.account_type
+)
+ORDER BY a.account_id;</code></pre>
+        </figure>
+
+        <p>Step-by-step evaluation for every outer row in <code>dbo.Accounts</code>:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>account_id</th><th>account_type</th><th>balance</th><th>Inner AVG(a2.balance)</th><th>balance &gt; Inner AVG?</th><th>Outcome</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>101</td><td>Checking</td><td>18500.00</td><td>10433.33</td><td><code>TRUE</code></td><td>Kept</td></tr>
+              <tr><td>102</td><td>Checking</td><td>12000.00</td><td>10433.33</td><td><code>TRUE</code></td><td>Kept</td></tr>
+              <tr><td>103</td><td>Savings</td><td>9400.00</td><td>5700.00</td><td><code>TRUE</code></td><td>Kept</td></tr>
+              <tr><td>104</td><td>Savings</td><td>6200.00</td><td>5700.00</td><td><code>TRUE</code></td><td>Kept</td></tr>
+              <tr><td>105</td><td>Savings</td><td>1500.00</td><td>5700.00</td><td><code>FALSE</code></td><td>Dropped</td></tr>
+              <tr><td>106</td><td>Checking</td><td>800.00</td><td>10433.33</td><td><code>FALSE</code></td><td>Dropped</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Notice how account <code>104</code> (6200.00) falls below the overall table average (8066.67) from Lesson 7.1, yet it is kept here because it beats the <code>Savings</code> average (5700.00). Always qualify columns with explicit table aliases (<code>a</code> vs. <code>a2</code>): omitting <code>a2.</code> on a column shared by both tables makes SQL bind it to the inner table first, silently breaking the correlation.
+        </p>
+
+        <h2 class="unit-subhead">2. EXISTS and NOT EXISTS (Two-Valued and Short-Circuit)</h2>
+        <p>
+          The <strong><code>EXISTS</code></strong> predicate checks only one question: does the subquery return <strong>at least one row</strong>? Because it checks row existence rather than comparing column values directly, it always evaluates strictly to <code>TRUE</code> or <code>FALSE</code> (never <code>UNKNOWN</code>).
+        </p>
+        <p>
+          The optimizer can also <strong>short-circuit</strong> an <code>EXISTS</code> subquery the instant it finds the first matching row. Writing <code>SELECT 1</code> inside <code>EXISTS</code> performs identically to <code>SELECT *</code> because SQL ignores the select list expressions inside <code>EXISTS</code>.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · EXISTS and NULL-Safe NOT EXISTS</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Accounts with at least one Debit entry
+SELECT a.account_id, a.account_name
+FROM dbo.Accounts AS a
+WHERE EXISTS (
+  SELECT 1
+  FROM dbo.AccountEntries AS e
+  WHERE e.account_id = a.account_id
+    AND e.entry_type = 'Debit'
+)
+ORDER BY a.account_id;
+
+-- Categories never used in AccountEntries (NULL-safe)
+SELECT c.category_id, c.category_name
+FROM dbo.Categories AS c
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM dbo.AccountEntries AS e
+  WHERE e.category_id = c.category_id
+)
+ORDER BY c.category_id;</code></pre>
+        </figure>
+
+        <p>Exact result of the first query (<code>EXISTS</code> Debit, 4 rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>account_id</th><th>account_name</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>Core Operating</td></tr>
+              <tr><td>102</td><td>Payroll Reserve</td></tr>
+              <tr><td>104</td><td>Equipment Fund</td></tr>
+              <tr><td>105</td><td>Legacy Escrow</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Now trace why the second query (<code>NOT EXISTS</code>) succeeds even though entry <code>507</code> holds <code>category_id = NULL</code>. Inside the inner query, <code>NULL = 1</code> evaluates to <code>UNKNOWN</code>, so entry <code>507</code> is simply not returned. With zero inner rows returned for category <code>1</code>, <code>NOT EXISTS</code> returns <code>TRUE</code>:
+        </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>category_id</th><th>Matching Entries in AccountEntries</th><th>Entry 507 (NULL)?</th><th>NOT EXISTS Result</th><th>Outcome</th></tr></thead>
+            <tbody>
+              <tr><td>1 (Income)</td><td>0 rows</td><td><code>UNKNOWN</code> (ignored)</td><td><code>TRUE</code></td><td>Kept</td></tr>
+              <tr><td>2 (Expenses)</td><td>0 rows</td><td><code>UNKNOWN</code> (ignored)</td><td><code>TRUE</code></td><td>Kept</td></tr>
+              <tr><td>10 (Salary)</td><td>501, 504 (2 rows)</td><td><code>UNKNOWN</code> (ignored)</td><td><code>FALSE</code></td><td>Dropped</td></tr>
+              <tr><td>11 (Interest)</td><td>506, 509 (2 rows)</td><td><code>UNKNOWN</code> (ignored)</td><td><code>FALSE</code></td><td>Dropped</td></tr>
+              <tr><td>20 (Operations)</td><td>508 (1 row)</td><td><code>UNKNOWN</code> (ignored)</td><td><code>FALSE</code></td><td>Dropped</td></tr>
+              <tr><td>21 (Software)</td><td>502, 505 (2 rows)</td><td><code>UNKNOWN</code> (ignored)</td><td><code>FALSE</code></td><td>Dropped</td></tr>
+              <tr><td>22 (Travel)</td><td>503, 510 (2 rows)</td><td><code>UNKNOWN</code> (ignored)</td><td><code>FALSE</code></td><td>Dropped</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Comparing NOT EXISTS, NOT IN, and LEFT JOIN ... IS NULL</h2>
+        <p>
+          Developers write anti-joins (finding rows with no match) in three common ways. Compare their exact outputs on the unused-categories problem when <code>AccountEntries</code> contains entry <code>507</code> (<code>category_id = NULL</code>):
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Pattern</th><th>Output With NULL in Subquery</th><th>Handles NULL Safely?</th><th>Duplicates Outer Rows?</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>NOT EXISTS (...)</code></td><td><code>1 (Income), 2 (Expenses)</code></td><td>Yes (two-valued)</td><td>No</td></tr>
+              <tr><td><code>NOT IN (...)</code></td><td><em>0 rows</em> (collapsed)</td><td>No (needs <code>IS NOT NULL</code>)</td><td>No</td></tr>
+              <tr><td><code>LEFT JOIN ... WHERE e.entry_id IS NULL</code></td><td><code>1 (Income), 2 (Expenses)</code></td><td>Yes (testing a <code>NOT NULL</code> key)</td><td>No for unmatched rows</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Equivalent Anti-Join Using LEFT JOIN ... IS NULL</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT c.category_id, c.category_name
+FROM dbo.Categories AS c
+LEFT JOIN dbo.AccountEntries AS e
+  ON e.category_id = c.category_id
+WHERE e.entry_id IS NULL
+ORDER BY c.category_id;</code></pre>
+        </figure>
+
+        <p>Exact result (2 rows): <code>1 (Income)</code> and <code>2 (Expenses)</code>. When checking for matches that <em>do</em> exist, prefer <code>EXISTS</code> over <code>INNER JOIN</code> whenever you do not need columns from the right table, because <code>INNER JOIN</code> duplicates an outer row once per match.</p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">Which account does <code>SELECT a.account_id FROM dbo.Accounts AS a WHERE NOT EXISTS (SELECT 1 FROM dbo.AccountEntries AS e WHERE e.account_id = a.account_id);</code> return?</p>
+          <div class="predict-options" role="group" aria-label="Account with no entries">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Account 106 (Petty Cash) has zero rows in dbo.AccountEntries, so NOT EXISTS evaluates TRUE for 106 and FALSE for accounts 101 through 105.">106 (Petty Cash)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Account 105 (Legacy Escrow) is inactive, but it still has Debit entry 510 in dbo.AccountEntries.">105 (Legacy Escrow)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="NOT EXISTS is unaffected by entry 507's NULL category_id, and the filter matches on account_id anyway.">0 rows</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Finding the latest row per group</summary>
+          <div class="disclosure-body">
+            <p>
+              A correlated scalar subquery can match each entry against its account's latest date: <code>WHERE e.entry_date = (SELECT MAX(e2.entry_date) FROM dbo.AccountEntries AS e2 WHERE e2.account_id = e.account_id)</code>. This returns entries <code>507, 505, 506, 509, 510</code>. If an account has two entries tied on the same latest date, both rows return. For deterministic single-row tie-breaking, use <code>OUTER APPLY (SELECT TOP (1) ...)</code> (Lesson 7.4) or <code>ROW_NUMBER()</code> (Module 8).
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Default to EXISTS and NOT EXISTS</span>
+          <p>
+            For existence and anti-join checks between tables, prefer <code>EXISTS</code> and <code>NOT EXISTS</code>. They express intent clearly, avoid duplicate rows, short-circuit on the first match, and never break silently when a column allows <code>NULL</code>.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Correlated subqueries tie the inner query to the outer row through qualified column references. Pairing correlation with <code>EXISTS</code> and <code>NOT EXISTS</code> keeps evaluation strictly two-valued (<code>TRUE</code> or <code>FALSE</code>), lets the engine stop after the first match, and prevents the <code>NOT IN</code> + <code>NULL</code> collapse.
+          </p>
+          <p>
+            Nesting multiple subqueries inside <code>WHERE</code> or <code>FROM</code> quickly becomes hard to read. Lesson 7.3 introduces derived tables and Common Table Expressions (CTEs) to name intermediate steps and traverse hierarchies recursively.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Correlated subquery</strong>: An inner query referencing columns from the outer query, logically re-evaluated once per outer row.</li>
+                <li><strong>EXISTS / NOT EXISTS</strong>: Two-valued predicates returning <code>TRUE</code> or <code>FALSE</code> based solely on whether a subquery produces at least one row.</li>
+                <li><strong>Short-circuit evaluation</strong>: Stopping the inner search as soon as one qualifying row is found instead of scanning every remaining row.</li>
+                <li><strong>Anti-join</strong>: Pattern returning rows from the left table that have no matching row in the right table.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-7-2">
+          <div class="quick-check-head">
+            <h2 id="qc-7-2">Quick Check · 7.2</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="Course 10 has two enrollments and course 30 has one. Only course 20 (Python) has zero matching rows in dbo.Enrollments.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">Which row does <code>NOT EXISTS</code> return from <code>dbo.Courses</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.Courses / dbo.Enrollments</caption>
+                <thead><tr><th>course_id (Courses)</th><th>title</th><th>enroll_id</th><th>course_id (Enrollments)</th></tr></thead>
+                <tbody>
+                  <tr><td>10</td><td>SQL</td><td>1</td><td>10</td></tr>
+                  <tr><td>20</td><td>Python</td><td>2</td><td>10</td></tr>
+                  <tr><td>30</td><td>Rust</td><td>3</td><td>30</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+              <pre><code class="lang-tsql">SELECT c.course_id, c.title
+FROM dbo.Courses AS c
+WHERE NOT EXISTS (
+  SELECT 1 FROM dbo.Enrollments AS e
+  WHERE e.course_id = c.course_id
+);</code></pre>
+            </figure>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 7.2 Question 1</legend>
+              <label class="quiz-option" data-feedback="Course 10 has two rows in dbo.Enrollments, so NOT EXISTS evaluates FALSE."><input type="radio" name="m72-q1" value="a"> 10 (SQL)</label>
+              <label class="quiz-option"><input type="radio" name="m72-q1" value="b"> 20 (Python)</label>
+              <label class="quiz-option" data-feedback="Course 30 matches enrollment 3, so it is excluded."><input type="radio" name="m72-q1" value="c"> 30 (Rust)</label>
+              <label class="quiz-option" data-feedback="NOT EXISTS returns unmatched outer rows rather than failing."><input type="radio" name="m72-q1" value="d"> 0 rows returned</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Bind the inner row's warehouse_id (b.warehouse_id) to the outer row's warehouse_id (w.warehouse_id) using EXISTS."
+            data-wrong-hint="Check the existence keyword and correlate both aliases on warehouse_id.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Return each row in <code>dbo.Warehouses</code> that has at least one row in <code>dbo.Bins</code>.</p>
+            <div class="fill-code">SELECT w.warehouse_id, w.city
+FROM dbo.Warehouses AS w
+WHERE <button type="button" class="fill-slot" data-blank="0" data-answer="EXISTS"></button> (
+  SELECT 1 FROM dbo.Bins AS b
+  WHERE <button type="button" class="fill-slot" data-blank="1" data-answer="b.warehouse_id"></button> = w.warehouse_id
+);</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="b.warehouse_id">b.warehouse_id</button>
+              <button type="button" class="fill-chip" data-token="IN">IN</button>
+              <button type="button" class="fill-chip" data-token="EXISTS">EXISTS</button>
+              <button type="button" class="fill-chip" data-token="w.warehouse_id">w.warehouse_id</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="01-self-contained-subqueries.html"><span class="pager-dir">Previous</span><span class="pager-title">7.1 Self-Contained Subqueries</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-7-2" href="03-derived-tables-and-ctes.html"><span class="pager-dir">Next</span><span class="pager-title">7.3 Derived Tables and CTEs</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

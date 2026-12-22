@@ -6,17 +6,17 @@
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
   <title>2.1 Compound Filters (AND, OR, NOT) | T-SQL Fundamentals</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="../../../../assets/css/styles.css">
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-1" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-1">
-        <div class="unit-meta-line"><span>~9 min read</span></div>
+        <div class="unit-meta-line"><span>~11 min read</span></div>
         <h1 id="h-unit-2-1">Compound Filters (AND, OR, NOT)</h1>
 
         <p class="lede">
-          This lesson covers combining multiple conditions in <code>WHERE</code> with <code>AND</code>, <code>OR</code>, and <code>NOT</code>, how operator precedence groups them when parentheses are omitted, and how to negate compound filters cleanly.
+          Real queries rarely filter on a single column. This lesson defines how <code>AND</code>, <code>OR</code>, and <code>NOT</code> combine multiple tests into one <code>WHERE</code> clause, traces how operator precedence changes results when parentheses are omitted, and shows how De Morgan's rules rewrite negated filters safely.
         </p>
 
         <details class="disclosure">
@@ -54,12 +54,22 @@ VALUES
           </div>
         </details>
 
-        <h2 class="unit-subhead">1. How SQL Groups AND, OR, and NOT</h2>
+        <h2 class="unit-subhead">1. What Logical Operators Actually Do</h2>
         <p>
-          In Module 1 you filtered rows with a single condition or a simple <code>AND</code> pair. Real filters often mix <strong><code>AND</code></strong>, <strong><code>OR</code></strong>, and <strong><code>NOT</code></strong> in the same <code>WHERE</code> clause.
+          In Module 1 you tested a single rule per query, such as <code>region = 'West'</code>. Each test evaluates a row to either <code>TRUE</code> or <code>FALSE</code> (a <strong>predicate</strong>). When you join two or more predicates in one <code>WHERE</code> clause, you build a <strong>compound predicate</strong> using three logical operators:
         </p>
+        <ul>
+          <li><strong><code>AND</code> (restricts results):</strong> Returns <code>TRUE</code> only when <em>every</em> joined condition is <code>TRUE</code>. Adding an <code>AND</code> usually shrinks the result set.</li>
+          <li><strong><code>OR</code> (broadens results):</strong> Returns <code>TRUE</code> when <em>at least one</em> condition is <code>TRUE</code>. Adding an <code>OR</code> usually grows the result set.</li>
+          <li><strong><code>NOT</code> (inverts results):</strong> Flips <code>TRUE</code> to <code>FALSE</code> and <code>FALSE</code> to <code>TRUE</code>.</li>
+        </ul>
         <p>
-          Just like multiplication runs before addition in math, logical operators follow a strict <strong>operator precedence</strong>: <code>NOT</code> evaluates first, then <code>AND</code>, and finally <code>OR</code>. Parentheses override that order and run first.
+          Note that when a column can hold missing (<code>NULL</code>) values, SQL adds a third logical outcome called <code>UNKNOWN</code>. Module 3 covers that thoroughly; here in Module 2, every column in <code>dbo.Orders</code> is <code>NOT NULL</code> so you can master boolean rules cleanly first.
+        </p>
+
+        <h2 class="unit-subhead">2. Operator Precedence Rules</h2>
+        <p>
+          Just like multiplication runs before addition in arithmetic (<code>2 + 3 * 4</code> equals <code>14</code>, not <code>20</code>), SQL logical operators follow a fixed <strong>operator precedence</strong> rather than evaluating strictly left to right.
         </p>
 
         <div tabindex="0" role="region" aria-labelledby="tbl-m2-prec" class="table-wrapper">
@@ -69,24 +79,20 @@ VALUES
               <tr><th>Priority</th><th>Operator</th><th>Effect</th></tr>
             </thead>
             <tbody>
-              <tr><th>1 (highest)</th><td data-label="Operator"><code>( ... )</code></td><td data-label="Effect">Evaluates grouped expressions first.</td></tr>
-              <tr><th>2</th><td data-label="Operator"><code>NOT</code></td><td data-label="Effect">Flips <code>TRUE</code> to <code>FALSE</code> and <code>FALSE</code> to <code>TRUE</code>.</td></tr>
-              <tr><th>3</th><td data-label="Operator"><code>AND</code></td><td data-label="Effect">True only when both sides are true.</td></tr>
+              <tr><th>1 (highest)</th><td data-label="Operator"><code>( ... )</code></td><td data-label="Effect">Forces grouped conditions to evaluate first.</td></tr>
+              <tr><th>2</th><td data-label="Operator"><code>NOT</code></td><td data-label="Effect">Flips the truth value of the predicate immediately following it.</td></tr>
+              <tr><th>3</th><td data-label="Operator"><code>AND</code></td><td data-label="Effect">True only when both sides are true; binds tighter than <code>OR</code>.</td></tr>
               <tr><th>4 (lowest)</th><td data-label="Operator"><code>OR</code></td><td data-label="Effect">True when either side (or both) is true.</td></tr>
             </tbody>
           </table>
         </div>
 
-        <h2 class="unit-subhead">2. Watching Precedence Change Your Results</h2>
+        <h2 class="unit-subhead">3. Tracing Precedence Row by Row</h2>
         <p>
-          Because <code>AND</code> binds tighter than <code>OR</code>, mixing the two without parentheses quietly changes what your filter asks for. Step through the animation below to see what happens when you ask for shipped orders in East or West.
+          Because <code>AND</code> binds tighter than <code>OR</code>, omitting parentheses silently rewrites what your filter asks for. Suppose you want <em>shipped orders in either East or West</em>. Step through the animation below to watch what SQL actually evaluates without parentheses:
         </p>
 
         <div class="anim-stage" data-anim="anim-tsql-m2-precedence"></div>
-
-        <p>
-          Compare the two queries side by side. Query 1 returns 5 rows (including cancelled and pending East orders), while Query 2 adds parentheses and returns the 3 shipped rows you intended.
-        </p>
 
         <figure class="code-figure">
           <div class="code-header">
@@ -107,14 +113,40 @@ WHERE (region = 'East' OR region = 'West')
 ORDER BY order_id;</code></pre>
         </figure>
 
-        <h2 class="unit-subhead">3. Negating Conditions with NOT</h2>
+        <p>Compare how Query 1 evaluates 5 representative rows when <code>AND</code> groups first:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Row (region, status)</th><th><code>region = 'East'</code></th><th><code>West AND Shipped</code></th><th>Unparenthesized <code>OR</code></th><th>Parenthesized Query 2</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1001 (West, Shipped)</td><td>FALSE</td><td>TRUE</td><td>Keep (TRUE)</td><td>Keep (TRUE)</td></tr>
+              <tr><td>1002 (East, Shipped)</td><td>TRUE</td><td>FALSE</td><td>Keep (TRUE)</td><td>Keep (TRUE)</td></tr>
+              <tr><td>1003 (West, Pending)</td><td>FALSE</td><td>FALSE</td><td>Drop (FALSE)</td><td>Drop (FALSE)</td></tr>
+              <tr><td>1005 (East, Cancelled)</td><td>TRUE</td><td>FALSE</td><td>Keep (unintended!)</td><td>Drop (FALSE)</td></tr>
+              <tr><td>1009 (East, Pending)</td><td>TRUE</td><td>FALSE</td><td>Keep (unintended!)</td><td>Drop (FALSE)</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p>
-          Use <strong><code>NOT</code></strong> to reverse a predicate or group of predicates. Writing <code>NOT (A OR B)</code> excludes rows where either <code>A</code> or <code>B</code> holds, which gives the exact same result as <code>(NOT A) AND (NOT B)</code> (known as <strong>De Morgan's rule</strong>).
+          Without parentheses, <code>region = 'East'</code> stands alone on the left side of <code>OR</code>, so cancelled order <code>1005</code> and pending order <code>1009</code> leak straight into the output.
+        </p>
+
+        <h2 class="unit-subhead">4. Negating Compound Filters With NOT (De Morgan's Rules)</h2>
+        <p>
+          Sometimes it is clearer to describe the rows you want to <em>exclude</em>. When you place <strong><code>NOT</code></strong> in front of parentheses, you must flip <strong>both</strong> each comparison and the connector between them. This equivalence is called <strong>De Morgan's rule</strong>:
+        </p>
+        <ul>
+          <li><code>NOT (A OR B)</code> equals <code>(NOT A) AND (NOT B)</code></li>
+          <li><code>NOT (A AND B)</code> equals <code>(NOT A) OR (NOT B)</code></li>
+        </ul>
+        <p>
+          Notice why the connector flips: if an order is <em>neither</em> Shipped <em>nor</em> Pending, it must fail Shipped <strong>and</strong> fail Pending at the same time.
         </p>
 
         <figure class="code-figure">
           <div class="code-header">
-            <span class="code-label">T-SQL · Excluding Multiple Statuses with NOT</span>
+            <span class="code-label">T-SQL · Two Equivalent Ways to Exclude Shipped and Pending</span>
             <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
           </div>
           <pre><code class="lang-tsql">-- Both queries return the 2 Cancelled orders (1005 and 1010)
@@ -134,7 +166,7 @@ ORDER BY order_id;</code></pre>
           <div class="disclosure-body">
             <ul>
               <li><strong>Always add parentheses whenever <code>AND</code> and <code>OR</code> appear together:</strong> Even when default precedence happens to match your intent, explicit parentheses prevent future readers from misreading or breaking the condition.</li>
-              <li><strong>Prefer positive conditions over double negatives:</strong> <code>WHERE order_status = 'Cancelled'</code> is easier to scan than <code>WHERE NOT (order_status &lt;&gt; 'Cancelled')</code>.</li>
+              <li><strong>Prefer positive conditions over double negatives:</strong> <code>WHERE order_status = 'Cancelled'</code> is far easier to scan than <code>WHERE NOT (order_status &lt;&gt; 'Cancelled')</code>.</li>
             </ul>
           </div>
         </details>
@@ -155,26 +187,27 @@ ORDER BY order_id;</code></pre>
         <div class="callout callout-take">
           <div class="callout-title">Practical Take: Never Trust Memory for Precedence</div>
           <p>
-            If a <code>WHERE</code> clause contains both <code>AND</code> and <code>OR</code>, wrap each logical group in parentheses and put major conditions on separate lines so intent jumps off the page.
+            If a <code>WHERE</code> clause contains both <code>AND</code> and <code>OR</code>, wrap each logical group in parentheses and place major conditions on separate lines so your intent is unmistakable.
           </p>
         </div>
 
         <section class="subtopic-conclusion" aria-labelledby="h-c21">
           <h2 id="h-c21">Conclusion</h2>
           <p>
-            <code>NOT</code> evaluates before <code>AND</code>, and <code>AND</code> evaluates before <code>OR</code>. Parentheses force your intended grouping and stop unwanted rows from leaking through compound filters.
+            <code>NOT</code> runs before <code>AND</code>, and <code>AND</code> runs before <code>OR</code>. Parentheses override default precedence, and De Morgan's rules explain how distributing <code>NOT</code> flips both comparisons and connectors.
           </p>
           <p>
-            Repeating <code>region = 'East' OR region = 'West'</code> works, though it gets verbose fast. Next, Lesson 2.2 introduces shorthand operators (<code>IN</code>, <code>BETWEEN</code>, and <code>LIKE</code>) that express lists, ranges, and text patterns cleanly.
+            Repeating <code>region = 'East' OR region = 'West'</code> works, though long lists and numeric ranges get verbose quickly. Lesson 2.2 introduces shorthand operators (<code>IN</code>, <code>BETWEEN</code>, and <code>LIKE</code>) that express lists, ranges, and text patterns cleanly.
           </p>
 
           <details class="disclosure is-key-terms">
-            <summary>Key terms: Compound Predicate, Operator Precedence, De Morgan's Rule</summary>
+            <summary>Key terms</summary>
             <div class="disclosure-body">
               <ul>
-                <li><strong>Compound predicate:</strong> Two or more conditions combined with <code>AND</code>, <code>OR</code>, or <code>NOT</code>.</li>
-                <li><strong>Operator precedence:</strong> The fixed rule deciding which operator evaluates first when parentheses are omitted (<code>NOT</code>, then <code>AND</code>, then <code>OR</code>).</li>
-                <li><strong>De Morgan's rule:</strong> The equivalence <code>NOT (A OR B)</code> equals <code>(NOT A) AND (NOT B)</code>, and <code>NOT (A AND B)</code> equals <code>(NOT A) OR (NOT B)</code>.</li>
+                <li><strong>Predicate:</strong> A condition evaluated for each row that produces <code>TRUE</code> or <code>FALSE</code> (or <code>UNKNOWN</code> when <code>NULL</code> is involved).</li>
+                <li><strong>Compound predicate:</strong> Two or more predicates joined with <code>AND</code>, <code>OR</code>, or <code>NOT</code>.</li>
+                <li><strong>Operator precedence:</strong> Fixed evaluation order when parentheses are omitted (<code>NOT</code>, then <code>AND</code>, then <code>OR</code>).</li>
+                <li><strong>De Morgan's rule:</strong> <code>NOT (A OR B)</code> equals <code>(NOT A) AND (NOT B)</code>, and <code>NOT (A AND B)</code> equals <code>(NOT A) OR (NOT B)</code>.</li>
               </ul>
             </div>
           </details>
@@ -186,27 +219,40 @@ ORDER BY order_id;</code></pre>
           </div>
 
           <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
-            data-explanation="Without parentheses, SQL groups region = 'West' AND order_status = 'Shipped' first, so every East order (1002, 1005, 1009) also matches regardless of status.">
-            <p class="quiz-prompt">How many rows does <code>WHERE region = 'East' OR region = 'West' AND order_status = 'Shipped'</code> return on <code>dbo.Orders</code>?</p>
+            data-explanation="AND runs before OR, so SQL evaluates dept = 'Billing' OR (dept = 'Tech' AND priority = 1). Tickets 1 and 2 match Billing, and ticket 3 matches Tech with priority 1 (3 rows total).">
+            <p class="quiz-prompt">How many rows does <code>WHERE dept = 'Billing' OR dept = 'Tech' AND priority = 1</code> return on this <code>dbo.Tickets</code> table?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.Tickets</caption>
+                <thead><tr><th>id</th><th>dept</th><th>status</th><th>priority</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>Billing</td><td>Open</td><td>1</td></tr>
+                  <tr><td>2</td><td>Billing</td><td>Closed</td><td>2</td></tr>
+                  <tr><td>3</td><td>Tech</td><td>Open</td><td>1</td></tr>
+                  <tr><td>4</td><td>Tech</td><td>Closed</td><td>3</td></tr>
+                  <tr><td>5</td><td>Sales</td><td>Open</td><td>2</td></tr>
+                </tbody>
+              </table>
+            </div>
             <fieldset class="quiz-options">
               <legend class="sr-only">Lesson 2.1 Question 1</legend>
-              <label class="quiz-option" data-feedback="3 rows (1001, 1002, 1006) are returned only when parentheses group East OR West together."><input type="radio" name="qc21-1" value="a"> 3 rows</label>
-              <label class="quiz-option"><input type="radio" name="qc21-1" value="b"> 5 rows</label>
-              <label class="quiz-option" data-feedback="2 rows matches West Shipped alone and omits all three East orders."><input type="radio" name="qc21-1" value="c"> 2 rows</label>
-              <label class="quiz-option" data-feedback="SQL accepts mixed AND and OR without parentheses and applies default precedence rules."><input type="radio" name="qc21-1" value="d"> Syntax error</label>
+              <label class="quiz-option" data-feedback="2 rows (tickets 1 and 3) match only when parentheses wrap dept = 'Billing' OR dept = 'Tech'."><input type="radio" name="qc21-1" value="a"> 2 rows (tickets 1 and 3)</label>
+              <label class="quiz-option"><input type="radio" name="qc21-1" value="b"> 3 rows (tickets 1, 2, and 3)</label>
+              <label class="quiz-option" data-feedback="Ticket 4 has priority 3, so it fails both sides of the OR expression."><input type="radio" name="qc21-1" value="c"> 4 rows (tickets 1, 2, 3, and 4)</label>
+              <label class="quiz-option" data-feedback="SQL accepts mixed AND and OR without parentheses silently."><input type="radio" name="qc21-1" value="d"> Syntax error</label>
             </fieldset>
           </article>
 
           <article class="quiz-card qc-card" data-quiz-type="fill"
-            data-explanation="By De Morgan's rule, NOT (A OR B) equals (NOT A) AND (NOT B)."
-            data-wrong-hint="Both conditions must hold at the same time when excluding two values.">
-            <p class="quiz-prompt">Complete the filter equivalent to <code>NOT (order_status = 'Shipped' OR order_status = 'Pending')</code>.</p>
-            <div class="fill-code">WHERE order_status <button type="button" class="fill-slot" data-blank="0" data-answer="<>"></button> 'Shipped'
-  <button type="button" class="fill-slot" data-blank="1" data-answer="AND"></button> order_status &lt;&gt; 'Pending';</div>
+            data-explanation="By De Morgan's rule, NOT (A AND B) expands to (NOT A) OR (NOT B), so both comparisons negate and AND flips to OR."
+            data-wrong-hint="When pushing NOT inside parentheses around AND, negate each comparison and flip AND to its opposite connector.">
+            <p class="quiz-prompt">Apply De Morgan's rule to rewrite <code>NOT (dept = 'Sales' AND status = 'Closed')</code> on <code>dbo.Tickets</code>.</p>
+            <div class="fill-code">WHERE dept <button type="button" class="fill-slot" data-blank="0" data-answer="<>"></button> 'Sales'
+  <button type="button" class="fill-slot" data-blank="1" data-answer="OR"></button> status &lt;&gt; 'Closed';</div>
             <div class="fill-bank" role="group" aria-label="Token choices">
-              <button type="button" class="fill-chip" data-token="OR">OR</button>
-              <button type="button" class="fill-chip" data-token="<>">&lt;&gt;</button>
               <button type="button" class="fill-chip" data-token="AND">AND</button>
+              <button type="button" class="fill-chip" data-token="<>">&lt;&gt;</button>
+              <button type="button" class="fill-chip" data-token="OR">OR</button>
               <button type="button" class="fill-chip" data-token="=">=</button>
             </div>
           </article>

@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
   <title>T-SQL Fundamentals · xenon</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='14' font-weight='700' fill='%23ffffff'%3EXe%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='14' font-weight='700' fill='%23ffffff'%3EXe%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="../../assets/css/styles.css">
 </head>
 <body data-page-hub="true" data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-root="../..">
@@ -26,7 +26,7 @@
             <span class="hub-ring-pct" data-hub-pct>0%</span>
           </div>
           <div class="hub-progress-meta">
-            <span class="hub-modules-left" data-hub-modules-left>3 modules left</span>
+            <span class="hub-modules-left" data-hub-modules-left>8 modules left</span>
             <span class="hub-time-left" data-hub-time-left>-- min left</span>
           </div>
           <button type="button" class="icon-btn" data-hub-reset aria-label="Reset course progress" title="Reset course progress"></button>
@@ -47,142 +47,151 @@
       </div>
 
       <div class="chapter-index">
-        <!-- Module 1 -->
         <article class="chapter-row" data-chapter-id="ch01" data-status="ready" data-unit-count="4" data-exercise-count="0">
-          <div class="chapter-num" aria-hidden="true">01</div>
-          <div>
+          <div class="chapter-card-top">
+            <div class="chapter-num" aria-hidden="true">01</div>
+            <span class="chapter-ring-wrap" data-row-ring></span>
+          </div>
+          <div class="chapter-card-body">
             <a class="chapter-title-link" href="chapters/ch01/index.html">Querying Your First Table</a>
-            <p class="chapter-summary">
-              Self-contained <code>dbo.Orders</code> setup, <code>SELECT</code>, <code>WHERE</code>, aliases, <code>DISTINCT</code>, and <code>ORDER BY</code>.
-            </p>
-            <div class="chapter-meta-line">5 lessons</div>
+            <p class="chapter-summary">Build your foundation with relational tables and write clean single-table queries to pick columns, filter rows, remove duplicates, and sort results predictably.</p>
           </div>
-          <div class="chapter-action-col">
-            <span class="chapter-ring-wrap" data-row-ring></span>
+          <div class="chapter-card-foot">
+            <span class="chapter-meta-line">5 lessons</span>
             <span class="card-chevron" data-card-chevron aria-hidden="true"></span>
           </div>
         </article>
 
-        <!-- Module 2 -->
         <article class="chapter-row" data-chapter-id="ch02" data-status="ready" data-unit-count="5" data-exercise-count="0">
-          <div class="chapter-num" aria-hidden="true">02</div>
-          <div>
+          <div class="chapter-card-top">
+            <div class="chapter-num" aria-hidden="true">02</div>
+            <span class="chapter-ring-wrap" data-row-ring></span>
+          </div>
+          <div class="chapter-card-body">
             <a class="chapter-title-link" href="chapters/ch02/index.html">Filtering, Expressions, and Conditional Logic</a>
-            <p class="chapter-summary">
-              Compound <code>AND</code>/<code>OR</code>/<code>NOT</code> precedence, <code>IN</code>/<code>BETWEEN</code>/<code>LIKE</code>, integer division, <code>GREATEST</code>/<code>LEAST</code>, <code>CASE</code>/<code>IIF</code>/<code>CHOOSE</code>, <code>TOP</code>, and <code>OFFSET-FETCH</code>.
-            </p>
-            <div class="chapter-meta-line">6 lessons</div>
+            <p class="chapter-summary">Combine rules safely without precedence bugs, derive new values on the fly, branch logic inline, and control exactly how many rows return.</p>
           </div>
-          <div class="chapter-action-col">
-            <span class="chapter-ring-wrap" data-row-ring></span>
+          <div class="chapter-card-foot">
+            <span class="chapter-meta-line">6 lessons</span>
             <span class="card-chevron" data-card-chevron aria-hidden="true"></span>
           </div>
         </article>
 
-        <!-- Module 3 -->
         <article class="chapter-row" data-chapter-id="ch03" data-status="ready" data-unit-count="4" data-exercise-count="0">
-          <div class="chapter-num" aria-hidden="true">03</div>
-          <div>
-            <a class="chapter-title-link" href="chapters/ch03/index.html">Understanding NULL</a>
-            <p class="chapter-summary">
-              Why <code>= NULL</code> returns zero rows, three-valued logic, <code>IS NULL</code>, <code>COALESCE</code>/<code>ISNULL</code>, <code>NULLIF</code>, <code>IS DISTINCT FROM</code>, and <code>NULL</code> in grouping, sorting, and constraints.
-            </p>
-            <div class="chapter-meta-line">5 lessons</div>
-          </div>
-          <div class="chapter-action-col">
+          <div class="chapter-card-top">
+            <div class="chapter-num" aria-hidden="true">03</div>
             <span class="chapter-ring-wrap" data-row-ring></span>
+          </div>
+          <div class="chapter-card-body">
+            <a class="chapter-title-link" href="chapters/ch03/index.html">Understanding NULL</a>
+            <p class="chapter-summary">Learn why missing values break ordinary comparisons, reason cleanly with three-valued logic, and handle unknowns safely in filters, expressions, and table rules.</p>
+          </div>
+          <div class="chapter-card-foot">
+            <span class="chapter-meta-line">5 lessons</span>
             <span class="card-chevron" data-card-chevron aria-hidden="true"></span>
           </div>
         </article>
 
-        <!-- Module 4 -->
-        <article class="chapter-row is-upcoming" data-chapter-id="ch04" data-status="planned" data-unit-count="6" data-exercise-count="0">
-          <div class="chapter-num" aria-hidden="true">04</div>
-          <div>
-            <span class="chapter-title-link">Aggregating, Grouping, and Logical Query Processing</span>
-            <p class="chapter-summary">Aggregate functions with <code>NULL</code>s, <code>GROUP BY</code>, <code>HAVING</code>, conditional aggregation, grouping sets, and full logical query processing order.</p>
-            <div class="chapter-meta-line">6 lessons</div>
+        <article class="chapter-row" data-chapter-id="ch04" data-status="ready" data-unit-count="5" data-exercise-count="0">
+          <div class="chapter-card-top">
+            <div class="chapter-num" aria-hidden="true">04</div>
+            <span class="chapter-ring-wrap" data-row-ring></span>
           </div>
-          <div class="chapter-action-col">
-            <span class="chapter-planned-label">Planned</span>
+          <div class="chapter-card-body">
+            <a class="chapter-title-link" href="chapters/ch04/index.html">Aggregating, Grouping, and Logical Query Processing</a>
+            <p class="chapter-summary">Collapse detail rows into reliable summaries, filter groups accurately, and trace the real logical order SQL uses to evaluate every query clause.</p>
           </div>
-        </article>
-
-        <!-- Module 5 -->
-        <article class="chapter-row is-upcoming" data-chapter-id="ch05" data-status="planned" data-unit-count="5" data-exercise-count="0">
-          <div class="chapter-num" aria-hidden="true">05</div>
-          <div>
-            <span class="chapter-title-link">Working with Text and Dates</span>
-            <p class="chapter-summary"><code>VARCHAR</code>/<code>NVARCHAR</code>, collation, string functions, date types, safe literals, half-open ranges, and time series helpers.</p>
-            <div class="chapter-meta-line">5 lessons</div>
-          </div>
-          <div class="chapter-action-col">
-            <span class="chapter-planned-label">Planned</span>
+          <div class="chapter-card-foot">
+            <span class="chapter-meta-line">6 lessons</span>
+            <span class="card-chevron" data-card-chevron aria-hidden="true"></span>
           </div>
         </article>
 
-        <!-- Module 6 -->
-        <article class="chapter-row is-upcoming" data-chapter-id="ch06" data-status="planned" data-unit-count="5" data-exercise-count="0">
-          <div class="chapter-num" aria-hidden="true">06</div>
-          <div>
-            <span class="chapter-title-link">Joining Tables and Cardinality</span>
-            <p class="chapter-summary">Keys, <code>INNER</code>/<code>LEFT</code>/<code>RIGHT</code>/<code>FULL</code>/<code>CROSS</code> joins, <code>ON</code> vs. <code>WHERE</code> traps, fan-out prevention, and physical join algorithms.</p>
-            <div class="chapter-meta-line">5 lessons</div>
+        <article class="chapter-row" data-chapter-id="ch05" data-status="ready" data-unit-count="6" data-exercise-count="0">
+          <div class="chapter-card-top">
+            <div class="chapter-num" aria-hidden="true">05</div>
+            <span class="chapter-ring-wrap" data-row-ring></span>
           </div>
-          <div class="chapter-action-col">
-            <span class="chapter-planned-label">Planned</span>
+          <div class="chapter-card-body">
+            <a class="chapter-title-link" href="chapters/ch05/index.html">Working with Text and Dates</a>
+            <p class="chapter-summary">Shape text reliably across collations and write safe, unambiguous date filters that handle time ranges accurately without silent conversion errors.</p>
           </div>
-        </article>
-
-        <!-- Module 7 -->
-        <article class="chapter-row is-upcoming" data-chapter-id="ch07" data-status="planned" data-unit-count="6" data-exercise-count="0">
-          <div class="chapter-num" aria-hidden="true">07</div>
-          <div>
-            <span class="chapter-title-link">Subqueries, CTEs, and Reusable Logic</span>
-            <p class="chapter-summary">Correlated subqueries, <code>EXISTS</code> vs. <code>IN</code>, derived tables, recursive CTEs, <code>APPLY</code>, views, inline TVFs, and set operators.</p>
-            <div class="chapter-meta-line">6 lessons</div>
-          </div>
-          <div class="chapter-action-col">
-            <span class="chapter-planned-label">Planned</span>
+          <div class="chapter-card-foot">
+            <span class="chapter-meta-line">7 lessons</span>
+            <span class="card-chevron" data-card-chevron aria-hidden="true"></span>
           </div>
         </article>
 
-        <!-- Module 8 -->
-        <article class="chapter-row is-upcoming" data-chapter-id="ch08" data-status="planned" data-unit-count="5" data-exercise-count="0">
-          <div class="chapter-num" aria-hidden="true">08</div>
-          <div>
-            <span class="chapter-title-link">Window Functions and Analytics</span>
-            <p class="chapter-summary"><code>PARTITION BY</code>, <code>ORDER BY</code>, <code>ROWS</code> vs. <code>RANGE</code> frames, ranking, <code>LAG</code>/<code>LEAD</code>, running totals, and keyset pagination.</p>
-            <div class="chapter-meta-line">5 lessons</div>
+        <article class="chapter-row" data-chapter-id="ch06" data-status="ready" data-unit-count="5" data-exercise-count="0">
+          <div class="chapter-card-top">
+            <div class="chapter-num" aria-hidden="true">06</div>
+            <span class="chapter-ring-wrap" data-row-ring></span>
           </div>
-          <div class="chapter-action-col">
-            <span class="chapter-planned-label">Planned</span>
+          <div class="chapter-card-body">
+            <a class="chapter-title-link" href="chapters/ch06/index.html">Joining Tables and Cardinality</a>
+            <p class="chapter-summary">Combine related tables while keeping row counts honest. Spot outer-join filter traps, prevent accidental fan-out, and see how SQL executes joins physically.</p>
+          </div>
+          <div class="chapter-card-foot">
+            <span class="chapter-meta-line">6 lessons</span>
+            <span class="card-chevron" data-card-chevron aria-hidden="true"></span>
           </div>
         </article>
 
-        <!-- Module 9 -->
+        <article class="chapter-row" data-chapter-id="ch07" data-status="ready" data-unit-count="6" data-exercise-count="0">
+          <div class="chapter-card-top">
+            <div class="chapter-num" aria-hidden="true">07</div>
+            <span class="chapter-ring-wrap" data-row-ring></span>
+          </div>
+          <div class="chapter-card-body">
+            <a class="chapter-title-link" href="chapters/ch07/index.html">Subqueries, CTEs, and Reusable Logic</a>
+            <p class="chapter-summary">Break complex questions into readable steps using nested queries, named expressions, set operations, and reusable database objects.</p>
+          </div>
+          <div class="chapter-card-foot">
+            <span class="chapter-meta-line">7 lessons</span>
+            <span class="card-chevron" data-card-chevron aria-hidden="true"></span>
+          </div>
+        </article>
+
+        <article class="chapter-row" data-chapter-id="ch08" data-status="ready" data-unit-count="6" data-exercise-count="0">
+          <div class="chapter-card-top">
+            <div class="chapter-num" aria-hidden="true">08</div>
+            <span class="chapter-ring-wrap" data-row-ring></span>
+          </div>
+          <div class="chapter-card-body">
+            <a class="chapter-title-link" href="chapters/ch08/index.html">Window Functions and Analytics</a>
+            <p class="chapter-summary">Compute rankings, running totals, and cross-row comparisons without collapsing rows, giving you precise control over partitions, ordering, and frames.</p>
+          </div>
+          <div class="chapter-card-foot">
+            <span class="chapter-meta-line">7 lessons</span>
+            <span class="card-chevron" data-card-chevron aria-hidden="true"></span>
+          </div>
+        </article>
+
         <article class="chapter-row is-upcoming" data-chapter-id="ch09" data-status="planned" data-unit-count="5" data-exercise-count="0">
-          <div class="chapter-num" aria-hidden="true">09</div>
-          <div>
-            <span class="chapter-title-link">Modifying Data, Transactions, and Concurrency</span>
-            <p class="chapter-summary"><code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code>/<code>MERGE</code>, ACID transactions, locking, isolation levels, deadlocks, and <code>TRY...CATCH</code>.</p>
-            <div class="chapter-meta-line">5 lessons</div>
-          </div>
-          <div class="chapter-action-col">
+          <div class="chapter-card-top">
+            <div class="chapter-num" aria-hidden="true">09</div>
             <span class="chapter-planned-label">Planned</span>
+          </div>
+          <div class="chapter-card-body">
+            <span class="chapter-title-link">Modifying Data, Transactions, and Concurrency</span>
+            <p class="chapter-summary">Change data safely and keep multi-step updates reliable when multiple users read and write the same tables at the same time.</p>
+          </div>
+          <div class="chapter-card-foot">
+            <span class="chapter-meta-line">5 lessons</span>
           </div>
         </article>
 
-        <!-- Module 10 -->
         <article class="chapter-row is-upcoming" data-chapter-id="ch10" data-status="planned" data-unit-count="5" data-exercise-count="0">
-          <div class="chapter-num" aria-hidden="true">10</div>
-          <div>
-            <span class="chapter-title-link">Indexes, Execution Plans, and Performance</span>
-            <p class="chapter-summary">Compilation pipeline, B-tree indexes, SARGability, Seek vs. Scan vs. Key Lookup, sorts/spills, statistics, and reading real plans.</p>
-            <div class="chapter-meta-line">5 lessons</div>
-          </div>
-          <div class="chapter-action-col">
+          <div class="chapter-card-top">
+            <div class="chapter-num" aria-hidden="true">10</div>
             <span class="chapter-planned-label">Planned</span>
+          </div>
+          <div class="chapter-card-body">
+            <span class="chapter-title-link">Indexes, Execution Plans, and Performance</span>
+            <p class="chapter-summary">See how SQL Server turns query text into physical work, design indexes queries can actually use, and read execution plans to find bottlenecks.</p>
+          </div>
+          <div class="chapter-card-foot">
+            <span class="chapter-meta-line">5 lessons</span>
           </div>
         </article>
       </div>

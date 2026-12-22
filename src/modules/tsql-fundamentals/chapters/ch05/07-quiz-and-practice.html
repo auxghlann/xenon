@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>5.7 Knowledge Check | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch05" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span>~8 min</span></div>
+        <h1>Module 5 Knowledge Check</h1>
+        <p class="lede">
+          This knowledge check tests character storage sizing, null-safe string functions, escaped <code>LIKE</code> patterns, safe date math, half-open range filtering, and time zone awareness.
+        </p>
+      </header>
+
+      <section aria-labelledby="h-quiz">
+        <div class="quiz-summary-bar">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);">
+            <h2 id="h-quiz" style="margin: 0; font-size: 1.2rem;">6 Challenges</h2>
+            <span class="chapter-meta-line" data-quiz-score aria-live="polite">Complete all 6 items, then check.</span>
+          </div>
+          <div style="display: flex; gap: var(--sp-2);">
+            <button type="button" class="btn btn-primary btn-sm" data-quiz-grade>
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check-sm"/></svg>
+              <span>Check</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm icon-action-btn" data-quiz-reset aria-label="Reset quiz" title="Reset quiz">
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-reset"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="b"
+          data-explanation="CHAR(8) right-pads 'TAG-7' with 3 spaces. LEN ignores trailing spaces and returns 5, while DATALENGTH counts all 8 stored bytes.">
+          <div class="quiz-q-num">1 · Predict Output</div>
+          <p class="quiz-prompt">In <code>dbo.AssetTags</code>, <code>tag_code</code> is declared as <code>CHAR(8)</code>. What do <code>LEN(tag_code)</code> and <code>DATALENGTH(tag_code)</code> return for row <code>101</code>?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.AssetTags</caption>
+              <thead><tr><th>asset_id</th><th>tag_code</th><th>site_note</th></tr></thead>
+              <tbody>
+                <tr><td>101</td><td>TAG-7</td><td>North bay</td></tr>
+                <tr><td>102</td><td>TAG-1204</td><td>Main vault</td></tr>
+                <tr><td>103</td><td>TAG-99</td><td>Loading dock</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+            <pre><code class="lang-tsql">SELECT LEN(tag_code) AS ch_len,
+  DATALENGTH(tag_code) AS byte_len
+FROM dbo.AssetTags
+WHERE asset_id = 101;</code></pre>
+          </figure>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1</legend>
+            <label class="quiz-option" data-feedback="CHAR(8) pads shorter strings to 8 bytes, so DATALENGTH does not stop at 5."><input type="radio" name="m5-q1" value="a"> <code>5</code> characters and <code>5</code> bytes</label>
+            <label class="quiz-option"><input type="radio" name="m5-q1" value="b"> <code>5</code> characters and <code>8</code> bytes</label>
+            <label class="quiz-option" data-feedback="LEN always strips trailing spaces before returning the character count."><input type="radio" name="m5-q1" value="c"> <code>8</code> characters and <code>8</code> bytes</label>
+            <label class="quiz-option" data-feedback="CHAR uses 1 byte per ASCII character, not 2 bytes like NCHAR."><input type="radio" name="m5-q1" value="d"> <code>5</code> characters and <code>16</code> bytes</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="UPPER normalizes the label to uppercase, and CONCAT_WS joins non-NULL arguments with ', ' without producing a trailing comma when region is NULL."
+          data-wrong-hint="Pick the function that skips NULLs with a separator inside, then uppercase the result.">
+          <div class="quiz-q-num">2 · Complete the Code</div>
+          <p class="quiz-prompt">On <code>dbo.MemberProfiles</code>, build an uppercase location string joining <code>city</code> and nullable <code>region</code> with <code>', '</code> and no dangling comma when <code>region</code> is <code>NULL</code>.</p>
+          <div class="fill-code">SELECT member_id,
+  <button type="button" class="fill-slot" data-blank="0" data-answer="UPPER"></button>(<button type="button" class="fill-slot" data-blank="1" data-answer="CONCAT_WS"></button>(', ', city, region)) AS location_label
+FROM dbo.MemberProfiles;</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="CONCAT_WS">CONCAT_WS</button>
+            <button type="button" class="fill-chip" data-token="LOWER">LOWER</button>
+            <button type="button" class="fill-chip" data-token="UPPER">UPPER</button>
+            <button type="button" class="fill-chip" data-token="STRING_AGG">STRING_AGG</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="c"
+          data-explanation="ESCAPE '!' makes the second % literal, matching only rows containing exact text '10%': msg_id 11 and 14 (2 rows). Row 15 (NULL) evaluates to UNKNOWN.">
+          <div class="quiz-q-num">3 · Predict Output</div>
+          <p class="quiz-prompt">How many rows does this query return against <code>dbo.PromoMessages</code>?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.PromoMessages</caption>
+              <thead><tr><th>msg_id</th><th>body_text</th></tr></thead>
+              <tbody>
+                <tr><td>11</td><td>10% bonus</td></tr>
+                <tr><td>12</td><td>100 points</td></tr>
+                <tr><td>13</td><td>10_pack</td></tr>
+                <tr><td>14</td><td>Flat 10%!</td></tr>
+                <tr><td>15</td><td><em>NULL</em></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+            <pre><code class="lang-tsql">SELECT msg_id
+FROM dbo.PromoMessages
+WHERE body_text LIKE '%10!%%' ESCAPE '!';</code></pre>
+          </figure>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 3</legend>
+            <label class="quiz-option" data-feedback="The leading % wildcard allows 'Flat ' before '10%', so row 14 matches too."><input type="radio" name="m5-q3" value="a"> 1 row (msg_id 11 only)</label>
+            <label class="quiz-option" data-feedback="Rows 12 and 13 contain '10' without a literal percent sign after it."><input type="radio" name="m5-q3" value="b"> 4 rows (msg_id 11 to 14)</label>
+            <label class="quiz-option"><input type="radio" name="m5-q3" value="c"> 2 rows (msg_id 11 and 14)</label>
+            <label class="quiz-option" data-feedback="Row 15 is NULL, which evaluates LIKE to UNKNOWN and is dropped."><input type="radio" name="m5-q3" value="d"> 3 rows (msg_id 11, 14, and 15)</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="a"
+          data-explanation="BETWEEN converts '20260430' to 2026-04-30 00:00:00.000. Rows 32, 33, and 34 fit inside that range, while row 35 at 16:45:00.000 is silently dropped.">
+          <div class="quiz-q-num">4 · Predict Output</div>
+          <p class="quiz-prompt">In <code>dbo.LedgerEntries</code>, <code>posted_at</code> is <code>DATETIME2(3)</code>. Which rows does this <code>BETWEEN</code> filter return?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.LedgerEntries</caption>
+              <thead><tr><th>entry_id</th><th>posted_at</th></tr></thead>
+              <tbody>
+                <tr><td>31</td><td>2026-03-31 23:55:00.000</td></tr>
+                <tr><td>32</td><td>2026-04-01 00:00:00.000</td></tr>
+                <tr><td>33</td><td>2026-04-15 11:30:00.000</td></tr>
+                <tr><td>34</td><td>2026-04-30 00:00:00.000</td></tr>
+                <tr><td>35</td><td>2026-04-30 16:45:00.000</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+            <pre><code class="lang-tsql">SELECT entry_id
+FROM dbo.LedgerEntries
+WHERE posted_at BETWEEN '20260401' AND '20260430';</code></pre>
+          </figure>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 4</legend>
+            <label class="quiz-option"><input type="radio" name="m5-q4" value="a"> 3 rows (entry_id 32, 33, and 34)</label>
+            <label class="quiz-option" data-feedback="Row 35 is 16 hours past midnight on April 30, exceeding the upper bound '20260430'."><input type="radio" name="m5-q4" value="b"> 4 rows (entry_id 32, 33, 34, and 35)</label>
+            <label class="quiz-option" data-feedback="Row 34 sits at exact midnight 00:00:00.000, so an inclusive upper bound keeps it."><input type="radio" name="m5-q4" value="c"> 2 rows (entry_id 32 and 33 only)</label>
+            <label class="quiz-option" data-feedback="Row 31 occurred on March 31, before the lower bound '20260401'."><input type="radio" name="m5-q4" value="d"> 4 rows (entry_id 31, 32, 33, and 34)</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="EOMONTH finds the last day of billed_on's month, and DATEADD(day, 1, ...) advances one day to the first day of the next month."
+          data-wrong-hint="First find the end of the current month, then add 1 day.">
+          <div class="quiz-q-num">5 · Complete the Code</div>
+          <p class="quiz-prompt">On <code>dbo.Renewals</code>, compute the <strong>first day of the next month</strong> after <code>billed_on</code>.</p>
+          <div class="fill-code">SELECT renewal_id,
+  <button type="button" class="fill-slot" data-blank="0" data-answer="DATEADD"></button>(day, 1, <button type="button" class="fill-slot" data-blank="1" data-answer="EOMONTH"></button>(billed_on)) AS next_cycle_start
+FROM dbo.Renewals;</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="DATEDIFF">DATEDIFF</button>
+            <button type="button" class="fill-chip" data-token="EOMONTH">EOMONTH</button>
+            <button type="button" class="fill-chip" data-token="DATEADD">DATEADD</button>
+            <button type="button" class="fill-chip" data-token="DATETRUNC">DATETRUNC</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="reorder"
+          data-explanation="Place SELECT and FROM first, open WHERE with >= '20260301', chain AND logged_at < '20260401' for the half-open March range, and finish with ORDER BY."
+          data-wrong-hint="Start with SELECT and FROM, pair >= March 1 before AND < April 1, and sort last.">
+          <div class="quiz-q-num">6 · Drag to Reorder</div>
+          <p class="quiz-prompt">Drag the SQL lines to query normalized lowercase email addresses from <code>dbo.AuditTrail</code> for all of <strong>March 2026</strong>, sorted chronologically.</p>
+          <ol class="reorder-list" data-reorder-list>
+            <li class="reorder-item" data-order="4"><code>  AND logged_at &lt; '20260401'</code></li>
+            <li class="reorder-item" data-order="2"><code>FROM dbo.AuditTrail</code></li>
+            <li class="reorder-item" data-order="5"><code>ORDER BY logged_at ASC, trail_id ASC;</code></li>
+            <li class="reorder-item" data-order="1"><code>SELECT trail_id, LOWER(TRIM(actor_email)) AS actor_email</code></li>
+            <li class="reorder-item" data-order="3"><code>WHERE logged_at &gt;= '20260301'</code></li>
+          </ol>
+        </article>
+      </section>
+
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card is-prev" href="06-timezones-and-date-spines.html"><span class="pager-dir">Previous</span><span class="pager-title">5.6 Time Zones and Generating Date Spines</span></a>
+        <a class="pager-card is-next" href="../ch06/index.html"><span class="pager-dir">Next</span><span class="pager-title">Module 6: Joining Tables and Cardinality</span></a>
+      </nav>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>5.1 Character Data Types and Collation | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch05" data-unit="unit-5-1" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-5-1">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-5-1">Character Data Types and Collation</h1>
+
+        <p class="lede">
+          This lesson introduces SQL Server's fixed, variable, Unicode, and UTF-8 character data types alongside collation rules. It also explains how trailing spaces affect string equality and pattern matching.
+        </p>
+
+        <h2 class="unit-subhead">1. Setup: The dbo.SupportContacts Table</h2>
+        <p>
+          Lessons 5.1 through 5.3 use the 6-row <code>dbo.SupportContacts</code> table below. It stores a fixed-width ticket code, international display names, nullable region and email columns, and comma-separated tags.
+        </p>
+
+        <details class="disclosure">
+          <summary>Copy-paste setup script: dbo.SupportContacts (6 rows)</summary>
+          <div class="disclosure-body">
+            <figure class="code-figure" style="margin-block:0">
+              <div class="code-header">
+                <span class="code-label">T-SQL · Create and Seed dbo.SupportContacts</span>
+                <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+              </div>
+              <pre><code class="lang-tsql">CREATE TABLE dbo.SupportContacts (
+  contact_id   INT          NOT NULL PRIMARY KEY,
+  ticket_code  CHAR(6)      NOT NULL,
+  display_name NVARCHAR(60) NOT NULL,
+  region_code  VARCHAR(10)  NULL,
+  email        VARCHAR(80)  NULL,
+  note_tags    VARCHAR(60)  NULL
+);
+
+INSERT INTO dbo.SupportContacts
+  (contact_id, ticket_code, display_name, region_code, email, note_tags)
+VALUES
+  (501, 'TK-101', N'José Alvarez',   'US-E',  'jose@acme.test',        'vip,billing'),
+  (502, 'TK-9',   N'Müller GmbH',    'EU-DE', 'ops@mueller.de',        'urgent,auth'),
+  (503, 'TK-104', N'佐藤 優希',       'AP-JP', 'yuki.sato@jp.test',     'vip,api'),
+  (504, 'TK-105', N'Rina Patel',     'US-W',  '  Rina@NorthCo.test  ', '100%_sla,vip'),
+  (505, 'TK-108', N'Liam O''Connor', NULL,    NULL,                    'billing'),
+  (506, 'TK-112', N'Nadia Benali',   'EU-FR', 'nadia@sud.fr',          'auth,onboarding');</code></pre>
+            </figure>
+          </div>
+        </details>
+
+        <p>Preview of the first 5 rows (1 more row follows in the full script):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>contact_id</th><th>ticket_code</th><th>display_name</th><th>region_code</th><th>email</th><th>note_tags</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>501</td><td>TK-101</td><td>José Alvarez</td><td>US-E</td><td>jose@acme.test</td><td>vip,billing</td></tr>
+              <tr><td>502</td><td>TK-9</td><td>Müller GmbH</td><td>EU-DE</td><td>ops@mueller.de</td><td>urgent,auth</td></tr>
+              <tr><td>503</td><td>TK-104</td><td>佐藤 優希</td><td>AP-JP</td><td>yuki.sato@jp.test</td><td>vip,api</td></tr>
+              <tr><td>504</td><td>TK-105</td><td>Rina Patel</td><td>US-W</td><td>  Rina@NorthCo.test  </td><td>100%_sla,vip</td></tr>
+              <tr><td>505</td><td>TK-108</td><td>Liam O'Connor</td><td><em>NULL</em></td><td><em>NULL</em></td><td>billing</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Notice the uppercase <code>N</code> prefix before <code>N'José Alvarez'</code> and <code>N'佐藤 優希'</code>. In T-SQL, <code>N'...'</code> marks a Unicode literal so SQL Server preserves international characters instead of replacing them with question marks under a single-byte code page.
+        </p>
+
+        <h2 class="unit-subhead">2. Fixed, Variable, Unicode, and MAX Types</h2>
+        <p>
+          SQL Server offers two design choices for character columns: <strong>fixed vs. variable length</strong>, and <strong>regular (single-byte or UTF-8) vs. Unicode (UTF-16)</strong>. Choosing the right pair balances disk storage against script support.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 5.1 · Payload Bytes Stored for Short Codes and International Text</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 205" role="img" aria-labelledby="svg-t-51 svg-d-51">
+              <title id="svg-t-51">Fixed versus variable versus Unicode character storage</title>
+              <desc id="svg-d-51">Three horizontal comparison rows showing CHAR(6) padding TK-9 with two trailing spaces, VARCHAR(10) storing exact bytes for US-E, and NVARCHAR(60) storing 2 bytes per character for a 5-character Japanese name.</desc>
+
+              <rect x="16" y="16" width="728" height="52" rx="7" class="svg-box"/>
+              <text x="32" y="38" class="svg-title">CHAR(6)</text>
+              <text x="32" y="55" class="svg-muted">Fixed 6 bytes</text>
+              <rect x="180" y="26" width="48" height="32" rx="4" class="svg-seq-2"/>
+              <text x="204" y="47" text-anchor="middle" class="svg-mono">T</text>
+              <rect x="232" y="26" width="48" height="32" rx="4" class="svg-seq-2"/>
+              <text x="256" y="47" text-anchor="middle" class="svg-mono">K</text>
+              <rect x="284" y="26" width="48" height="32" rx="4" class="svg-seq-2"/>
+              <text x="308" y="47" text-anchor="middle" class="svg-mono">-</text>
+              <rect x="336" y="26" width="48" height="32" rx="4" class="svg-seq-2"/>
+              <text x="360" y="47" text-anchor="middle" class="svg-mono">9</text>
+              <rect x="388" y="26" width="48" height="32" rx="4" class="svg-box-warn"/>
+              <text x="412" y="47" text-anchor="middle" class="svg-mono-sm">SP</text>
+              <rect x="440" y="26" width="48" height="32" rx="4" class="svg-box-warn"/>
+              <text x="464" y="47" text-anchor="middle" class="svg-mono-sm">SP</text>
+              <text x="728" y="46" text-anchor="end" class="svg-label">6 bytes (2 padded)</text>
+
+              <rect x="16" y="78" width="728" height="52" rx="7" class="svg-box"/>
+              <text x="32" y="100" class="svg-title">VARCHAR(10)</text>
+              <text x="32" y="117" class="svg-muted">Variable + 2B overhead</text>
+              <rect x="180" y="88" width="48" height="32" rx="4" class="svg-seq-3"/>
+              <text x="204" y="109" text-anchor="middle" class="svg-mono">U</text>
+              <rect x="232" y="88" width="48" height="32" rx="4" class="svg-seq-3"/>
+              <text x="256" y="109" text-anchor="middle" class="svg-mono">S</text>
+              <rect x="284" y="88" width="48" height="32" rx="4" class="svg-seq-3"/>
+              <text x="308" y="109" text-anchor="middle" class="svg-mono">-</text>
+              <rect x="336" y="88" width="48" height="32" rx="4" class="svg-seq-3"/>
+              <text x="360" y="109" text-anchor="middle" class="svg-mono">E</text>
+              <rect x="388" y="88" width="100" height="32" rx="4" class="svg-box-subtle svg-dashed"/>
+              <text x="438" y="108" text-anchor="middle" class="svg-muted">not stored</text>
+              <text x="728" y="108" text-anchor="end" class="svg-label">4 payload bytes</text>
+
+              <rect x="16" y="140" width="728" height="52" rx="7" class="svg-box-accent"/>
+              <text x="32" y="162" class="svg-title svg-text-accent">NVARCHAR(60)</text>
+              <text x="32" y="179" class="svg-muted">UTF-16 (2B per char)</text>
+              <rect x="180" y="150" width="60" height="32" rx="4" class="svg-seq-4"/>
+              <text x="210" y="170" text-anchor="middle" class="svg-mono-sm">佐 (2B)</text>
+              <rect x="244" y="150" width="60" height="32" rx="4" class="svg-seq-4"/>
+              <text x="274" y="170" text-anchor="middle" class="svg-mono-sm">藤 (2B)</text>
+              <rect x="308" y="150" width="52" height="32" rx="4" class="svg-seq-4"/>
+              <text x="334" y="170" text-anchor="middle" class="svg-mono-sm">SP (2B)</text>
+              <rect x="364" y="150" width="60" height="32" rx="4" class="svg-seq-4"/>
+              <text x="394" y="170" text-anchor="middle" class="svg-mono-sm">優 (2B)</text>
+              <rect x="428" y="150" width="60" height="32" rx="4" class="svg-seq-4"/>
+              <text x="458" y="170" text-anchor="middle" class="svg-mono-sm">希 (2B)</text>
+              <text x="728" y="170" text-anchor="end" class="svg-label svg-text-accent">10 payload bytes</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            <code>CHAR(6)</code> always reserves all 6 slots and pads shorter strings with trailing spaces. Variable types store only the characters present (plus 2 bytes of internal length overhead inside the row).
+          </figcaption>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Type</th><th>Length</th><th>Bytes per Character</th><th>Max Capacity</th><th>Best Fit</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>CHAR(n)</code></td><td>Fixed</td><td>1 byte (single-byte collation)</td><td>8,000 bytes</td><td>Fixed codes (ISO country <code>'US'</code>, state <code>'NY'</code>)</td></tr>
+              <tr><td><code>VARCHAR(n)</code></td><td>Variable</td><td>1 byte (or 1 to 4 bytes with UTF-8)</td><td>8,000 bytes</td><td>Most variable-length text columns</td></tr>
+              <tr><td><code>NCHAR(n)</code></td><td>Fixed</td><td>2 bytes (4 for supplementary)</td><td>4,000 chars</td><td>Fixed-width international codes</td></tr>
+              <tr><td><code>NVARCHAR(n)</code></td><td>Variable</td><td>2 bytes (4 for supplementary)</td><td>4,000 chars</td><td>Names, addresses, and mixed global scripts</td></tr>
+              <tr><td><code>VARCHAR(MAX)</code> / <code>NVARCHAR(MAX)</code></td><td>Variable</td><td>Same as base type</td><td>~2 GB</td><td>Long notes, JSON payloads, or documents</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Characters vs. Payload Bytes (UTF-16 and UTF-8)</h2>
+        <p>
+          In SQL Server 2019 and later, a UTF-8 collation (such as <code>Latin1_General_100_CI_AS_SC_UTF8</code>) lets <code>VARCHAR</code> store any Unicode character. Byte size then depends on the script: ASCII takes 1 byte, accented Latin takes 2 bytes, and CJK characters take 3 bytes each.
+        </p>
+        <p>
+          Use <code>LEN()</code> to count characters (excluding trailing spaces) and <code>DATALENGTH()</code> to inspect the payload bytes actually stored:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Inspecting Characters vs. Payload Bytes</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  contact_id,
+  ticket_code,
+  LEN(ticket_code)         AS code_chars,
+  DATALENGTH(ticket_code)  AS code_bytes,
+  display_name,
+  LEN(display_name)        AS name_chars,
+  DATALENGTH(display_name) AS name_bytes
+FROM dbo.SupportContacts
+WHERE contact_id IN (501, 502, 503, 504)
+ORDER BY contact_id;</code></pre>
+        </figure>
+
+        <p>Exact result, paired with what each <code>display_name</code> would occupy in a UTF-8 <code>VARCHAR</code> column:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>contact_id</th><th>ticket_code</th><th>code_chars / bytes</th><th>display_name</th><th>name_chars</th><th>NVARCHAR bytes (UTF-16)</th><th>If UTF-8 VARCHAR</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>501</td><td>TK-101</td><td>6 / 6</td><td>José Alvarez</td><td>12</td><td>24</td><td>13</td></tr>
+              <tr><td>502</td><td>TK-9</td><td>4 / 6</td><td>Müller GmbH</td><td>11</td><td>22</td><td>12</td></tr>
+              <tr><td>503</td><td>TK-104</td><td>6 / 6</td><td>佐藤 優希</td><td>5</td><td>10</td><td>13</td></tr>
+              <tr><td>504</td><td>TK-105</td><td>6 / 6</td><td>Rina Patel</td><td>10</td><td>20</td><td>10</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          UTF-8 cuts storage nearly in half for Latin scripts (rows <code>501</code>, <code>502</code>, and <code>504</code>), whereas <code>NVARCHAR</code> (UTF-16) uses fewer bytes for the Japanese name in row <code>503</code> (10 bytes versus 13 bytes).
+        </p>
+
+        <h2 class="unit-subhead">4. Collation: Case, Accent, and Sort Rules</h2>
+        <p>
+          Storage encoding is only half the story. A <strong>collation</strong> is the rulebook telling SQL Server how to compare two strings for equality and sort them alphabetically. A common default collation looks like <code>SQL_Latin1_General_CP1_CI_AS</code>.
+        </p>
+        <p>
+          The two trailing flags control comparison sensitivity:
+        </p>
+        <ul>
+          <li><strong><code>CI</code> vs. <code>CS</code></strong>: Case-Insensitive (<code>'US-E' = 'us-e'</code> is <code>TRUE</code>) versus Case-Sensitive (<code>FALSE</code>).</li>
+          <li><strong><code>AI</code> vs. <code>AS</code></strong>: Accent-Insensitive (<code>N'Jose' = N'José'</code> is <code>TRUE</code>) versus Accent-Sensitive (<code>FALSE</code>).</li>
+        </ul>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Overriding Collation per Expression</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Case-insensitive match
+SELECT contact_id, region_code
+FROM dbo.SupportContacts
+WHERE region_code COLLATE Latin1_General_CI_AS = 'us-e';
+
+-- Case-sensitive match
+SELECT contact_id, region_code
+FROM dbo.SupportContacts
+WHERE region_code COLLATE Latin1_General_CS_AS = 'us-e';
+
+-- Accent-insensitive match
+SELECT contact_id, display_name
+FROM dbo.SupportContacts
+WHERE display_name COLLATE Latin1_General_CI_AI = N'jose alvarez';</code></pre>
+        </figure>
+
+        <p>Exact output summary across all three queries:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Collation Used</th><th>Predicate</th><th>Rows Returned</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>Latin1_General_CI_AS</code></td><td><code>region_code = 'us-e'</code></td><td>1 row: <code>501</code> (<code>US-E</code>)</td></tr>
+              <tr><td><code>Latin1_General_CS_AS</code></td><td><code>region_code = 'us-e'</code></td><td>0 rows (case mismatch)</td></tr>
+              <tr><td><code>Latin1_General_CI_AI</code></td><td><code>display_name = N'jose alvarez'</code></td><td>1 row: <code>501</code> (<code>José Alvarez</code>)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">5. Trailing-Space Comparison Behavior</h2>
+        <p>
+          Beyond casing and accents, trailing spaces follow their own rule. For equality (<code>=</code> and <code>&lt;&gt;</code>), SQL Server logically pads the shorter string with spaces before comparing, so <code>'TK-9' = 'TK-9  '</code> is <code>TRUE</code> even on <code>VARCHAR</code> columns.
+        </p>
+        <p>
+          <code>LIKE</code> behaves differently: trailing spaces inside the <strong>pattern</strong> on the right-hand side are significant, so <code>'TK-9' LIKE 'TK-9  '</code> evaluates to <code>FALSE</code>.
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Expression</th><th>Operator Rule</th><th>Result</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>'TK-9  ' = 'TK-9'</code></td><td><code>=</code> ignores trailing spaces</td><td><code>TRUE</code></td></tr>
+              <tr><td><code>'TK-9  ' LIKE 'TK-9'</code></td><td>Pattern has no trailing spaces, input does</td><td><code>FALSE</code></td></tr>
+              <tr><td><code>'TK-9' LIKE 'TK-9  '</code></td><td>Pattern requires two trailing spaces</td><td><code>FALSE</code></td></tr>
+              <tr><td><code>'  TK-9' = 'TK-9'</code></td><td>Leading spaces are always significant</td><td><code>FALSE</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">Row <code>502</code> stores <code>ticket_code = 'TK-9  '</code> in a <code>CHAR(6)</code> column. What do <code>ticket_code = 'TK-9'</code> and <code>'TK-9' LIKE 'TK-9  '</code> evaluate to?</p>
+          <div class="predict-options" role="group" aria-label="Trailing space comparison prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Equality (=) ignores trailing spaces so 'TK-9  ' = 'TK-9' is TRUE. LIKE treats trailing spaces in the right-hand pattern as required characters, so 'TK-9' LIKE 'TK-9  ' is FALSE.">TRUE, then FALSE</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server ignores trailing spaces during = comparisons, so the first test does not return FALSE.">FALSE, then FALSE</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="LIKE does not ignore trailing spaces inside the right-hand pattern.">TRUE, then TRUE</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Avoiding MAX on Short Columns and Implicit Conversion</summary>
+          <div class="disclosure-body">
+            <ul>
+              <li><strong>Avoid <code>VARCHAR(MAX)</code> for short values</strong>: A <code>MAX</code> column cannot be an index key, and SQL Server grants extra memory based on estimated column width.</li>
+              <li><strong>Size <code>VARCHAR(n)</code> realistically</strong>: Over-declaring every column as <code>VARCHAR(4000)</code> inflates query memory grants during sorting and hashing.</li>
+              <li><strong>Match <code>N'...'</code> to <code>NVARCHAR</code></strong>: Comparing a <code>VARCHAR</code> column to an <code>NVARCHAR</code> literal triggers implicit conversion on every row, which can prevent index seeks.</li>
+            </ul>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Defaults for New Text Columns</span>
+          <p>
+            Use <code>VARCHAR(n)</code> for ASCII codes, <code>NVARCHAR(n)</code> for global text (or <code>VARCHAR(n)</code> with a UTF-8 collation when mostly ASCII), and reserve <code>CHAR(n)</code> strictly for truly fixed-length codes. Always verify database collation before assuming <code>=</code> is case-sensitive.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Character types decide both byte layout and international character support, while collations govern case sensitivity (<code>CI</code>/<code>CS</code>), accent sensitivity (<code>AI</code>/<code>AS</code>), and sorting. When comparing strings, <code>=</code> ignores trailing spaces, whereas leading spaces and trailing spaces in a <code>LIKE</code> pattern remain significant.
+          </p>
+          <p>
+            With storage and comparison rules clear, Lesson 5.2 covers the core string functions used to measure, trim, slice, replace, and combine text values.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>CHAR / VARCHAR</strong>: Fixed-length and variable-length character types storing single-byte or UTF-8 text (up to 8,000 bytes, or ~2 GB with <code>MAX</code>).</li>
+                <li><strong>NCHAR / NVARCHAR</strong>: Fixed-length and variable-length Unicode types using UTF-16 encoding (2 bytes per standard character, 4 bytes for supplementary characters).</li>
+                <li><strong>Collation</strong>: Rule set defining encoding, sorting order, and comparison sensitivity flags such as <code>CI</code>/<code>CS</code> and <code>AI</code>/<code>AS</code>.</li>
+                <li><strong>DATALENGTH</strong>: Function returning exact payload byte count stored by an expression, including trailing spaces.</li>
+                <li><strong>UTF-8 Collation</strong>: Collation ending in <code>_UTF8</code> enabling Unicode storage in <code>CHAR</code>/<code>VARCHAR</code> using 1 to 4 bytes per character.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-5-1">
+          <div class="quick-check-head">
+            <h2 id="qc-5-1">Quick Check · 5.1</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="CHAR(5) stores 'A-1  ' (5 bytes). LEN ignores trailing spaces and returns 3, while DATALENGTH counts all 5 stored bytes.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">In <code>dbo.WarehouseBins</code>, <code>bin_code</code> is <code>CHAR(5)</code>. What do <code>LEN(bin_code)</code> and <code>DATALENGTH(bin_code)</code> return for row <code>11</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.WarehouseBins</caption>
+                <thead><tr><th>bin_id</th><th>bin_code</th><th>label</th></tr></thead>
+                <tbody>
+                  <tr><td>11</td><td>A-1</td><td>Café</td></tr>
+                  <tr><td>12</td><td>B-12</td><td>Desk</td></tr>
+                  <tr><td>13</td><td>C-905</td><td>Lamp</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 5.1 Question 1</legend>
+              <label class="quiz-option" data-feedback="CHAR(5) pads 'A-1' with two spaces, so DATALENGTH counts all 5 bytes, not 3."><input type="radio" name="m51-q1" value="a"> <code>3</code> and <code>3</code></label>
+              <label class="quiz-option"><input type="radio" name="m51-q1" value="b"> <code>3</code> and <code>5</code></label>
+              <label class="quiz-option" data-feedback="LEN always excludes trailing spaces even on CHAR columns."><input type="radio" name="m51-q1" value="c"> <code>5</code> and <code>5</code></label>
+              <label class="quiz-option" data-feedback="CHAR uses 1 byte per character here, not 2 bytes like NCHAR."><input type="radio" name="m51-q1" value="d"> <code>3</code> and <code>10</code></label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="COLLATE overrides the column collation for one expression, and CS_AS makes the comparison both case-sensitive and accent-sensitive."
+            data-wrong-hint="Use the keyword that switches collation rules, then pick the case-sensitive flag.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Force a case-sensitive match against <code>dbo.CouponCodes</code>.</p>
+            <div class="fill-code">SELECT coupon_id, code
+FROM dbo.CouponCodes
+WHERE code <button type="button" class="fill-slot" data-blank="0" data-answer="COLLATE"></button> <button type="button" class="fill-slot" data-blank="1" data-answer="Latin1_General_CS_AS"></button> = 'SAVE20';</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="Latin1_General_CI_AI">Latin1_General_CI_AI</button>
+              <button type="button" class="fill-chip" data-token="COLLATE">COLLATE</button>
+              <button type="button" class="fill-chip" data-token="CAST">CAST</button>
+              <button type="button" class="fill-chip" data-token="Latin1_General_CS_AS">Latin1_General_CS_AS</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="index.html"><span class="pager-dir">Previous</span><span class="pager-title">Module 5 Overview</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-5-1" href="02-core-string-functions.html"><span class="pager-dir">Next</span><span class="pager-title">5.2 Core String Functions</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

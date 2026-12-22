@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>5.4 Date and Time Types and Safe Literals | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch05" data-unit="unit-5-4" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-5-4">
+        <div class="unit-meta-line"><span>~9 min read</span></div>
+        <h1 id="h-unit-5-4">Date and Time Types and Safe Literals</h1>
+
+        <p class="lede">
+          This lesson introduces SQL Server's modern and legacy date and time data types using <code>dbo.ServiceEvents</code>. It also covers legacy <code>DATETIME</code> rounding behavior and explains how to write language-neutral date and timestamp literals.
+        </p>
+
+        <h2 class="unit-subhead">1. Setup: The dbo.ServiceEvents Table</h2>
+        <p>
+          Lessons 5.4 through 5.6 use the 6-row <code>dbo.ServiceEvents</code> table below. It stores a date-only column (<code>event_date</code>), a millisecond timestamp (<code>event_at</code>), and a UTC offset timestamp (<code>event_utc</code>).
+        </p>
+
+        <details class="disclosure">
+          <summary>Copy-paste setup script: dbo.ServiceEvents (6 rows)</summary>
+          <div class="disclosure-body">
+            <figure class="code-figure" style="margin-block:0">
+              <div class="code-header">
+                <span class="code-label">T-SQL · Create and Seed dbo.ServiceEvents</span>
+                <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+              </div>
+              <pre><code class="lang-tsql">CREATE TABLE dbo.ServiceEvents (
+  event_id    INT               NOT NULL PRIMARY KEY,
+  contact_id  INT               NOT NULL,
+  event_type  VARCHAR(20)       NOT NULL,
+  event_date  DATE              NOT NULL,
+  event_at    DATETIME2(3)      NOT NULL,
+  event_utc   DATETIMEOFFSET(0) NOT NULL
+);
+
+INSERT INTO dbo.ServiceEvents
+  (event_id, contact_id, event_type, event_date, event_at, event_utc)
+VALUES
+  (901, 501, 'opened',    '20251231', '2025-12-31T23:45:00.000', '2025-12-31T23:45:00+00:00'),
+  (902, 502, 'opened',    '20260101', '2026-01-01T00:10:00.000', '2026-01-01T00:10:00+00:00'),
+  (903, 501, 'resolved',  '20260131', '2026-01-31T00:00:00.000', '2026-01-31T00:00:00+00:00'),
+  (904, 503, 'opened',    '20260131', '2026-01-31T14:22:15.500', '2026-01-31T14:22:15+00:00'),
+  (905, 504, 'escalated', '20260201', '2026-02-01T08:05:00.000', '2026-02-01T08:05:00+00:00'),
+  (906, 506, 'resolved',  '20260228', '2026-02-28T23:59:59.999', '2026-02-28T23:59:59+00:00');</code></pre>
+            </figure>
+          </div>
+        </details>
+
+        <p>Preview of the first 5 rows (1 more row follows in the full script):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>event_id</th><th>contact_id</th><th>event_type</th><th>event_date</th><th>event_at</th><th>event_utc</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>901</td><td>501</td><td>opened</td><td>2025-12-31</td><td>2025-12-31 23:45:00.000</td><td>2025-12-31 23:45:00 +00:00</td></tr>
+              <tr><td>902</td><td>502</td><td>opened</td><td>2026-01-01</td><td>2026-01-01 00:10:00.000</td><td>2026-01-01 00:10:00 +00:00</td></tr>
+              <tr><td>903</td><td>501</td><td>resolved</td><td>2026-01-31</td><td>2026-01-31 00:00:00.000</td><td>2026-01-31 00:00:00 +00:00</td></tr>
+              <tr><td>904</td><td>503</td><td>opened</td><td>2026-01-31</td><td>2026-01-31 14:22:15.500</td><td>2026-01-31 14:22:15 +00:00</td></tr>
+              <tr><td>905</td><td>504</td><td>escalated</td><td>2026-02-01</td><td>2026-02-01 08:05:00.000</td><td>2026-02-01 08:05:00 +00:00</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Comparing SQL Server Date and Time Types</h2>
+        <p>
+          SQL Server supports four modern temporal types and two older legacy types kept for compatibility. Picking the narrowest modern type saves bytes and prevents precision errors.
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Type</th><th>Storage</th><th>Precision</th><th>Date Range</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>DATE</code></td><td>3 bytes</td><td>Whole day</td><td>0001-01-01 to 9999-12-31</td><td>Modern default for dates only</td></tr>
+              <tr><td><code>TIME(p)</code></td><td>3 to 5 bytes</td><td>100 ns max (<code>p</code> = 0..7)</td><td>Time of day only</td><td>Modern default for clock times</td></tr>
+              <tr><td><code>DATETIME2(p)</code></td><td>6 to 8 bytes</td><td>100 ns max (<code>p</code> = 0..7)</td><td>0001-01-01 to 9999-12-31</td><td>Modern default for timestamps</td></tr>
+              <tr><td><code>DATETIMEOFFSET(p)</code></td><td>8 to 10 bytes</td><td>100 ns max + UTC offset</td><td>0001-01-01 to 9999-12-31</td><td>Modern default with time zone offset</td></tr>
+              <tr><td><code>SMALLDATETIME</code></td><td>4 bytes</td><td>1 minute</td><td>1900-01-01 to 2079-06-06</td><td>Legacy (rounds seconds &gt;= 30 up)</td></tr>
+              <tr><td><code>DATETIME</code></td><td>8 bytes</td><td>~3.33 ms (.000, .003, .007)</td><td>1753-01-01 to 9999-12-31</td><td>Legacy (rounds milliseconds)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Legacy DATETIME Rounding Trace</h2>
+        <p>
+          Legacy <code>DATETIME</code> snaps fractional seconds to roughly 3.33 ms increments ending in <code>.000</code>, <code>.003</code>, or <code>.007</code>. Values ending in <code>.999</code> round forward into the next calendar day.
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Input Millisecond (<code>DATETIME2(3)</code>)</th><th>Rounded <code>DATETIME</code></th><th>Resulting Date</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>2026-02-28 23:59:59.990</code></td><td><code>2026-02-28 23:59:59.990</code></td><td>Feb 28 (unchanged)</td></tr>
+              <tr><td><code>2026-02-28 23:59:59.993</code></td><td><code>2026-02-28 23:59:59.993</code></td><td>Feb 28 (unchanged)</td></tr>
+              <tr><td><code>2026-02-28 23:59:59.997</code></td><td><code>2026-02-28 23:59:59.997</code></td><td>Feb 28 (unchanged)</td></tr>
+              <tr><td><code>2026-02-28 23:59:59.999</code></td><td><code>2026-03-01 00:00:00.000</code></td><td><strong>Mar 1 (rolled forward)</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Casting Row 906 to Legacy Types</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  event_id,
+  event_at                        AS exact_dt2,
+  CAST(event_at AS DATETIME)      AS rounded_legacy_dt,
+  CAST(event_at AS SMALLDATETIME) AS rounded_smalldt
+FROM dbo.ServiceEvents
+WHERE event_id = 906;</code></pre>
+        </figure>
+
+        <p>Exact result:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>event_id</th><th>exact_dt2</th><th>rounded_legacy_dt</th><th>rounded_smalldt</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>906</td><td>2026-02-28 23:59:59.999</td><td>2026-03-01 00:00:00.000</td><td>2026-03-01 00:00:00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">4. Language-Dependent vs. Safe Literals</h2>
+        <p>
+          SQL Server parses date strings using the session's <code>DATEFORMAT</code> setting (set automatically by <code>SET LANGUAGE</code>). A slash-separated string like <code>'02/03/2026'</code> reads as February 3 under <code>us_english</code> (<code>mdy</code>) and March 2 under <code>British</code> (<code>dmy</code>).
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Literal String</th><th>Target Type</th><th><code>us_english</code> (<code>mdy</code>)</th><th><code>British</code> (<code>dmy</code>)</th><th>Safe?</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>'02/03/2026'</code></td><td>Any date/time type</td><td>Feb 3, 2026</td><td>Mar 2, 2026</td><td>No</td></tr>
+              <tr><td><code>'2026-02-03'</code></td><td><code>DATE</code> / <code>DATETIME2</code></td><td>Feb 3, 2026</td><td>Feb 3, 2026</td><td>Yes (modern types)</td></tr>
+              <tr><td><code>'2026-02-03'</code></td><td>Legacy <code>DATETIME</code></td><td>Feb 3, 2026</td><td><strong>Mar 2, 2026</strong></td><td>No</td></tr>
+              <tr><td><code>'20260203'</code></td><td>All types</td><td>Feb 3, 2026</td><td>Feb 3, 2026</td><td><strong>Yes</strong></td></tr>
+              <tr><td><code>'2026-02-03T14:30:00'</code></td><td>All types</td><td>Feb 3, 14:30</td><td>Feb 3, 14:30</td><td><strong>Yes</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 5.2 · How Literal Format Controls Interpretation Across Languages</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 218" role="img" aria-labelledby="svg-t-52 svg-d-52">
+              <title id="svg-t-52">Ambiguous versus safe date literal formats</title>
+              <desc id="svg-d-52">Comparison showing slash string 02/03/2026 flipping between February 3 and March 2, hyphenated 2026-02-03 failing on legacy DATETIME under dmy, and compact 20260203 plus ISO 8601 T-format always resolving to February 3.</desc>
+
+              <rect x="16" y="16" width="224" height="184" rx="8" class="svg-box-err"/>
+              <text x="128" y="42" text-anchor="middle" class="svg-title svg-text-err">'02/03/2026'</text>
+              <text x="128" y="60" text-anchor="middle" class="svg-muted">Slash format (unsafe)</text>
+              <line x1="32" y1="74" x2="224" y2="74" class="svg-line-subtle"/>
+              <text x="128" y="102" text-anchor="middle" class="svg-label">us_english (mdy)</text>
+              <text x="128" y="120" text-anchor="middle" class="svg-mono-sm">Feb 3, 2026</text>
+              <text x="128" y="152" text-anchor="middle" class="svg-label">British (dmy)</text>
+              <text x="128" y="170" text-anchor="middle" class="svg-mono-sm svg-text-err">Mar 2, 2026</text>
+
+              <rect x="268" y="16" width="224" height="184" rx="8" class="svg-box-warn"/>
+              <text x="380" y="42" text-anchor="middle" class="svg-title svg-text-warn">'2026-02-03'</text>
+              <text x="380" y="60" text-anchor="middle" class="svg-muted">Hyphens, no T (mixed)</text>
+              <line x1="284" y1="74" x2="476" y2="74" class="svg-line-subtle"/>
+              <text x="380" y="102" text-anchor="middle" class="svg-label">DATE / DATETIME2</text>
+              <text x="380" y="120" text-anchor="middle" class="svg-mono-sm svg-text-ok">Always Feb 3</text>
+              <text x="380" y="152" text-anchor="middle" class="svg-label">Legacy DATETIME (dmy)</text>
+              <text x="380" y="170" text-anchor="middle" class="svg-mono-sm svg-text-err">Reads Mar 2</text>
+
+              <rect x="520" y="16" width="224" height="184" rx="8" class="svg-box-ok"/>
+              <text x="632" y="42" text-anchor="middle" class="svg-title svg-text-ok">'20260203'</text>
+              <text x="632" y="60" text-anchor="middle" class="svg-muted">ISO 8601 safe formats</text>
+              <line x1="536" y1="74" x2="728" y2="74" class="svg-line-subtle"/>
+              <text x="632" y="102" text-anchor="middle" class="svg-label">All types, any language</text>
+              <text x="632" y="120" text-anchor="middle" class="svg-mono-sm svg-text-ok">Always Feb 3</text>
+              <text x="632" y="152" text-anchor="middle" class="svg-label">With time (use 'T'):</text>
+              <text x="632" y="170" text-anchor="middle" class="svg-mono-sm svg-text-ok">'2026-02-03T14:30:00'</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Compact <code>'YYYYMMDD'</code> and ISO 8601 with uppercase <code>T</code> remain immune to <code>SET LANGUAGE</code> and <code>SET DATEFORMAT</code> across every SQL Server date and time type, including legacy <code>DATETIME</code>.
+          </figcaption>
+        </figure>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Filtering with Safe Literals</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Date-only filter using compact YYYYMMDD
+SELECT event_id, event_date, event_type
+FROM dbo.ServiceEvents
+WHERE event_date = '20260201';
+
+-- Timestamp filter using ISO 8601 with uppercase 'T'
+SELECT event_id, event_at, event_type
+FROM dbo.ServiceEvents
+WHERE event_at = '2026-01-31T14:22:15.500';</code></pre>
+        </figure>
+
+        <p>Exact results:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Query</th><th>event_id</th><th>Date / Timestamp</th><th>event_type</th></tr></thead>
+            <tbody>
+              <tr><td>Date filter</td><td>905</td><td>2026-02-01</td><td>escalated</td></tr>
+              <tr><td>Timestamp filter</td><td>904</td><td>2026-01-31 14:22:15.500</td><td>opened</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">Under <code>SET LANGUAGE British;</code> (<code>dmy</code>), what date does <code>CAST('2026-02-01' AS DATETIME)</code> produce?</p>
+          <div class="predict-options" role="group" aria-label="DATETIME British locale prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="DATE and DATETIME2 always read '2026-02-01' as February 1, but legacy DATETIME still honors DATEFORMAT dmy on hyphenated strings without 'T'.">2026-02-01 (February 1)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Legacy DATETIME treats hyphenated strings without a 'T' separator as language-dependent, so British dmy flips month and day into January 2, 2026.">2026-01-02 (January 2)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Both 02 and 01 are valid month and day values, so SQL Server converts silently without an error.">Conversion error</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Parsing External Text with CONVERT Styles</summary>
+          <div class="disclosure-body">
+            <p>
+              When importing text from an external file whose format you cannot control, pass an explicit style code to <code>TRY_CONVERT</code> so bad values return <code>NULL</code> instead of failing the batch. Style <code>103</code> parses British <code>dd/mm/yyyy</code>, and style <code>101</code> parses US <code>mm/dd/yyyy</code>, regardless of session language.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Modern Types and Two Literal Forms</span>
+          <p>
+            Default to <code>DATE</code>, <code>TIME(p)</code>, <code>DATETIME2(p)</code>, and <code>DATETIMEOFFSET(p)</code> for new tables. Write date literals as <code>'YYYYMMDD'</code> and timestamp literals as <code>'YYYY-MM-DDTHH:MM:SS'</code> (with uppercase <code>T</code>) so every query stays language-neutral.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Modern temporal types avoid the 3.33 ms rounding and 1753 lower bound of legacy <code>DATETIME</code> while keeping storage compact. Writing literals as <code>'YYYYMMDD'</code> or ISO 8601 with uppercase <code>T</code> ensures SQL Server parses every date identically regardless of session language.
+          </p>
+          <p>
+            Next, Lesson 5.5 uses these safe literals to perform date arithmetic, trace <code>DATEDIFF</code> boundary crossings, and filter timestamps reliably with half-open ranges.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>DATETIME2(p)</strong>: Modern timestamp type covering years 0001 to 9999 with configurable fractional seconds (<code>0</code> to <code>7</code>) and no 3.33 ms rounding.</li>
+                <li><strong>DATETIMEOFFSET(p)</strong>: Timestamp type storing <code>DATETIME2(p)</code> plus a UTC offset between <code>-14:00</code> and <code>+14:00</code>.</li>
+                <li><strong>Legacy DATETIME</strong>: Older 8-byte type limited to 1753+ that rounds milliseconds to <code>.000</code>, <code>.003</code>, or <code>.007</code> increments.</li>
+                <li><strong>DATEFORMAT / SET LANGUAGE</strong>: Session settings controlling how ambiguous date strings such as <code>'02/03/2026'</code> are interpreted.</li>
+                <li><strong>ISO 8601 Literal</strong>: Unambiguous text format written as <code>'YYYYMMDD'</code> or <code>'YYYY-MM-DDTHH:MM:SS'</code>.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-5-4">
+          <div class="quick-check-head">
+            <h2 id="qc-5-4">Quick Check · 5.4</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="Legacy DATETIME rounds to .000, .003, or .007 increments, so .999 rounds forward across midnight to 2026-07-01 00:00:00.000.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">What does <code>SELECT CAST('2026-06-30T23:59:59.999' AS DATETIME);</code> return in SQL Server?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 5.4 Question 1</legend>
+              <label class="quiz-option" data-feedback="DATETIME cannot store .999; it snaps to .000, .003, or .007 ticks."><input type="radio" name="m54-q1" value="a"> <code>2026-06-30 23:59:59.999</code></label>
+              <label class="quiz-option" data-feedback="SQL Server rounds .999 forward rather than truncating down to .997."><input type="radio" name="m54-q1" value="b"> <code>2026-06-30 23:59:59.997</code></label>
+              <label class="quiz-option"><input type="radio" name="m54-q1" value="c"> <code>2026-07-01 00:00:00.000</code></label>
+              <label class="quiz-option" data-feedback="Casting ISO text to DATETIME succeeds without an overflow error."><input type="radio" name="m54-q1" value="d"> Arithmetic overflow error</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Use DATE when no time component is needed, and compact 'YYYYMMDD' ('20260409') for April 9, 2026 under any login language."
+            data-wrong-hint="Pick the date-only type and the unseparated 8-digit literal for April 9, 2026.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Cast <code>booked_at</code> to a date-only type and filter <code>dbo.BookingLog</code> safely for <strong>April 9, 2026</strong>.</p>
+            <div class="fill-code">SELECT booking_id
+FROM dbo.BookingLog
+WHERE CAST(booked_at AS <button type="button" class="fill-slot" data-blank="0" data-answer="DATE"></button>) = <button type="button" class="fill-slot" data-blank="1" data-answer="'20260409'"></button>;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="'04/09/2026'">'04/09/2026'</button>
+              <button type="button" class="fill-chip" data-token="DATE">DATE</button>
+              <button type="button" class="fill-chip" data-token="'20260409'">'20260409'</button>
+              <button type="button" class="fill-chip" data-token="DATETIME">DATETIME</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="03-aggregating-splitting-and-like.html"><span class="pager-dir">Previous</span><span class="pager-title">5.3 Aggregating, Splitting, and Pattern Matching</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-5-4" href="05-date-math-and-half-open-ranges.html"><span class="pager-dir">Next</span><span class="pager-title">5.5 Date Math and Half-Open Ranges</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>5.6 Time Zones and Generating Date Spines | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch05" data-unit="unit-5-6" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-5-6">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-5-6">Time Zones and Generating Date Spines</h1>
+
+        <p class="lede">
+          This lesson covers <code>DATETIMEOFFSET</code> storage, converting instants across fixed offsets and DST-aware zones with <code>SWITCHOFFSET</code> and <code>AT TIME ZONE</code>, and building gap-free daily series with <code>GENERATE_SERIES</code> on <code>dbo.ServiceEvents</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. Storing Instants with DATETIMEOFFSET</h2>
+        <p>
+          A <code>DATETIME2</code> value records a local clock reading without saying which time zone produced it. <code>DATETIMEOFFSET</code> adds a UTC offset (from <code>-14:00</code> to <code>+14:00</code>) so two timestamps from different cities still compare accurately by their true UTC instant.
+        </p>
+        <p>
+          For example, <code>'2026-01-01T00:10:00+00:00'</code> and <code>'2025-12-31T19:10:00-05:00'</code> represent the exact same moment in time, so SQL Server treats them as equal (<code>=</code> evaluates to <code>TRUE</code>).
+        </p>
+
+        <h2 class="unit-subhead">2. SWITCHOFFSET vs. AT TIME ZONE (DST Awareness)</h2>
+        <p>
+          SQL Server offers two ways to shift a timestamp to another zone:
+        </p>
+        <ul>
+          <li><strong><code>SWITCHOFFSET(dto, '+hh:mm')</code></strong> converts an existing <code>DATETIMEOFFSET</code> to a fixed numeric offset. It never applies daylight saving time (DST) rules.</li>
+          <li><strong><code>AT TIME ZONE 'zone name'</code></strong> looks up Windows time zone rules, applying DST automatically. On a <code>DATETIMEOFFSET</code>, it <em>converts</em> the instant; on a <code>DATETIME2</code> (which lacks an offset), it <em>attaches</em> that zone's offset without changing the clock reading.</li>
+        </ul>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Winter vs. Summer Conversion to New York Time</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  label,
+  utc_ts,
+  SWITCHOFFSET(utc_ts, '-05:00')                AS fixed_minus5,
+  utc_ts AT TIME ZONE 'Eastern Standard Time'   AS ny_dst_aware
+FROM (VALUES
+  ('Winter (EST)', CAST('2026-01-01T00:10:00+00:00' AS DATETIMEOFFSET(0))),
+  ('Summer (EDT)', CAST('2026-07-01T00:10:00+00:00' AS DATETIMEOFFSET(0)))
+) AS v(label, utc_ts);</code></pre>
+        </figure>
+
+        <p>Exact result (notice how <code>SWITCHOFFSET</code> stays stuck at <code>-05:00</code> in July, 1 hour off New York local time):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>label</th><th>utc_ts</th><th>fixed_minus5 (<code>SWITCHOFFSET</code>)</th><th>ny_dst_aware (<code>AT TIME ZONE</code>)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Winter (EST)</td><td>2026-01-01 00:10:00 +00:00</td><td>2025-12-31 19:10:00 -05:00</td><td>2025-12-31 19:10:00 -05:00</td></tr>
+              <tr><td>Summer (EDT)</td><td>2026-07-01 00:10:00 +00:00</td><td>2026-06-30 19:10:00 -05:00</td><td><strong>2026-06-30 20:10:00 -04:00</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Row <code>902</code> in <code>dbo.ServiceEvents</code> demonstrates the same winter shift: <code>2026-01-01 00:10:00 +00:00</code> converts to <code>2025-12-31 19:10:00 -05:00</code>, moving back into the prior calendar year locally.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">When you run <code>CAST('2026-07-01T10:00:00' AS DATETIME2(0)) AT TIME ZONE 'Eastern Standard Time'</code>, what happens to the clock time <code>10:00:00</code>?</p>
+          <div class="predict-options" role="group" aria-label="AT TIME ZONE on DATETIME2 prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="DATETIME2 has no offset yet, so AT TIME ZONE interprets 10:00:00 as already being in Eastern time and attaches -04:00 without shifting the clock.">Stays 10:00:00 and attaches offset -04:00</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Shifting to 06:00:00 happens only when the input is already a DATETIMEOFFSET with +00:00.">Shifts backward to 06:00:00 -04:00</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server accepts DATETIME2 with AT TIME ZONE specifically to attach an offset to naive timestamps.">Raises a type conversion error</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">3. Building Gap-Free Date Spines with GENERATE_SERIES</h2>
+        <p>
+          Event tables store rows only on days when activity happened. If you group <code>dbo.ServiceEvents</code> directly by <code>event_date</code>, quiet days such as <code>2026-01-29</code>, <code>2026-01-30</code>, and <code>2026-02-02</code> simply disappear from the report.
+        </p>
+        <p>
+          In SQL Server 2022 and later, <code>GENERATE_SERIES(start, stop)</code> outputs consecutive integers. Pairing it with <code>DATEADD</code> creates a continuous calendar spine containing every date in the window.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 5.4 · Sparse Event Dates vs. Gap-Free Spine (Jan 29 to Feb 2)</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 156" role="img" aria-labelledby="svg-t-54 svg-d-54">
+              <title id="svg-t-54">Sparse event dates versus gap-free date spine</title>
+              <desc id="svg-d-54">Top row shows only Jan 31 and Feb 1 present when grouping ServiceEvents directly. Bottom row shows all five consecutive days produced by GENERATE_SERIES with zero counts filled in.</desc>
+
+              <text x="16" y="26" class="svg-title">Direct GROUP BY (quiet days missing)</text>
+              <rect x="16" y="38" width="136" height="30" rx="5" class="svg-box-subtle svg-dashed"/>
+              <text x="84" y="57" text-anchor="middle" class="svg-muted">Jan 29 (omitted)</text>
+              <rect x="164" y="38" width="136" height="30" rx="5" class="svg-box-subtle svg-dashed"/>
+              <text x="232" y="57" text-anchor="middle" class="svg-muted">Jan 30 (omitted)</text>
+              <rect x="312" y="38" width="136" height="30" rx="5" class="svg-seq-3"/>
+              <text x="380" y="57" text-anchor="middle" class="svg-mono-sm">Jan 31: 2</text>
+              <rect x="460" y="38" width="136" height="30" rx="5" class="svg-seq-3"/>
+              <text x="528" y="57" text-anchor="middle" class="svg-mono-sm">Feb 01: 1</text>
+              <rect x="608" y="38" width="136" height="30" rx="5" class="svg-box-subtle svg-dashed"/>
+              <text x="676" y="57" text-anchor="middle" class="svg-muted">Feb 02 (omitted)</text>
+
+              <text x="16" y="98" class="svg-title svg-text-accent">GENERATE_SERIES spine + LEFT JOIN (all 5 days kept)</text>
+              <rect x="16" y="110" width="136" height="32" rx="5" class="svg-box"/>
+              <text x="84" y="130" text-anchor="middle" class="svg-mono-sm">Jan 29: 0</text>
+              <rect x="164" y="110" width="136" height="32" rx="5" class="svg-box"/>
+              <text x="232" y="130" text-anchor="middle" class="svg-mono-sm">Jan 30: 0</text>
+              <rect x="312" y="110" width="136" height="32" rx="5" class="svg-box-ok"/>
+              <text x="380" y="130" text-anchor="middle" class="svg-mono-sm svg-text-ok">Jan 31: 2</text>
+              <rect x="460" y="110" width="136" height="32" rx="5" class="svg-box-ok"/>
+              <text x="528" y="130" text-anchor="middle" class="svg-mono-sm svg-text-ok">Feb 01: 1</text>
+              <rect x="608" y="110" width="136" height="32" rx="5" class="svg-box"/>
+              <text x="676" y="130" text-anchor="middle" class="svg-mono-sm">Feb 02: 0</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Counting <code>e.event_id</code> (not <code>*</code>) after joining from the spine turns missing event days into explicit <code>0</code> counts in chronological order.
+          </figcaption>
+        </figure>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Generating a 5-Day Spine and Filling Zero-Event Days</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  DATEADD(day, s.value, CAST('20260129' AS DATE)) AS calendar_day,
+  COUNT(e.event_id)                               AS event_count
+FROM GENERATE_SERIES(0, 4) AS s
+LEFT JOIN dbo.ServiceEvents AS e
+  ON e.event_date = DATEADD(day, s.value, CAST('20260129' AS DATE))
+GROUP BY DATEADD(day, s.value, CAST('20260129' AS DATE))
+ORDER BY calendar_day;</code></pre>
+        </figure>
+
+        <p>Exact result:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>calendar_day</th><th>event_count</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>2026-01-29</td><td>0</td></tr>
+              <tr><td>2026-01-30</td><td>0</td></tr>
+              <tr><td>2026-01-31</td><td>2</td></tr>
+              <tr><td>2026-02-01</td><td>1</td></tr>
+              <tr><td>2026-02-02</td><td>0</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Note that <code>COUNT(e.event_id)</code> counts only matched event rows so unmatched spine dates return <code>0</code> instead of <code>1</code>. Module 6 covers <code>LEFT JOIN</code> mechanics in full detail.
+        </p>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Listing Supported Time Zone Names</summary>
+          <div class="disclosure-body">
+            <p>
+              SQL Server uses Windows time zone names rather than IANA identifiers such as <code>America/New_York</code>. Query <code>SELECT name, current_utc_offset, is_currently_dst FROM sys.time_zone_info;</code> whenever you need to verify exact zone strings on your server.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Store UTC, Convert for Display</span>
+          <p>
+            Store multi-region timestamps in UTC using <code>DATETIMEOFFSET</code>, apply <code>AT TIME ZONE</code> only when displaying local wall-clock times, and use <code>COUNT(col)</code> when joining a date spine so quiet days report <code>0</code> accurately.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            <code>DATETIMEOFFSET</code> preserves UTC instants across regions, <code>AT TIME ZONE</code> performs DST-aware conversions (or attaches an offset to <code>DATETIME2</code>), and <code>SWITCHOFFSET</code> shifts only to a fixed numeric offset. Pairing <code>GENERATE_SERIES</code> with <code>DATEADD</code> creates continuous date spines for daily reporting.
+          </p>
+          <p>
+            You have completed all lessons in Module 5. Test your understanding across six scenario challenges in the Knowledge Check.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>SWITCHOFFSET</strong>: Converts a <code>DATETIMEOFFSET</code> value to a fixed numeric UTC offset without applying DST rules.</li>
+                <li><strong>AT TIME ZONE</strong>: Applies Windows time zone rules (including DST) to convert a <code>DATETIMEOFFSET</code> or attach an offset to a <code>DATETIME2</code>.</li>
+                <li><strong>Daylight Saving Time (DST)</strong>: Seasonal clock shift (for example, <code>-05:00</code> EST in winter vs. <code>-04:00</code> EDT in summer).</li>
+                <li><strong>GENERATE_SERIES</strong>: Table-valued function returning sequential integers, commonly paired with <code>DATEADD</code> to build calendar spines.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-5-6">
+          <div class="quick-check-head">
+            <h2 id="qc-5-6">Quick Check · 5.6</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="In July, Eastern time observes EDT (-04:00), so AT TIME ZONE converts 2026-07-15 01:00 UTC backward 4 hours to 2026-07-14 21:00:00 -04:00.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">What does <code>placed_utc AT TIME ZONE 'Eastern Standard Time'</code> return for row <code>12</code> in <code>dbo.GlobalOrders</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.GlobalOrders</caption>
+                <thead><tr><th>order_id</th><th>placed_utc</th></tr></thead>
+                <tbody>
+                  <tr><td>11</td><td>2026-01-15 01:00:00 +00:00</td></tr>
+                  <tr><td>12</td><td>2026-07-15 01:00:00 +00:00</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 5.6 Question 1</legend>
+              <label class="quiz-option"><input type="radio" name="m56-q1" value="a"> <code>2026-07-14 21:00:00 -04:00</code></label>
+              <label class="quiz-option" data-feedback="-05:00 is winter EST; in July, Eastern Daylight Time uses -04:00."><input type="radio" name="m56-q1" value="b"> <code>2026-07-14 20:00:00 -05:00</code></label>
+              <label class="quiz-option" data-feedback="Converting UTC to a western offset subtracts hours, rather than adding 4 hours."><input type="radio" name="m56-q1" value="c"> <code>2026-07-15 05:00:00 -04:00</code></label>
+              <label class="quiz-option" data-feedback="AT TIME ZONE converts a DATETIMEOFFSET instant rather than keeping 01:00 unchanged."><input type="radio" name="m56-q1" value="d"> <code>2026-07-15 01:00:00 -04:00</code></label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="GENERATE_SERIES(0, 6) generates 7 offsets (0 through 6), and DATEADD(day, value, ...) advances the start date across a full week."
+            data-wrong-hint="Add days using DATEADD and produce integers 0 to 6 with GENERATE_SERIES.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Generate a <strong>7-day date spine</strong> starting on <code>2026-05-01</code> (inclusive through <code>2026-05-07</code>).</p>
+            <div class="fill-code">SELECT <button type="button" class="fill-slot" data-blank="0" data-answer="DATEADD"></button>(day, value, CAST('20260501' AS DATE)) AS spine_day
+FROM <button type="button" class="fill-slot" data-blank="1" data-answer="GENERATE_SERIES"></button>(0, 6)
+ORDER BY spine_day;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="DATEDIFF">DATEDIFF</button>
+              <button type="button" class="fill-chip" data-token="GENERATE_SERIES">GENERATE_SERIES</button>
+              <button type="button" class="fill-chip" data-token="DATEADD">DATEADD</button>
+              <button type="button" class="fill-chip" data-token="STRING_SPLIT">STRING_SPLIT</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="05-date-math-and-half-open-ranges.html"><span class="pager-dir">Previous</span><span class="pager-title">5.5 Date Math and Half-Open Ranges</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-5-6" href="07-quiz-and-practice.html"><span class="pager-dir">Next</span><span class="pager-title">5.7 Knowledge Check</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

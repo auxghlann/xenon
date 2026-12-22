@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>7.5 Views and Inline Table-Valued Functions | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch07" data-unit="unit-7-5" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-7-5">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-7-5">Views and Inline Table-Valued Functions</h1>
+
+        <p class="lede">
+          This lesson covers views for saving reusable named queries, explains ordering rules and <code>WITH CHECK OPTION</code> on updatable views, and compares inline table-valued functions with multi-statement TVFs.
+        </p>
+
+        <h2 class="unit-subhead">1. Creating and Querying Views</h2>
+        <p>
+          Derived tables and CTEs vanish when a statement ends. A <strong>view</strong> saves the query definition permanently inside the database under its own name using <code>CREATE OR ALTER VIEW</code>.
+        </p>
+        <p>
+          A standard view stores only the <em>query text</em>, never a copy of the rows. Every time you query the view, SQL Server reads the current rows from the underlying base table.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Creating and Querying dbo.vActiveAccounts</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">CREATE OR ALTER VIEW dbo.vActiveAccounts
+AS
+SELECT account_id, account_name, account_type, region, balance, is_active
+FROM dbo.Accounts
+WHERE is_active = 1
+WITH CHECK OPTION;
+GO
+
+-- Outer query supplies the sort order
+SELECT account_id, account_name, account_type, region, balance
+FROM dbo.vActiveAccounts
+ORDER BY balance DESC;</code></pre>
+        </figure>
+
+        <p>Exact result (5 rows; inactive account <code>105 Legacy Escrow</code> is excluded):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>account_id</th><th>account_name</th><th>account_type</th><th>region</th><th>balance</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>Core Operating</td><td>Checking</td><td>West</td><td>18500.00</td></tr>
+              <tr><td>102</td><td>Payroll Reserve</td><td>Checking</td><td>East</td><td>12000.00</td></tr>
+              <tr><td>103</td><td>Tax Savings</td><td>Savings</td><td>West</td><td>9400.00</td></tr>
+              <tr><td>104</td><td>Equipment Fund</td><td>Savings</td><td>North</td><td>6200.00</td></tr>
+              <tr><td>106</td><td>Petty Cash</td><td>Checking</td><td>South</td><td>800.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Ordering Inside Views and WITH CHECK OPTION</h2>
+        <p>
+          Because a view represents an unordered relation, SQL Server rejects an unadorned <code>ORDER BY</code> inside <code>CREATE VIEW</code>. Even if you work around that parser check with <code>SELECT TOP (100) PERCENT ... ORDER BY</code>, SQL Server does <em>not</em> guarantee that order when a caller selects from the view. Always place <code>ORDER BY</code> on the outer query.
+        </p>
+        <p>
+          Single-table views without aggregates or <code>DISTINCT</code> are often updatable. Adding <strong><code>WITH CHECK OPTION</code></strong> prevents modifications through the view that would violate the view's own <code>WHERE</code> filter:
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Statement Run Against dbo.vActiveAccounts</th><th>Resulting is_active</th><th>Outcome With CHECK OPTION</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>UPDATE dbo.vActiveAccounts SET balance = 19000 WHERE account_id = 101;</code></td><td><code>1</code> (still visible)</td><td>Succeeds</td></tr>
+              <tr><td><code>UPDATE dbo.vActiveAccounts SET is_active = 0 WHERE account_id = 101;</code></td><td><code>0</code> (leaves view)</td><td>Rejected (check option error)</td></tr>
+              <tr><td><code>INSERT INTO dbo.vActiveAccounts VALUES (107, 'Temp', 'Checking', 'West', 0, 0);</code></td><td><code>0</code> (invisible in view)</td><td>Rejected (check option error)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Inline Table-Valued Functions (iTVFs)</h2>
+        <p>
+          Views cannot accept input parameters. When you want a reusable query that accepts filters like <code>@AccountID</code> or <code>@TopN</code>, define an <strong>inline table-valued function (inline TVF)</strong>. It works like a parameterized view containing a single <code>RETURN (SELECT ...)</code> query.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Defining and Calling dbo.GetRecentEntries</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">CREATE OR ALTER FUNCTION dbo.GetRecentEntries
+(
+  @AccountID INT,
+  @TopN      INT
+)
+RETURNS TABLE
+AS
+RETURN
+(
+  SELECT TOP (@TopN) entry_id, entry_date, entry_type, amount
+  FROM dbo.AccountEntries
+  WHERE account_id = @AccountID
+  ORDER BY entry_date DESC, entry_id DESC
+);
+GO
+
+-- Call directly for a single account
+SELECT entry_id, entry_date, entry_type, amount
+FROM dbo.GetRecentEntries(101, 2);</code></pre>
+        </figure>
+
+        <p>Exact result of <code>dbo.GetRecentEntries(101, 2)</code> (2 rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>entry_id</th><th>entry_date</th><th>entry_type</th><th>amount</th></tr></thead>
+            <tbody>
+              <tr><td>507</td><td>2026-03-07</td><td>Debit</td><td>150.00</td></tr>
+              <tr><td>503</td><td>2026-03-05</td><td>Debit</td><td>980.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Because an inline TVF returns a table, you can also invoke it per row with <code>OUTER APPLY</code> from Lesson 7.4:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Calling the Inline TVF Per Account via OUTER APPLY</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT a.account_id, a.account_name, r.entry_id, r.entry_date, r.amount
+FROM dbo.Accounts AS a
+OUTER APPLY dbo.GetRecentEntries(a.account_id, 1) AS r
+ORDER BY a.account_id;</code></pre>
+        </figure>
+
+        <p>Exact result (6 rows; matches Lesson 7.4 with cleaner reuse):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>account_id</th><th>account_name</th><th>entry_id</th><th>entry_date</th><th>amount</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>Core Operating</td><td>507</td><td>2026-03-07</td><td>150.00</td></tr>
+              <tr><td>102</td><td>Payroll Reserve</td><td>505</td><td>2026-03-04</td><td>350.00</td></tr>
+              <tr><td>103</td><td>Tax Savings</td><td>506</td><td>2026-03-06</td><td>210.00</td></tr>
+              <tr><td>104</td><td>Equipment Fund</td><td>509</td><td>2026-03-09</td><td>95.00</td></tr>
+              <tr><td>105</td><td>Legacy Escrow</td><td>510</td><td>2026-03-10</td><td>300.00</td></tr>
+              <tr><td>106</td><td>Petty Cash</td><td><em>NULL</em></td><td><em>NULL</em></td><td><em>NULL</em></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">4. Inline TVFs vs. Multi-Statement TVFs</h2>
+        <p>
+          SQL Server also supports <strong>multi-statement TVFs (mTVFs)</strong>, which declare an explicit table variable (<code>RETURNS @Result TABLE (...)</code>) and populate it inside a <code>BEGIN ... END</code> block. Compare how SQL Server optimizes the two:
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Function Type</th><th>Body Structure</th><th>Optimizer Behavior</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Inline TVF (iTVF)</strong></td><td>Single <code>RETURN (SELECT ...)</code></td><td>Inlined directly into the caller's execution plan; preserves accurate row estimates and full index seeks</td></tr>
+              <tr><td><strong>Multi-statement TVF (mTVF)</strong></td><td><code>BEGIN ... INSERT @Result ... RETURN END</code></td><td>Populates an intermediate table variable first; blocks plan flattening and often relies on fixed cardinality guesses (such as 100 rows in older plans)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">A developer puts <code>SELECT TOP (100) PERCENT ... ORDER BY balance DESC</code> inside <code>dbo.vActiveAccounts</code> and runs <code>SELECT * FROM dbo.vActiveAccounts;</code> without an outer <code>ORDER BY</code>. Is the output guaranteed sorted?</p>
+          <div class="predict-options" role="group" aria-label="View ORDER BY guarantee">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="SQL Server treats views as unordered relations and can ignore TOP (100) PERCENT ... ORDER BY inside a view definition. Always sort in the outer query.">No; only an outer ORDER BY guarantees sort order</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="TOP (100) PERCENT satisfies the syntax rule for writing ORDER BY in a view, but the optimizer is free to ignore that sort.">Yes; TOP (100) PERCENT enforces the sort permanently</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="The query runs without error; the hazard is receiving rows in an unexpected order as plans or indexes change.">SQL Server raises a runtime error when querying the view</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Choosing the right reusable object</summary>
+          <div class="disclosure-body">
+            <p>
+              Use a <strong>derived table</strong> for one quick inline step. Use a <strong>CTE</strong> for chained top-to-bottom steps or recursion inside one statement. Use a <strong>view</strong> to share an unparameterized query across reports. Use an <strong>inline TVF</strong> whenever you need parameters, and reserve multi-statement TVFs strictly for procedural logic that cannot be written as one relational query.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Prefer Inline TVFs Over Multi-Statement TVFs</span>
+          <p>
+            Inline TVFs combine parameter reuse with strong optimizer performance. Because SQL Server expands them into the outer query plan just like a view, indexes on the underlying tables remain fully usable.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Views save reusable unparameterized queries in the database without duplicating rows; always apply <code>ORDER BY</code> in the outer query and use <code>WITH CHECK OPTION</code> on updatable views when writes must stay inside the view filter. Inline TVFs add parameters through a single <code>RETURN (SELECT ...)</code> body so the optimizer can inline them cleanly.
+          </p>
+          <p>
+            Lessons 7.1 through 7.5 filtered tables, nested queries, or combined columns side by side. Lesson 7.6 introduces set operators for stacking and comparing whole query result sets vertically.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>View</strong>: A stored, named query definition behaving like a virtual table without duplicating the underlying rows.</li>
+                <li><strong>WITH CHECK OPTION</strong>: View clause rejecting inserts or updates through the view that would fail the view's own <code>WHERE</code> filter.</li>
+                <li><strong>Inline TVF (iTVF)</strong>: Parameterized table-valued function containing a single <code>RETURN (SELECT ...)</code> statement that SQL Server inlines into the caller's plan.</li>
+                <li><strong>Multi-statement TVF (mTVF)</strong>: Function that fills a table variable across multiple statements inside <code>BEGIN ... END</code>, often reducing optimization flexibility.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-7-5">
+          <div class="quick-check-head">
+            <h2 id="qc-7-5">Quick Check · 7.5</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="WITH CHECK OPTION rejects any update or insert through dbo.vOpenTickets whose resulting row no longer satisfies status = 'Open'. Setting status = 'Closed' violates the filter.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt"><code>dbo.vOpenTickets</code> filters <code>WHERE status = 'Open'</code> and includes <code>WITH CHECK OPTION</code>. What happens when you run this <code>UPDATE</code>?</p>
+            <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+              <pre><code class="lang-tsql">UPDATE dbo.vOpenTickets
+SET status = 'Closed'
+WHERE ticket_id = 42;</code></pre>
+            </figure>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 7.5 Question 1</legend>
+              <label class="quiz-option" data-feedback="WITH CHECK OPTION specifically blocks updates that make a row disappear from the view filter."><input type="radio" name="m75-q1" value="a"> Ticket 42 updates to Closed normally</label>
+              <label class="quiz-option"><input type="radio" name="m75-q1" value="b"> SQL Server rejects the UPDATE with an error</label>
+              <label class="quiz-option" data-feedback="The base table row is never deleted; the modification is rejected instead."><input type="radio" name="m75-q1" value="c"> Ticket 42 is deleted from the base table</label>
+              <label class="quiz-option" data-feedback="SQL Server raises a check option error rather than silently changing 0 rows."><input type="radio" name="m75-q1" value="d"> 0 rows affected without any error</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="An inline TVF declares RETURNS TABLE and wraps a single SELECT query inside RETURN (...)."
+            data-wrong-hint="Use the two keywords required to declare a single-statement table-valued function.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Complete the inline TVF returning active leases for a given building from <code>dbo.LeaseTerms</code>.</p>
+            <div class="fill-code">CREATE FUNCTION dbo.ActiveLeases(@BuildingID INT)
+<button type="button" class="fill-slot" data-blank="0" data-answer="RETURNS"></button> TABLE
+AS
+<button type="button" class="fill-slot" data-blank="1" data-answer="RETURN"></button> (
+  SELECT lease_id, tenant_name, monthly_rent
+  FROM dbo.LeaseTerms
+  WHERE building_id = @BuildingID
+);</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="RETURN">RETURN</button>
+              <button type="button" class="fill-chip" data-token="BEGIN">BEGIN</button>
+              <button type="button" class="fill-chip" data-token="RETURNS">RETURNS</button>
+              <button type="button" class="fill-chip" data-token="SELECT">SELECT</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="04-apply-operator.html"><span class="pager-dir">Previous</span><span class="pager-title">7.4 Correlated Table Expressions with APPLY</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-7-5" href="06-set-operators.html"><span class="pager-dir">Next</span><span class="pager-title">7.6 Set Operators</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

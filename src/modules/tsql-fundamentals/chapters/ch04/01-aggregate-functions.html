@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>4.1 Aggregate Functions | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch04" data-unit="unit-4-1" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-4-1">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-4-1">Aggregate Functions</h1>
+
+        <p class="lede">
+          This lesson introduces aggregate functions that collapse multiple rows into a single summary value. It covers <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, and <code>MAX</code>, along with <code>NULL</code> skipping, integer truncation, and empty-set behavior.
+        </p>
+
+        <h2 class="unit-subhead">1. Setup: The dbo.StoreSales Table</h2>
+        <p>
+          Every example in Module 4 uses the 12-row <code>dbo.StoreSales</code> table below. It stores retail sales across three named regions plus one unassigned (<code>NULL</code>) region, two categories, nullable <code>sales_rep</code> names, and nullable <code>discount_amt</code> values.
+        </p>
+
+        <details class="disclosure">
+          <summary>Copy-paste setup script: dbo.StoreSales (12 rows)</summary>
+          <div class="disclosure-body">
+            <figure class="code-figure" style="margin-block:0">
+              <div class="code-header">
+                <span class="code-label">T-SQL · Create and Seed dbo.StoreSales</span>
+                <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+              </div>
+              <pre><code class="lang-tsql">CREATE TABLE dbo.StoreSales (
+  sale_id      INT           NOT NULL PRIMARY KEY,
+  region       VARCHAR(10)   NULL,
+  category     VARCHAR(15)   NOT NULL,
+  sales_rep    VARCHAR(20)   NULL,
+  units        INT           NOT NULL,
+  sale_amt     DECIMAL(10,2) NOT NULL,
+  discount_amt DECIMAL(10,2) NULL
+);
+
+INSERT INTO dbo.StoreSales
+  (sale_id, region, category, sales_rep, units, sale_amt, discount_amt)
+VALUES
+  (101, 'East',  'Audio',    'Maya',  2, 120.00, 10.00),
+  (102, 'East',  'Audio',    'Maya',  3, 180.00, NULL),
+  (103, 'East',  'Lighting', 'Noah',  1,  90.00,  5.00),
+  (104, 'East',  'Lighting', NULL,    4, 240.00, 20.00),
+  (105, 'West',  'Audio',    'Elena', 2, 140.00, NULL),
+  (106, 'West',  'Audio',    'Elena', 5, 350.00, 25.00),
+  (107, 'West',  'Lighting', 'Omar',  1,  80.00, NULL),
+  (108, 'West',  'Lighting', 'Omar',  2, 160.00, 15.00),
+  (109, 'North', 'Audio',    'Priya', 3, 210.00, 10.00),
+  (110, 'North', 'Lighting', 'Priya', 2, 150.00, NULL),
+  (111, 'North', 'Audio',    NULL,    1,  70.00,  5.00),
+  (112, NULL,    'Lighting', 'Maya',  3, 180.00, 10.00);</code></pre>
+            </figure>
+          </div>
+        </details>
+
+        <p>Preview of the first 5 rows (7 more rows follow in the full script):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>sale_id</th><th>region</th><th>category</th><th>sales_rep</th><th>units</th><th>sale_amt</th><th>discount_amt</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>101</td><td>East</td><td>Audio</td><td>Maya</td><td>2</td><td>120.00</td><td>10.00</td></tr>
+              <tr><td>102</td><td>East</td><td>Audio</td><td>Maya</td><td>3</td><td>180.00</td><td><em>NULL</em></td></tr>
+              <tr><td>103</td><td>East</td><td>Lighting</td><td>Noah</td><td>1</td><td>90.00</td><td>5.00</td></tr>
+              <tr><td>104</td><td>East</td><td>Lighting</td><td><em>NULL</em></td><td>4</td><td>240.00</td><td>20.00</td></tr>
+              <tr><td>105</td><td>West</td><td>Audio</td><td>Elena</td><td>2</td><td>140.00</td><td><em>NULL</em></td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Counting Rows vs. Values With COUNT</h2>
+        <p>
+          Unlike scalar functions that return one result per row, <strong>aggregate functions</strong> read an entire set of rows and return one value. <code>COUNT</code> is the most used aggregate, and it behaves differently depending on what you place inside the parentheses:
+        </p>
+        <ul>
+          <li><code>COUNT(*)</code> counts every row in the set, regardless of whether any column contains <code>NULL</code>.</li>
+          <li><code>COUNT(col)</code> counts only rows where <code>col</code> is <strong>not <code>NULL</code></strong>.</li>
+          <li><code>COUNT(DISTINCT col)</code> ignores <code>NULL</code> values and counts each distinct non-<code>NULL</code> value once.</li>
+        </ul>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Three Ways to Count</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  COUNT(*)                   AS total_rows,
+  COUNT(discount_amt)        AS discounted_rows,
+  COUNT(sales_rep)           AS rep_rows,
+  COUNT(DISTINCT sales_rep)  AS distinct_reps,
+  COUNT(DISTINCT region)     AS distinct_regions
+FROM dbo.StoreSales;</code></pre>
+        </figure>
+
+        <p>Exact result (1 summary row collapsed from 12 input rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>total_rows</th><th>discounted_rows</th><th>rep_rows</th><th>distinct_reps</th><th>distinct_regions</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>12</td><td>8</td><td>10</td><td>5</td><td>3</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Look at <code>distinct_regions</code>: even though row <code>112</code> has <code>region = NULL</code>, <code>COUNT(DISTINCT region)</code> returns <code>3</code> (<code>East</code>, <code>North</code>, <code>West</code>) because every column-based aggregate skips <code>NULL</code>.
+        </p>
+
+        <h2 class="unit-subhead">3. SUM, AVG, MIN, and MAX</h2>
+        <p>
+          Four more core aggregates summarize numbers, dates, and text across a set of rows. Every one of them ignores <code>NULL</code> inputs before computing its result:
+        </p>
+        <ul>
+          <li><code>SUM(expr)</code> adds all non-<code>NULL</code> numeric values.</li>
+          <li><code>AVG(expr)</code> divides the sum of non-<code>NULL</code> values by the <strong>count of non-<code>NULL</code> values</strong>, never by <code>COUNT(*)</code>.</li>
+          <li><code>MIN(expr)</code> and <code>MAX(expr)</code> return the lowest and highest non-<code>NULL</code> values (they work on numbers, dates, and character strings alike).</li>
+        </ul>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Numeric Summaries and NULL Skipping</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  SUM(sale_amt)      AS total_sales,
+  SUM(discount_amt)  AS total_discounts,
+  AVG(discount_amt)  AS avg_discount,
+  MIN(sale_amt)      AS min_sale,
+  MAX(sale_amt)      AS max_sale
+FROM dbo.StoreSales;</code></pre>
+        </figure>
+
+        <p>Exact result:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>total_sales</th><th>total_discounts</th><th>avg_discount</th><th>min_sale</th><th>max_sale</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1970.00</td><td>100.00</td><td>12.500000</td><td>70.00</td><td>350.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Trace <code>discount_amt</code> row by row to see why <code>COUNT(*)</code> counts 12 while <code>COUNT(discount_amt)</code> and <code>AVG(discount_amt)</code> use only the 8 non-<code>NULL</code> rows:
+        </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>sale_id</th><th>discount_amt</th><th>COUNT(*)</th><th>COUNT(discount_amt)</th><th>Running SUM</th><th>Status for AVG</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>101</td><td>10.00</td><td>1</td><td>1</td><td>10.00</td><td>Included</td></tr>
+              <tr><td>102</td><td><em>NULL</em></td><td>2</td><td>1</td><td>10.00</td><td>Skipped</td></tr>
+              <tr><td>103</td><td>5.00</td><td>3</td><td>2</td><td>15.00</td><td>Included</td></tr>
+              <tr><td>104</td><td>20.00</td><td>4</td><td>3</td><td>35.00</td><td>Included</td></tr>
+              <tr><td>105</td><td><em>NULL</em></td><td>5</td><td>3</td><td>35.00</td><td>Skipped</td></tr>
+              <tr><td>106</td><td>25.00</td><td>6</td><td>4</td><td>60.00</td><td>Included</td></tr>
+              <tr><td>107</td><td><em>NULL</em></td><td>7</td><td>4</td><td>60.00</td><td>Skipped</td></tr>
+              <tr><td>108</td><td>15.00</td><td>8</td><td>5</td><td>75.00</td><td>Included</td></tr>
+              <tr><td>109</td><td>10.00</td><td>9</td><td>6</td><td>85.00</td><td>Included</td></tr>
+              <tr><td>110</td><td><em>NULL</em></td><td>10</td><td>6</td><td>85.00</td><td>Skipped</td></tr>
+              <tr><td>111</td><td>5.00</td><td>11</td><td>7</td><td>90.00</td><td>Included</td></tr>
+              <tr><td>112</td><td>10.00</td><td>12</td><td>8</td><td>100.00</td><td>Included</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Notice <code>avg_discount</code> is <code>12.50</code> (<code>100.00 / 8</code>), not <code>8.33</code> (<code>100.00 / 12</code>). SQL skipped the <code>4</code> rows where <code>discount_amt</code> is <code>NULL</code>. If missing discounts truly mean zero discount, replace them explicitly with <code>AVG(COALESCE(discount_amt, 0))</code>.
+        </p>
+
+        <h2 class="unit-subhead">4. The Integer Truncation Trap in AVG</h2>
+        <p>
+          In SQL Server, <code>AVG</code> on an <code>INT</code> column returns an <code>INT</code>, silently dropping everything after the decimal point. Across all 12 rows of <code>dbo.StoreSales</code>, <code>SUM(units)</code> equals <code>29</code>. Dividing <code>29</code> by <code>12</code> gives <code>2.4166...</code>, yet <code>AVG(units)</code> returns <code>2</code>.
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Expression</th><th>Numerator / Denominator</th><th>Result Type</th><th>Returned Value</th></tr></thead>
+            <tbody>
+              <tr><td><code>AVG(units)</code></td><td><code>29 / 12</code> (integer division)</td><td><code>INT</code></td><td><code>2</code> (fraction dropped)</td></tr>
+              <tr><td><code>AVG(units * 1.0)</code></td><td><code>29.0 / 12</code> (decimal promoted)</td><td><code>DECIMAL(38, 6)</code></td><td><code>2.416667</code></td></tr>
+              <tr><td><code>CAST(AVG(units * 1.0) AS DECIMAL(10, 2))</code></td><td><code>2.416667</code> rounded to 2 places</td><td><code>DECIMAL(10, 2)</code></td><td><code>2.42</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Integer Truncation vs. Decimal Average</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  AVG(units)                               AS truncated_avg,
+  AVG(units * 1.0)                         AS decimal_avg,
+  CAST(AVG(units * 1.0) AS DECIMAL(10, 2)) AS rounded_avg
+FROM dbo.StoreSales;</code></pre>
+        </figure>
+
+        <p>Exact result in SQL Server (note: SQLite promotes integer <code>AVG</code> to floating point automatically):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>truncated_avg</th><th>decimal_avg</th><th>rounded_avg</th></tr></thead>
+            <tbody>
+              <tr><td>2</td><td>2.416667</td><td>2.42</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">What does <code>SELECT COUNT(*) AS cnt, SUM(sale_amt) AS total FROM dbo.StoreSales WHERE region = 'South';</code> return when zero rows match?</p>
+          <div class="predict-options" role="group" aria-label="Empty set aggregate prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="An aggregate query without GROUP BY always returns 1 row. COUNT(*) returns 0 for an empty set, while SUM, AVG, MIN, and MAX return NULL.">1 row: <code>0</code> and <code>NULL</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="An ungrouped aggregate still emits 1 summary row even when zero input rows pass WHERE.">0 rows returned</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SUM does not treat an empty set as zero; only COUNT returns 0 when no rows match.">1 row: <code>0</code> and <code>0.00</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">5. Empty-Set Behavior</h2>
+        <p>
+          When a <code>WHERE</code> clause filters out every row and there is no <code>GROUP BY</code>, SQL still returns <strong>exactly 1 row</strong>:
+        </p>
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Aggregating an Empty Filtered Set</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  COUNT(*)             AS cnt_all,
+  COUNT(discount_amt)  AS cnt_disc,
+  SUM(sale_amt)        AS total_sales,
+  AVG(discount_amt)    AS avg_disc,
+  MIN(sale_amt)        AS min_sale,
+  MAX(sale_amt)        AS max_sale
+FROM dbo.StoreSales
+WHERE region = 'South';</code></pre>
+        </figure>
+        <p>Exact result (1 summary row returned even though 0 rows matched):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>cnt_all</th><th>cnt_disc</th><th>total_sales</th><th>avg_disc</th><th>min_sale</th><th>max_sale</th></tr></thead>
+            <tbody>
+              <tr><td>0</td><td>0</td><td><em>NULL</em></td><td><em>NULL</em></td><td><em>NULL</em></td><td><em>NULL</em></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Function</th><th>Empty Input Set Result</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td><code>COUNT(*)</code> / <code>COUNT(col)</code></td><td><code>0</code></td><td>Zero rows or zero non-<code>NULL</code> values matched.</td></tr>
+              <tr><td><code>SUM</code> / <code>AVG</code> / <code>MIN</code> / <code>MAX</code></td><td><code>NULL</code></td><td>There is no numeric sum, average, minimum, or maximum of nothing.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Avoid averaging averages and check COALESCE</summary>
+          <div class="disclosure-body">
+            <p>
+              Taking <code>AVG</code> of pre-computed group averages weights small and large groups equally, distorting the overall average. Always compute the grand average from the underlying sum and count (or directly over the base rows). When you want empty-set totals to display as zero in reports, wrap <code>SUM</code> explicitly: <code>COALESCE(SUM(sale_amt), 0.00)</code>.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Know What Your Denominator Counts</span>
+          <p>
+            Before reporting an <code>AVG</code>, verify two things: whether <code>NULL</code> entries should be skipped or treated as <code>0</code>, and whether an <code>INT</code> column needs <code>* 1.0</code> or <code>CAST(... AS DECIMAL)</code> to preserve decimals in SQL Server.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Aggregate functions collapse a set of rows into one value. <code>COUNT(*)</code> counts every row, while <code>COUNT(col)</code>, <code>COUNT(DISTINCT col)</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, and <code>MAX</code> ignore <code>NULL</code> values. On an empty set with no <code>GROUP BY</code>, SQL still returns one row with <code>0</code> for counts and <code>NULL</code> for all other aggregates.
+          </p>
+          <p>
+            Computing one total across an entire table is only the starting point. Most business questions ask for totals per region, per category, or per customer. Lesson 4.2 introduces <code>GROUP BY</code> to split rows into buckets before aggregating each bucket separately.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Aggregate function</strong>: A function such as <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, or <code>MAX</code> that summarizes many rows into a single value.</li>
+                <li><strong>COUNT(*) vs. COUNT(col)</strong>: <code>COUNT(*)</code> counts all rows; <code>COUNT(col)</code> counts only rows where <code>col</code> is not <code>NULL</code>.</li>
+                <li><strong>COUNT(DISTINCT col)</strong>: Counts how many unique non-<code>NULL</code> values appear in <code>col</code>.</li>
+                <li><strong>Integer truncation</strong>: In SQL Server, computing <code>AVG</code> on an <code>INT</code> column discards the fractional part unless converted to a decimal or floating type.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-4-1">
+          <div class="quick-check-head">
+            <h2 id="qc-4-1">Quick Check · 4.1</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="There are 5 rows total, 3 non-NULL temp_c values (20, 30, 40), and AVG divides 90 by 3 to return 30.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">What does this query return against <code>dbo.LabReadings</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.LabReadings</caption>
+                <thead><tr><th>reading_id</th><th>sensor</th><th>temp_c</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>S1</td><td>20</td></tr>
+                  <tr><td>2</td><td>S2</td><td><em>NULL</em></td></tr>
+                  <tr><td>3</td><td>S1</td><td>30</td></tr>
+                  <tr><td>4</td><td>S3</td><td><em>NULL</em></td></tr>
+                  <tr><td>5</td><td>S2</td><td>40</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+              <pre><code class="lang-tsql">SELECT COUNT(*) AS r_all, COUNT(temp_c) AS r_temp, AVG(temp_c) AS avg_t
+FROM dbo.LabReadings;</code></pre>
+            </figure>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 4.1 Question 1</legend>
+              <label class="quiz-option" data-feedback="AVG skips NULL values rather than dividing the sum 90 by all 5 rows."><input type="radio" name="m41-q1" value="a"> <code>5</code>, <code>3</code>, and <code>18</code></label>
+              <label class="quiz-option"><input type="radio" name="m41-q1" value="b"> <code>5</code>, <code>3</code>, and <code>30</code></label>
+              <label class="quiz-option" data-feedback="COUNT(temp_c) excludes the two rows where temp_c is NULL."><input type="radio" name="m41-q1" value="c"> <code>5</code>, <code>5</code>, and <code>30</code></label>
+              <label class="quiz-option" data-feedback="COUNT(*) counts every row in the table, including rows with NULL cells."><input type="radio" name="m41-q1" value="d"> <code>3</code>, <code>3</code>, and <code>30</code></label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="COUNT(DISTINCT borrower_id) counts unique borrowers, and COALESCE replaces a NULL empty-set SUM with 0."
+            data-wrong-hint="Use DISTINCT inside COUNT for unique values, and COALESCE to guard against NULL from SUM.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">On <code>dbo.BookLoans</code>, count unique borrowers and default the sum of <code>late_fee</code> to <code>0</code> if no overdue rows match.</p>
+            <div class="fill-code">SELECT
+  COUNT(<button type="button" class="fill-slot" data-blank="0" data-answer="DISTINCT"></button> borrower_id) AS unique_borrowers,
+  <button type="button" class="fill-slot" data-blank="1" data-answer="COALESCE"></button>(SUM(late_fee), 0) AS total_fees
+FROM dbo.BookLoans
+WHERE days_overdue &gt; 0;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="UNIQUE">UNIQUE</button>
+              <button type="button" class="fill-chip" data-token="COALESCE">COALESCE</button>
+              <button type="button" class="fill-chip" data-token="DISTINCT">DISTINCT</button>
+              <button type="button" class="fill-chip" data-token="NULLIF">NULLIF</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="index.html"><span class="pager-dir">Previous</span><span class="pager-title">Module 4 Overview</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-4-1" href="02-grouping-with-group-by.html"><span class="pager-dir">Next</span><span class="pager-title">4.2 Grouping Rows with GROUP BY</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

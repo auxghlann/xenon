@@ -5,92 +5,105 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
-  <title>Chapter 7 Overview: T-SQL for Data Analysis — T-SQL Fundamentals</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <title>Module 7: Subqueries, CTEs, and Reusable Logic | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="../../../../assets/css/styles.css">
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch07" data-unit="overview" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <header class="module-header">
-        
-        <h1>T-SQL for Data Analysis</h1>
+        <div class="unit-meta-line"><span>~76 min read</span></div>
+        <h1>Subqueries, CTEs, and Reusable Logic</h1>
         <p class="lede">
-          Analytical queries in T-SQL extend basic grouping with <strong>window functions</strong>, row-to-column <strong>pivoting</strong>, column-to-row <strong>unpivoting</strong>, multi-level <strong>grouping sets</strong>, and <strong>time-series</strong> bucketing and gap filling. This chapter teaches each construct and the SQL Server 2022 capabilities that make analytical queries concise and accurate.
+          This module covers self-contained and correlated subqueries, derived tables, Common Table Expressions, the <code>APPLY</code> operator, views, inline table-valued functions, and set operators. Every example builds on the three-table ledger schema introduced in Lesson 7.1.
         </p>
 
         <div class="objectives-box">
           <h2>What You Will Be Able to Do</h2>
           <ul>
-            <li><strong>Compute</strong> rankings, neighbor offsets, running totals, and shares of total with window functions, <code>IGNORE NULLS</code>, and the SQL Server 2022 <code>WINDOW</code> clause.</li>
-            <li><strong>Rotate</strong> rows into columns with standard grouped <code>CASE</code> pivoting or <code>PIVOT</code> while preventing the implicit-grouping trap.</li>
-            <li><strong>Normalize</strong> wide pivoted tables back into rows with <code>CROSS APPLY (VALUES ...)</code> or <code>UNPIVOT</code>, controlling whether <code>NULL</code> intersections stay or drop.</li>
-            <li><strong>Aggregate</strong> multiple summaries in one query using <code>GROUPING SETS</code>, <code>CUBE</code>, <code>ROLLUP</code>, and <code>GROUPING_ID</code> bitmasks.</li>
-            <li><strong>Bucketize</strong> and gap-fill irregular time-series measurements with <code>DATE_BUCKET</code>, custom arithmetic fallbacks, and <code>GENERATE_SERIES</code>.</li>
+            <li>Write scalar and multi-valued self-contained subqueries while avoiding the <code>NULL</code> trap inside <code>NOT IN</code> and <code>ALL</code>.</li>
+            <li>Trace correlated subqueries row by row and choose NULL-safe <code>EXISTS</code> and <code>NOT EXISTS</code> over <code>NOT IN</code>.</li>
+            <li>Structure multi-step queries using derived tables, chained CTEs, and recursive CTEs with <code>MAXRECURSION</code> guards.</li>
+            <li>Solve top-N-per-group queries with <code>CROSS APPLY</code> and <code>OUTER APPLY</code>, and package reusable logic into views and inline table-valued functions.</li>
+            <li>Combine two query results vertically with <code>UNION</code>, <code>UNION ALL</code>, <code>INTERSECT</code>, and <code>EXCEPT</code> using exact precedence and <code>NULL</code> rules.</li>
           </ul>
         </div>
       </header>
 
       <section aria-labelledby="h-syllabus">
-        <h2 id="h-syllabus">Chapter 7 Roadmap</h2>
-        <p>Work through each unit in order to connect window calculations, reshaping operations, multi-level aggregations, and time-series analysis.</p>
+        <h2 id="h-syllabus">Module 7 Roadmap</h2>
+        <p>Every lesson uses the same self-contained <code>dbo.Categories</code>, <code>dbo.Accounts</code>, and <code>dbo.AccountEntries</code> tables introduced in Lesson 7.1. Click Next at the bottom of a lesson to record it as complete.</p>
 
         <ol class="subtopic-list">
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 7.1</span>
+            <span class="subtopic-code">7.1</span>
             <div>
-              <a class="subtopic-title" href="01-window-functions.html">Window Functions (~15 min)</a>
-              <p class="subtopic-desc">Partitioning, ordering, framing, ranking, LAG/LEAD, FIRST_VALUE/LAST_VALUE with IGNORE NULLS, aggregates, WINDOW clause, and Interactive Lab 7A.</p>
+              <a class="subtopic-title" href="01-self-contained-subqueries.html">Self-Contained Subqueries</a>
+              <p class="subtopic-desc">~11 min · Set up the ledger schema, write scalar and multi-valued subqueries, trace the <code>NOT IN</code> + <code>NULL</code> collapse row by row, and check <code>ANY</code>/<code>ALL</code>.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-7-1">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 7.2</span>
+            <span class="subtopic-code">7.2</span>
             <div>
-              <a class="subtopic-title" href="02-pivoting-data.html">Pivoting Data (~12 min)</a>
-              <p class="subtopic-desc">Grouping, spreading, and aggregating phases; grouped CASE vs. PIVOT; derived-table safety; and Interactive Lab 7B.</p>
+              <a class="subtopic-title" href="02-correlated-subqueries-and-exists.html">Correlated Subqueries and EXISTS</a>
+              <p class="subtopic-desc">~12 min · Trace outer-to-inner row correlation, use two-valued <code>EXISTS</code> / <code>NOT EXISTS</code>, and compare <code>EXISTS</code>, <code>NOT IN</code>, and <code>LEFT JOIN ... IS NULL</code>.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-7-2">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 7.3</span>
+            <span class="subtopic-code">7.3</span>
             <div>
-              <a class="subtopic-title" href="03-unpivoting-data.html">Unpivoting Data (~10 min)</a>
-              <p class="subtopic-desc">Producing copies, extracting values, filtering irrelevant rows; CROSS APPLY + VALUES vs. UNPIVOT and NULL handling.</p>
+              <a class="subtopic-title" href="03-derived-tables-and-ctes.html">Derived Tables and CTEs</a>
+              <p class="subtopic-desc">~12 min · Move from inline derived tables to single and chained CTEs, then trace recursive CTE iterations across a three-level tree.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-7-3">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 7.4</span>
+            <span class="subtopic-code">7.4</span>
             <div>
-              <a class="subtopic-title" href="04-grouping-sets.html">Grouping Sets (~12 min)</a>
-              <p class="subtopic-desc">GROUPING SETS, CUBE power sets, ROLLUP hierarchies, GROUPING/GROUPING_ID bitmasks, and Interactive Lab 7C.</p>
+              <a class="subtopic-title" href="04-apply-operator.html">Correlated Table Expressions with APPLY</a>
+              <p class="subtopic-desc">~10 min · Compare <code>CROSS APPLY</code> and <code>OUTER APPLY</code>, trace unmatched rows, and return top-N entries per account.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-7-4">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 7.5</span>
+            <span class="subtopic-code">7.5</span>
             <div>
-              <a class="subtopic-title" href="05-time-series.html">Time Series (~12 min)</a>
-              <p class="subtopic-desc">Time-bucket grouping with DATE_BUCKET and custom arithmetic, plus gap filling with GENERATE_SERIES or dbo.GetNums.</p>
+              <a class="subtopic-title" href="05-views-and-inline-tvfs.html">Views and Inline Table-Valued Functions</a>
+              <p class="subtopic-desc">~11 min · Save reusable queries with <code>CREATE VIEW</code> and <code>WITH CHECK OPTION</code>, and parameterize them safely with inline TVFs.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-7-5">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 7.6</span>
+            <span class="subtopic-code">7.6</span>
             <div>
-              <a class="subtopic-title" href="06-quiz-and-exercises.html">Knowledge Check &amp; Practice Exercises (1–8)</a>
-              <p class="subtopic-desc">8 graded mastery questions (including spaced review) plus 8 hands-on data analysis exercises with hints and verified solutions.</p>
+              <a class="subtopic-title" href="06-set-operators.html">Set Operators</a>
+              <p class="subtopic-desc">~11 min · Compare <code>UNION</code>, <code>UNION ALL</code>, <code>INTERSECT</code>, and <code>EXCEPT</code> with <code>NULL</code> distinctness, precedence, and trailing <code>ORDER BY</code>.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-7-6">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">7.7</span>
+            <div>
+              <a class="subtopic-title" href="07-quiz-and-practice.html">Knowledge Check</a>
+              <p class="subtopic-desc">~9 min · 6 interactive challenges (predict output, fill blanks, drag to reorder).</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
           </li>
         </ol>
       </section>
 
-      <nav class="unit-pager" aria-label="Subtopic navigation">
-        <a class="pager-card" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">T-SQL Fundamentals Syllabus</span></a>
-        <a class="pager-card is-next" href="01-window-functions.html"><span class="pager-dir">Next</span><span class="pager-title">Unit 7.1 — Window Functions</span></a>
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">All Modules</span></a>
+        <a class="pager-card is-next" href="01-self-contained-subqueries.html"><span class="pager-dir">Next</span><span class="pager-title">7.1 Self-Contained Subqueries</span></a>
       </nav>
-
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>

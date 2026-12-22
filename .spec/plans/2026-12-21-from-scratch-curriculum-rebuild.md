@@ -1,7 +1,7 @@
 # Plan: Rebuilding Xenon Learning Modules from Scratch
 
 **Date**: 2026-12-21
-**Status**: Active (Phase 1: T-SQL Module 1)
+**Status**: Active (T-SQL Modules 1-8 Complete)
 **Scope**: `src/modules/tsql-fundamentals/` first, then `src/modules/fundamentals-of-data-engineering/`
 
 ## Core Shift
@@ -29,12 +29,12 @@ Standardize new lessons on a self-contained copy-paste `dbo.Customers` / `dbo.Or
 | :--- | :--- | :--- | :--- |
 | **1** | **Querying Your First Table** | Complete (5 lessons) | Tables and rows, `SELECT`/`FROM`/`WHERE`/`ORDER BY`, aliases, `DISTINCT`, tiebreakers, self-contained `dbo.Orders`. (No premature 3VL, normalization, engine pipeline, or logical query processing.) |
 | **2** | **Filtering, Expressions, and Conditional Logic** | Complete (6 lessons) | Compound `AND`/`OR`/`NOT` and precedence, `IN`/`BETWEEN`/`LIKE`, arithmetic & integer division, `GREATEST`/`LEAST`, `CASE`/`IIF`/`CHOOSE`, `TOP` and `OFFSET-FETCH`. |
-| **3** | **Understanding NULL** | Planned | Start with `WHERE region = NULL` returning 0 rows, 3VL, `IS NULL`, `COALESCE`/`ISNULL`, `IS [NOT] DISTINCT FROM`, `NULL` in `GROUP BY`/`ORDER BY`/`UNIQUE`/`CHECK`. |
-| **4** | **Aggregating, Grouping, and Logical Query Processing** | Planned | `COUNT(*)` vs. `COUNT(col)` vs. `COUNT(DISTINCT)`, `SUM`/`AVG`/`MIN`/`MAX` with `NULL`s, integer truncation in `AVG`, `GROUP BY`, `HAVING` vs. `WHERE`, conditional aggregation, `ROLLUP`/`CUBE`/`GROUPING SETS`, plus capstone **Logical Query Processing** (`FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> TOP/OFFSET-FETCH`) once learners know all single-table keywords. |
-| **5** | **Working with Text and Dates** | Planned | `VARCHAR`/`NVARCHAR`/UTF-8, collation, core string functions, `LIKE` & wildcard SARGability, modern date types, `'YYYYMMDD'` literals, half-open ranges, `DATEADD`/`DATEDIFF`/`DATETRUNC`, `AT TIME ZONE`, `GENERATE_SERIES`. |
-| **6** | **Joining Tables and Cardinality** | Planned | Keys and normalization introduced when needed; `INNER`/`LEFT`/`RIGHT`/`FULL`/`CROSS` joins, `ON` vs. `WHERE` trap, fan-out & double-counting, composite/non-equi/self joins; **Under the Hood**: Nested Loops, Hash Match, Merge Join. |
-| **7** | **Subqueries, CTEs, and Reusable Logic** | Planned | Scalar/multi-value/correlated subqueries, `EXISTS` vs. `IN`, `NOT IN` + `NULL` trap, derived tables, CTEs & recursive CTEs, `APPLY`, views, inline TVFs, set operators (`UNION`, `INTERSECT`, `EXCEPT`). |
-| **8** | **Window Functions and Analytics** | Planned | Isolated 3-step progression (`PARTITION BY`, `ORDER BY`, `ROWS` vs. `RANGE` frames), ranking, `LAG`/`LEAD`/`FIRST_VALUE`/`LAST_VALUE`, running totals, `TOP`/`OFFSET-FETCH`/keyset pagination, pivoting/unpivoting. |
+| **3** | **Understanding NULL** | Complete (5 lessons) | Start with `WHERE region = NULL` returning 0 rows, 3VL, `IS NULL`, `COALESCE`/`ISNULL`, `IS [NOT] DISTINCT FROM`, `NULL` in `GROUP BY`/`ORDER BY`/`UNIQUE`/`CHECK`. |
+| **4** | **Aggregating, Grouping, and Logical Query Processing** | Complete (6 lessons) | `COUNT(*)` vs. `COUNT(col)` vs. `COUNT(DISTINCT)`, `SUM`/`AVG`/`MIN`/`MAX` with `NULL`s, integer truncation in `AVG`, `GROUP BY`, `HAVING` vs. `WHERE`, conditional aggregation, `ROLLUP`/`CUBE`/`GROUPING SETS`, plus capstone **Logical Query Processing** (`FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> TOP/OFFSET-FETCH`) once learners know all single-table keywords. |
+| **5** | **Working with Text and Dates** | Complete (7 lessons) | `VARCHAR`/`NVARCHAR`/UTF-8, collation, core string functions, `LIKE` & `ESCAPE`, `STRING_AGG`/`STRING_SPLIT`, modern date types, `'YYYYMMDD'` literals, half-open ranges, `DATEADD`/`DATEDIFF`/`DATETRUNC`, `AT TIME ZONE`, `GENERATE_SERIES`. |
+| **6** | **Joining Tables and Cardinality** | Complete (6 lessons) | Keys and relationships, `INNER`/`LEFT`/`RIGHT`/`FULL`/`CROSS` joins, `ON` vs. `WHERE` trap, fan-out & double-counting, composite/non-equi/self joins, and Nested Loops, Hash Match, Merge Join. |
+| **7** | **Subqueries, CTEs, and Reusable Logic** | Complete (7 lessons) | Scalar/multi-value/correlated subqueries, `EXISTS` vs. `IN`, `NOT IN` + `NULL` trap, derived tables, CTEs & recursive CTEs, `APPLY`, views, inline TVFs, set operators (`UNION`, `INTERSECT`, `EXCEPT`). |
+| **8** | **Window Functions and Analytics** | Complete (7 lessons) | Isolated 3-step progression (`PARTITION BY`, `ORDER BY`, `ROWS` vs. `RANGE` frames), ranking, `LAG`/`LEAD`/`FIRST_VALUE`/`LAST_VALUE`, top-N/dedup/percent-of-total, keyset pagination, pivoting/unpivoting. |
 | **9** | **Modifying Data, Transactions, and Concurrency** | Planned | `INSERT`/`UPDATE`/`DELETE`/`MERGE`/`OUTPUT`, constraints, `BEGIN TRAN`/`COMMIT`/`ROLLBACK`, ACID, locking/blocking, isolation levels (`RCSI`), deadlocks, `TRY...CATCH`. |
 | **10** | **Indexes, Execution Plans, and Performance** | Planned | SQL Server compilation pipeline (`Parse` -> `Bind/Algebrizer` -> `Optimize` -> `Execute`, plan cache), clustered vs. nonclustered B-trees, key order & `INCLUDE`, SARGability, Seek vs. Scan vs. Key Lookup, sorts/spills/spools, statistics & cardinality estimation, reading real plans, optional Reference (dynamic SQL, temporal tables, `sys.*` metadata). |
 

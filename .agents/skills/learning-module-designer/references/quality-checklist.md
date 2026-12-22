@@ -27,6 +27,10 @@
 - [ ] Accessible: alt text, sufficient contrast, no color-only meaning
 
 ## Interactivity
+- [ ] Every new keyword or technical concept is clearly defined and explained with balanced depth and plain English (never rushed or name-dropped)
+- [ ] Quick Checks and Knowledge Checks use novel scenarios/data instead of reusing the exact lesson examples
+- [ ] In-lesson cards use their distinct semantic colors (amber Predict, teal Go deeper, green Practical Take, slate Key terms, deep Xenon-blue Quick Check)
+- [ ] Breadcrumbs match the exact unit label (`activeItem.label`) 1:1
 - [ ] Every interaction has a purpose tied to an objective
 - [ ] Feedback explains why, for right and wrong answers
 - [ ] Distractors are plausible misconceptions
@@ -34,6 +38,10 @@
 - [ ] Includes at least one Apply task using several ideas together
 
 ## Flow and feel
+- [ ] Every lesson `.lede` is a plain 1-2 sentence overview stating what the lesson covers (`"This lesson covers/introduces..."`); zero dramatic hooks (`"Real ... rarely..."`, `"Most subtle bugs..."`, `"look straightforward until..."`)
+- [ ] Zero leaked authoring commentary in learner prose (`"never collides"`, `"do not collide"`, `"dedicated table"`, `"fresh tables not worked inside"`)
+- [ ] No crammed lessons: max 1 core concept or 1 tight family of 3-5 related keywords/functions per lesson; every SQL example includes its actual result table (or 4-5 row preview with `...`) and transformations show intermediate row-evaluation tables
+- [ ] Module overview (`index.html`) Previous pager links to `../../index.html` (`Course` / `All Modules`)
 - [ ] Opens with a direct conceptual introduction stating what the topic is and what the unit covers (no fictional bug-story opener)
 - [ ] Roadmap tells the learner what they'll do and how long it takes
 - [ ] Ends with a recap, collapsible `Key terms`, and one concrete next step

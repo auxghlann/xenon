@@ -61,7 +61,7 @@
         "id": "ch02",
         "num": 2,
         "title": "Module 2: Filtering, Expressions, and Conditional Logic",
-        "estMinutes": 54,
+        "estMinutes": 60,
         "exerciseCount": 0,
         "quizCount": 6,
         "nav": [
@@ -151,6 +151,287 @@
             "label": "3.5 Knowledge Check",
             "crumb": "Knowledge Check",
             "pageLabel": "M03 · 3.5"
+          }
+        ]
+      },
+      {
+        "id": "ch04",
+        "num": 4,
+        "title": "Module 4: Aggregating, Grouping, and Logical Query Processing",
+        "estMinutes": 65,
+        "exerciseCount": 0,
+        "quizCount": 6,
+        "nav": [
+          {
+            "id": "unit-4-1",
+            "href": "01-aggregate-functions.html",
+            "label": "4.1 Aggregate Functions",
+            "crumb": "4.1 Aggregates",
+            "pageLabel": "M04 · 4.1"
+          },
+          {
+            "id": "unit-4-2",
+            "href": "02-grouping-with-group-by.html",
+            "label": "4.2 Grouping Rows with GROUP BY",
+            "crumb": "4.2 GROUP BY",
+            "pageLabel": "M04 · 4.2"
+          },
+          {
+            "id": "unit-4-3",
+            "href": "03-having-and-conditional-aggregation.html",
+            "label": "4.3 Filtering Groups with HAVING and Conditional Aggregation",
+            "crumb": "4.3 HAVING & CASE",
+            "pageLabel": "M04 · 4.3"
+          },
+          {
+            "id": "unit-4-4",
+            "href": "04-grouping-sets-rollup-cube.html",
+            "label": "4.4 Subtotals with GROUPING SETS, ROLLUP, and CUBE",
+            "crumb": "4.4 Subtotals",
+            "pageLabel": "M04 · 4.4"
+          },
+          {
+            "id": "unit-4-5",
+            "href": "05-logical-query-processing.html",
+            "label": "4.5 Logical Query Processing Order",
+            "crumb": "4.5 Query Order",
+            "pageLabel": "M04 · 4.5"
+          },
+          {
+            "id": "quiz-practice",
+            "href": "06-quiz-and-practice.html",
+            "label": "4.6 Knowledge Check",
+            "crumb": "Knowledge Check",
+            "pageLabel": "M04 · 4.6"
+          }
+        ]
+      },
+      {
+        "id": "ch05",
+        "num": 5,
+        "title": "Module 5: Working with Text and Dates",
+        "estMinutes": 68,
+        "exerciseCount": 0,
+        "quizCount": 6,
+        "nav": [
+          {
+            "id": "unit-5-1",
+            "href": "01-character-types-and-collation.html",
+            "label": "5.1 Character Data Types and Collation",
+            "crumb": "5.1 Character Types",
+            "pageLabel": "M05 · 5.1"
+          },
+          {
+            "id": "unit-5-2",
+            "href": "02-core-string-functions.html",
+            "label": "5.2 Core String Functions",
+            "crumb": "5.2 Core Strings",
+            "pageLabel": "M05 · 5.2"
+          },
+          {
+            "id": "unit-5-3",
+            "href": "03-aggregating-splitting-and-like.html",
+            "label": "5.3 Aggregating, Splitting, and Pattern Matching",
+            "crumb": "5.3 Aggregates & LIKE",
+            "pageLabel": "M05 · 5.3"
+          },
+          {
+            "id": "unit-5-4",
+            "href": "04-date-types-and-safe-literals.html",
+            "label": "5.4 Date and Time Types and Safe Literals",
+            "crumb": "5.4 Date Types",
+            "pageLabel": "M05 · 5.4"
+          },
+          {
+            "id": "unit-5-5",
+            "href": "05-date-math-and-half-open-ranges.html",
+            "label": "5.5 Date Math and Half-Open Ranges",
+            "crumb": "5.5 Date Math & Ranges",
+            "pageLabel": "M05 · 5.5"
+          },
+          {
+            "id": "unit-5-6",
+            "href": "06-timezones-and-date-spines.html",
+            "label": "5.6 Time Zones and Generating Date Spines",
+            "crumb": "5.6 Time Zones & Spines",
+            "pageLabel": "M05 · 5.6"
+          },
+          {
+            "id": "quiz-practice",
+            "href": "07-quiz-and-practice.html",
+            "label": "5.7 Knowledge Check",
+            "crumb": "Knowledge Check",
+            "pageLabel": "M05 · 5.7"
+          }
+        ]
+      },
+      {
+        "id": "ch06",
+        "num": 6,
+        "title": "Module 6: Joining Tables and Cardinality",
+        "estMinutes": 66,
+        "exerciseCount": 0,
+        "quizCount": 6,
+        "nav": [
+          {
+            "id": "unit-6-1",
+            "href": "01-keys-and-inner-join.html",
+            "label": "6.1 Keys, Relationships, and INNER JOIN",
+            "crumb": "6.1 Keys & INNER JOIN",
+            "pageLabel": "M06 · 6.1"
+          },
+          {
+            "id": "unit-6-2",
+            "href": "02-outer-and-cross-joins.html",
+            "label": "6.2 Outer Joins and CROSS JOIN",
+            "crumb": "6.2 Outer & CROSS JOIN",
+            "pageLabel": "M06 · 6.2"
+          },
+          {
+            "id": "unit-6-3",
+            "href": "03-cardinality-and-fanout.html",
+            "label": "6.3 Cardinality and Preventing Fan-Out",
+            "crumb": "6.3 Cardinality & Fan-Out",
+            "pageLabel": "M06 · 6.3"
+          },
+          {
+            "id": "unit-6-4",
+            "href": "04-self-composite-and-range-joins.html",
+            "label": "6.4 Self, Composite, and Range Joins",
+            "crumb": "6.4 Self, Composite & Range",
+            "pageLabel": "M06 · 6.4"
+          },
+          {
+            "id": "unit-6-5",
+            "href": "05-physical-join-algorithms.html",
+            "label": "6.5 How SQL Executes Joins Physically",
+            "crumb": "6.5 Physical Join Algorithms",
+            "pageLabel": "M06 · 6.5"
+          },
+          {
+            "id": "quiz-practice",
+            "href": "06-quiz-and-practice.html",
+            "label": "6.6 Knowledge Check",
+            "crumb": "Knowledge Check",
+            "pageLabel": "M06 · 6.6"
+          }
+        ]
+      },
+      {
+        "id": "ch07",
+        "num": 7,
+        "title": "Module 7: Subqueries, CTEs, and Reusable Logic",
+        "estMinutes": 76,
+        "exerciseCount": 0,
+        "quizCount": 6,
+        "nav": [
+          {
+            "id": "unit-7-1",
+            "href": "01-self-contained-subqueries.html",
+            "label": "7.1 Self-Contained Subqueries",
+            "crumb": "7.1 Subqueries",
+            "pageLabel": "M07 · 7.1"
+          },
+          {
+            "id": "unit-7-2",
+            "href": "02-correlated-subqueries-and-exists.html",
+            "label": "7.2 Correlated Subqueries and EXISTS",
+            "crumb": "7.2 Correlated & EXISTS",
+            "pageLabel": "M07 · 7.2"
+          },
+          {
+            "id": "unit-7-3",
+            "href": "03-derived-tables-and-ctes.html",
+            "label": "7.3 Derived Tables and CTEs",
+            "crumb": "7.3 Derived Tables & CTEs",
+            "pageLabel": "M07 · 7.3"
+          },
+          {
+            "id": "unit-7-4",
+            "href": "04-apply-operator.html",
+            "label": "7.4 Correlated Table Expressions with APPLY",
+            "crumb": "7.4 APPLY Operator",
+            "pageLabel": "M07 · 7.4"
+          },
+          {
+            "id": "unit-7-5",
+            "href": "05-views-and-inline-tvfs.html",
+            "label": "7.5 Views and Inline Table-Valued Functions",
+            "crumb": "7.5 Views & Inline TVFs",
+            "pageLabel": "M07 · 7.5"
+          },
+          {
+            "id": "unit-7-6",
+            "href": "06-set-operators.html",
+            "label": "7.6 Set Operators",
+            "crumb": "7.6 Set Operators",
+            "pageLabel": "M07 · 7.6"
+          },
+          {
+            "id": "quiz-practice",
+            "href": "07-quiz-and-practice.html",
+            "label": "7.7 Knowledge Check",
+            "crumb": "Knowledge Check",
+            "pageLabel": "M07 · 7.7"
+          }
+        ]
+      },
+      {
+        "id": "ch08",
+        "num": 8,
+        "title": "Module 8: Window Functions and Analytics",
+        "estMinutes": 77,
+        "exerciseCount": 0,
+        "quizCount": 6,
+        "nav": [
+          {
+            "id": "unit-8-1",
+            "href": "01-over-partition-and-order.html",
+            "label": "8.1 Understanding OVER, PARTITION BY, and ORDER BY",
+            "crumb": "8.1 OVER & PARTITION",
+            "pageLabel": "M08 · 8.1"
+          },
+          {
+            "id": "unit-8-2",
+            "href": "02-window-frames-rows-vs-range.html",
+            "label": "8.2 Window Frames: ROWS vs. RANGE",
+            "crumb": "8.2 ROWS vs. RANGE",
+            "pageLabel": "M08 · 8.2"
+          },
+          {
+            "id": "unit-8-3",
+            "href": "03-ranking-functions.html",
+            "label": "8.3 Ranking Functions",
+            "crumb": "8.3 Ranking Functions",
+            "pageLabel": "M08 · 8.3"
+          },
+          {
+            "id": "unit-8-4",
+            "href": "04-offset-functions.html",
+            "label": "8.4 Offset and Value Functions",
+            "crumb": "8.4 Offset & Value Functions",
+            "pageLabel": "M08 · 8.4"
+          },
+          {
+            "id": "unit-8-5",
+            "href": "05-topn-dedup-and-percent-of-total.html",
+            "label": "8.5 Top-N, Deduplication, and Percent-of-Total",
+            "crumb": "8.5 Top-N, Dedup & %",
+            "pageLabel": "M08 · 8.5"
+          },
+          {
+            "id": "unit-8-6",
+            "href": "06-keyset-pagination-and-pivoting.html",
+            "label": "8.6 Keyset Pagination and Pivoting",
+            "crumb": "8.6 Keyset & Pivoting",
+            "pageLabel": "M08 · 8.6"
+          },
+          {
+            "id": "quiz-practice",
+            "href": "07-quiz-and-practice.html",
+            "label": "8.7 Knowledge Check",
+            "crumb": "Knowledge Check",
+            "pageLabel": "M08 · 8.7"
           }
         ]
       }

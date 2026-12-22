@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>8.3 Ranking Functions | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch08" data-unit="unit-8-3" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-8-3">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-8-3">Ranking Functions</h1>
+
+        <p class="lede">
+          This lesson introduces the four window ranking functions: <code>ROW_NUMBER</code>, <code>RANK</code>, <code>DENSE_RANK</code>, and <code>NTILE</code>. It demonstrates how each function handles tied scores and partitions rows into numbered groups using <code>dbo.AgentScores</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. Setup: The dbo.AgentScores Table</h2>
+        <p>
+          Lessons 8.3 through 8.5 use the 9-row <code>dbo.AgentScores</code> table, which records evaluation scores across two teams (<code>Alpha</code> and <code>Beta</code>). Team <code>Alpha</code> contains two pairs of ties (at <code>88</code> and <code>76</code>), and team <code>Beta</code> contains a tie at <code>92</code>.
+        </p>
+
+        <details class="disclosure">
+          <summary>Copy-paste setup script: dbo.AgentScores (9 rows)</summary>
+          <div class="disclosure-body">
+            <figure class="code-figure" style="margin-block:0">
+              <div class="code-header">
+                <span class="code-label">T-SQL · Create and Seed dbo.AgentScores</span>
+                <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+              </div>
+              <pre><code class="lang-tsql">CREATE TABLE dbo.AgentScores (
+  score_id   INT         NOT NULL PRIMARY KEY,
+  team       VARCHAR(10) NOT NULL,
+  agent_name VARCHAR(20) NOT NULL,
+  eval_month CHAR(7)     NOT NULL,
+  score      INT         NOT NULL
+);
+
+INSERT INTO dbo.AgentScores
+  (score_id, team, agent_name, eval_month, score)
+VALUES
+  (101, 'Alpha', 'Maya',  '2026-04', 95),
+  (102, 'Alpha', 'Liam',  '2026-04', 88),
+  (103, 'Alpha', 'Noah',  '2026-04', 88),
+  (104, 'Alpha', 'Zoe',   '2026-04', 76),
+  (105, 'Alpha', 'Omar',  '2026-04', 76),
+  (106, 'Beta',  'Priya', '2026-04', 92),
+  (107, 'Beta',  'Devon', '2026-04', 92),
+  (108, 'Beta',  'Elena', '2026-04', 81),
+  (109, 'Beta',  'Caleb', '2026-04', 70);</code></pre>
+            </figure>
+          </div>
+        </details>
+
+        <p>Preview of the 5 <code>Alpha</code> rows (4 <code>Beta</code> rows follow in the full script):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>score_id</th><th>team</th><th>agent_name</th><th>eval_month</th><th>score</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>101</td><td>Alpha</td><td>Maya</td><td>2026-04</td><td>95</td></tr>
+              <tr><td>102</td><td>Alpha</td><td>Liam</td><td>2026-04</td><td>88</td></tr>
+              <tr><td>103</td><td>Alpha</td><td>Noah</td><td>2026-04</td><td>88</td></tr>
+              <tr><td>104</td><td>Alpha</td><td>Zoe</td><td>2026-04</td><td>76</td></tr>
+              <tr><td>105</td><td>Alpha</td><td>Omar</td><td>2026-04</td><td>76</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Comparing ROW_NUMBER, RANK, and DENSE_RANK</h2>
+        <p>
+          All ranking functions require <code>ORDER BY</code> inside <code>OVER (...)</code>, accept an optional <code>PARTITION BY</code>, and do <strong>not</strong> accept a frame clause because they evaluate the entire partition. Each function answers a slightly different question when two or more rows share the same ordering value:
+        </p>
+        <ul>
+          <li><strong><code>ROW_NUMBER()</code></strong>: Assigns a unique sequential integer (<code>1, 2, 3, ...</code>) to every row. Add a unique tie-breaker such as <code>score_id</code> so the numbering is deterministic.</li>
+          <li><strong><code>RANK()</code></strong>: Gives tied rows the same rank, then skips subsequent numbers equal to the tie count (for example, <code>1, 2, 2, 4</code>).</li>
+          <li><strong><code>DENSE_RANK()</code></strong>: Gives tied rows the same rank without skipping any numbers (for example, <code>1, 2, 2, 3</code>).</li>
+          <li><strong><code>NTILE(n)</code></strong>: Splits the ordered partition into <code>n</code> roughly equal buckets numbered <code>1</code> through <code>n</code>.</li>
+        </ul>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Ranking Team Alpha with Ties</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT agent_name, score,
+       ROW_NUMBER() OVER (ORDER BY score DESC, score_id ASC) AS rn,
+       RANK()       OVER (ORDER BY score DESC)               AS rnk,
+       DENSE_RANK() OVER (ORDER BY score DESC)               AS drnk,
+       NTILE(3)     OVER (ORDER BY score DESC, score_id ASC) AS bucket
+FROM dbo.AgentScores
+WHERE team = 'Alpha'
+ORDER BY score DESC, score_id ASC;</code></pre>
+        </figure>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 8.3 · How Ties Shape ROW_NUMBER, RANK, DENSE_RANK, and NTILE(3)</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 220" role="img" aria-labelledby="svg-t-83 svg-d-83">
+              <title id="svg-t-83">Ranking functions on tied scores</title>
+              <desc id="svg-d-83">Matrix comparing Maya 95, Liam 88, Noah 88, Zoe 76, and Omar 76 across ROW_NUMBER, RANK, DENSE_RANK, and NTILE(3), highlighting the gap in RANK at 4 and tied scores.</desc>
+
+              <rect x="16" y="14" width="728" height="32" rx="6" class="svg-box-muted"/>
+              <text x="86" y="34" text-anchor="middle" class="svg-title">Agent</text>
+              <text x="190" y="34" text-anchor="middle" class="svg-title">Score</text>
+              <text x="310" y="34" text-anchor="middle" class="svg-title">ROW_NUMBER</text>
+              <text x="445" y="34" text-anchor="middle" class="svg-title">RANK</text>
+              <text x="580" y="34" text-anchor="middle" class="svg-title">DENSE_RANK</text>
+              <text x="690" y="34" text-anchor="middle" class="svg-title">NTILE(3)</text>
+
+              <rect x="16" y="54" width="728" height="28" rx="4" class="svg-box"/>
+              <text x="86" y="72" text-anchor="middle" class="svg-label">Maya</text>
+              <text x="190" y="72" text-anchor="middle" class="svg-mono">95</text>
+              <text x="310" y="72" text-anchor="middle" class="svg-mono">1</text>
+              <text x="445" y="72" text-anchor="middle" class="svg-mono">1</text>
+              <text x="580" y="72" text-anchor="middle" class="svg-mono">1</text>
+              <text x="690" y="72" text-anchor="middle" class="svg-mono">1</text>
+
+              <rect x="16" y="86" width="728" height="28" rx="4" class="svg-box-accent"/>
+              <text x="86" y="104" text-anchor="middle" class="svg-label">Liam (tie)</text>
+              <text x="190" y="104" text-anchor="middle" class="svg-mono svg-text-accent">88</text>
+              <text x="310" y="104" text-anchor="middle" class="svg-mono">2</text>
+              <text x="445" y="104" text-anchor="middle" class="svg-mono svg-text-accent">2</text>
+              <text x="580" y="104" text-anchor="middle" class="svg-mono svg-text-accent">2</text>
+              <text x="690" y="104" text-anchor="middle" class="svg-mono">1</text>
+
+              <rect x="16" y="118" width="728" height="28" rx="4" class="svg-box-accent"/>
+              <text x="86" y="136" text-anchor="middle" class="svg-label">Noah (tie)</text>
+              <text x="190" y="136" text-anchor="middle" class="svg-mono svg-text-accent">88</text>
+              <text x="310" y="136" text-anchor="middle" class="svg-mono">3</text>
+              <text x="445" y="136" text-anchor="middle" class="svg-mono svg-text-accent">2</text>
+              <text x="580" y="136" text-anchor="middle" class="svg-mono svg-text-accent">2</text>
+              <text x="690" y="136" text-anchor="middle" class="svg-mono">2</text>
+
+              <rect x="16" y="150" width="728" height="28" rx="4" class="svg-box-warn"/>
+              <text x="86" y="168" text-anchor="middle" class="svg-label">Zoe (tie)</text>
+              <text x="190" y="168" text-anchor="middle" class="svg-mono svg-text-warn">76</text>
+              <text x="310" y="168" text-anchor="middle" class="svg-mono">4</text>
+              <text x="445" y="168" text-anchor="middle" class="svg-mono svg-text-warn">4 (gap)</text>
+              <text x="580" y="168" text-anchor="middle" class="svg-mono svg-text-ok">3 (no gap)</text>
+              <text x="690" y="168" text-anchor="middle" class="svg-mono">2</text>
+
+              <rect x="16" y="182" width="728" height="28" rx="4" class="svg-box-warn"/>
+              <text x="86" y="200" text-anchor="middle" class="svg-label">Omar (tie)</text>
+              <text x="190" y="200" text-anchor="middle" class="svg-mono svg-text-warn">76</text>
+              <text x="310" y="200" text-anchor="middle" class="svg-mono">5</text>
+              <text x="445" y="200" text-anchor="middle" class="svg-mono svg-text-warn">4 (gap)</text>
+              <text x="580" y="200" text-anchor="middle" class="svg-mono svg-text-ok">3 (no gap)</text>
+              <text x="690" y="200" text-anchor="middle" class="svg-mono">3</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            After Liam and Noah tie at rank <code>2</code>, <code>RANK()</code> skips <code>3</code> and jumps to <code>4</code>, while <code>DENSE_RANK()</code> continues sequentially to <code>3</code>.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">3. Partitioning Ranks and Understanding NTILE Distribution</h2>
+        <p>
+          Adding <code>PARTITION BY team</code> restarts every ranking counter from <code>1</code> when the team changes. Notice how <code>NTILE(3)</code> distributes remainder rows strictly to the earliest buckets:
+        </p>
+        <ul>
+          <li><code>Alpha</code> has <code>5</code> rows: <code>5 / 3 = 1</code> remainder <code>2</code>, so bucket sizes are <strong>2, 2, 1</strong>.</li>
+          <li><code>Beta</code> has <code>4</code> rows: <code>4 / 3 = 1</code> remainder <code>1</code>, so bucket sizes are <strong>2, 1, 1</strong>.</li>
+        </ul>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Partitioned Rankings and NTILE(3) Across Both Teams</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT team, agent_name, score,
+       ROW_NUMBER() OVER (PARTITION BY team ORDER BY score DESC, score_id ASC) AS rn,
+       RANK()       OVER (PARTITION BY team ORDER BY score DESC)               AS rnk,
+       DENSE_RANK() OVER (PARTITION BY team ORDER BY score DESC)               AS drnk,
+       NTILE(3)     OVER (PARTITION BY team ORDER BY score DESC, score_id ASC) AS bucket
+FROM dbo.AgentScores
+ORDER BY team, score DESC, score_id ASC;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>team</th><th>agent_name</th><th>score</th><th>rn</th><th>rnk</th><th>drnk</th><th>bucket</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Alpha</td><td>Maya</td><td>95</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+              <tr><td>Alpha</td><td>Liam</td><td>88</td><td>2</td><td>2</td><td>2</td><td>1</td></tr>
+              <tr><td>Alpha</td><td>Noah</td><td>88</td><td>3</td><td>2</td><td>2</td><td>2</td></tr>
+              <tr><td>Alpha</td><td>Zoe</td><td>76</td><td>4</td><td>4</td><td>3</td><td>2</td></tr>
+              <tr><td>Alpha</td><td>Omar</td><td>76</td><td>5</td><td>4</td><td>3</td><td>3</td></tr>
+              <tr><td>Beta</td><td>Priya</td><td>92</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+              <tr><td>Beta</td><td>Devon</td><td>92</td><td>2</td><td>1</td><td>1</td><td>1</td></tr>
+              <tr><td>Beta</td><td>Elena</td><td>81</td><td>3</td><td>3</td><td>2</td><td>2</td></tr>
+              <tr><td>Beta</td><td>Caleb</td><td>70</td><td>4</td><td>4</td><td>3</td><td>3</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Notice that <code>NTILE</code> ignores ties when balancing row counts: Liam and Noah both score <code>88</code> in <code>Alpha</code>, yet Liam lands in bucket <code>1</code> while Noah lands in bucket <code>2</code>. If you need tied rows to stay together in the same quantile, use <code>PERCENT_RANK()</code> or <code>CUME_DIST()</code> instead of <code>NTILE</code>.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">In team <code>Beta</code>, Priya and Devon tie at <code>92</code>, Elena scores <code>81</code>, and Caleb scores <code>70</code>. What does <code>RANK()</code> assign to Elena?</p>
+          <div class="predict-options" role="group" aria-label="Beta team RANK prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. Two rows tie for rank 1 (Priya and Devon), so RANK() skips 2 and assigns Elena rank 3.">3</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="2 is returned by DENSE_RANK(), which leaves no gap after the tie at rank 1.">2</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="4 is assigned to Caleb, not Elena.">4</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Making ROW_NUMBER deterministic</summary>
+          <div class="disclosure-body">
+            <p>
+              If you run <code>ROW_NUMBER() OVER (ORDER BY score DESC)</code> without a unique tie-breaker like <code>score_id</code>, SQL Server is free to assign <code>2</code> and <code>3</code> to Liam and Noah in either order depending on the execution plan, parallelism, or index scan order. Always append a primary key or unique column whenever repeatable row numbers matter.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Choose the Function by Tie Policy</span>
+          <p>
+            Pick <code>ROW_NUMBER()</code> when every row must get a unique slot (such as deduplication), <code>RANK()</code> for competition-style standings with gaps, <code>DENSE_RANK()</code> for "top N distinct scores," and <code>NTILE(n)</code> when equal-sized buckets matter more than keeping ties together.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            The four ranking functions assign positions across ordered partitions without collapsing rows. <code>ROW_NUMBER</code> never repeats a number, <code>RANK</code> repeats on ties and skips values, <code>DENSE_RANK</code> repeats on ties with no gaps, and <code>NTILE(n)</code> distributes rows into balanced buckets with remainders placed in earlier buckets.
+          </p>
+          <p>
+            Now that you can rank rows inside a partition, Lesson 8.4 covers offset and value functions for reading neighboring rows and partition endpoints.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>ROW_NUMBER()</strong>: Assigns a unique sequential integer to each row in a partition.</li>
+                <li><strong>RANK()</strong>: Assigns identical ranks to tied rows and skips subsequent numbers equal to the tie count.</li>
+                <li><strong>DENSE_RANK()</strong>: Assigns identical ranks to tied rows with no gaps in the sequence.</li>
+                <li><strong>NTILE(n)</strong>: Divides ordered partition rows into <code>n</code> roughly equal numbered buckets.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-8-3">
+          <div class="quick-check-head">
+            <h2 id="qc-8-3">Quick Check · 8.3</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
+            data-explanation="Sam and Tessa tie at rank 2 (2 rows consumed). RANK skips 3 and assigns Umar 4, while DENSE_RANK assigns Umar 3.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">What do <code>rnk</code> and <code>drnk</code> return for <code>Umar</code> on <code>dbo.SprintPoints</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.SprintPoints</caption>
+                <thead><tr><th>dev_id</th><th>dev</th><th>pts</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>Rina</td><td>12</td></tr>
+                  <tr><td>2</td><td>Sam</td><td>10</td></tr>
+                  <tr><td>3</td><td>Tessa</td><td>10</td></tr>
+                  <tr><td>4</td><td>Umar</td><td>8</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+              <pre><code class="lang-tsql">SELECT dev,
+       RANK()       OVER (ORDER BY pts DESC) AS rnk,
+       DENSE_RANK() OVER (ORDER BY pts DESC) AS drnk
+FROM dbo.SprintPoints;</code></pre>
+            </figure>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 8.3 Question 1</legend>
+              <label class="quiz-option" data-feedback="RANK leaves a gap after the two-way tie at 2, so Umar cannot receive 3 for rnk."><input type="radio" name="m83-q1" value="a"> <code>rnk = 3</code>, <code>drnk = 3</code></label>
+              <label class="quiz-option" data-feedback="DENSE_RANK never leaves gaps after ties, so Umar receives 3 rather than 4 for drnk."><input type="radio" name="m83-q1" value="b"> <code>rnk = 4</code>, <code>drnk = 4</code></label>
+              <label class="quiz-option" data-feedback="The two functions are swapped here: RANK skips numbers, DENSE_RANK does not."><input type="radio" name="m83-q1" value="c"> <code>rnk = 3</code>, <code>drnk = 4</code></label>
+              <label class="quiz-option"><input type="radio" name="m83-q1" value="d"> <code>rnk = 4</code>, <code>drnk = 3</code></label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Use NTILE(3) to split ordered rows into three balanced buckets, partitioned by region with ORDER BY inside OVER."
+            data-wrong-hint="Use NTILE to create numbered buckets and ORDER BY to sequence rows inside each region.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Divide rows of <code>dbo.SalesReps</code> into 3 balanced revenue tiers inside each <code>region</code>.</p>
+            <div class="fill-code">SELECT region, rep_name, revenue,
+       <button type="button" class="fill-slot" data-blank="0" data-answer="NTILE"></button>(3) OVER (
+         PARTITION BY region
+         <button type="button" class="fill-slot" data-blank="1" data-answer="ORDER"></button> BY revenue DESC, rep_id ASC
+       ) AS tier
+FROM dbo.SalesReps;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="RANK">RANK</button>
+              <button type="button" class="fill-chip" data-token="ORDER">ORDER</button>
+              <button type="button" class="fill-chip" data-token="NTILE">NTILE</button>
+              <button type="button" class="fill-chip" data-token="GROUP">GROUP</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="02-window-frames-rows-vs-range.html"><span class="pager-dir">Previous</span><span class="pager-title">8.2 Window Frames: ROWS vs. RANGE</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-8-3" href="04-offset-functions.html"><span class="pager-dir">Next</span><span class="pager-title">8.4 Offset and Value Functions</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

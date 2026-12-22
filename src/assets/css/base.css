@@ -32,13 +32,27 @@
   --border-default: light-dark(#d1d1d1, #444444);
   --border-strong: light-dark(#a8a8a8, #6e6e6e);
 
-  /* Single light-blue accent */
-  --accent: light-dark(#0065b3, #75b6e7);
-  --accent-hover: light-dark(#005a9e, #8fc5ee);
-  --accent-fg: light-dark(#ffffff, #111111);
-  --accent-soft: light-dark(#eff6fc, #1d2a36);
-  --accent-border: light-dark(#b9d7f2, #2e5170);
-  --focus-ring: light-dark(#0078d4, #8fc5ee);
+  /* Deep Xenon-blue primary accent (aligned with hero banner) */
+  --accent: light-dark(#0b3d6d, #6ca6d9);
+  --accent-hover: light-dark(#082f55, #87b8e3);
+  --accent-fg: light-dark(#ffffff, #0e1720);
+  --accent-soft: light-dark(#edf3f8, #1a2b3b);
+  --accent-border: light-dark(#aec6dc, #2d4d6b);
+  --focus-ring: light-dark(#16548c, #87b8e3);
+
+  /* Distinct semantic card palettes inside learning modules */
+  --card-amber: light-dark(#8f5600, #f0be67);
+  --card-amber-bg: light-dark(#fdf6e7, #2c2315);
+  --card-amber-bd: light-dark(#e3c083, #5c4521);
+  --card-teal: light-dark(#0f6266, #6ec7cb);
+  --card-teal-bg: light-dark(#eef7f7, #162627);
+  --card-teal-bd: light-dark(#a4d0d2, #2b5052);
+  --card-green: light-dark(#15633f, #72cf9f);
+  --card-green-bg: light-dark(#eef7f2, #16281f);
+  --card-green-bd: light-dark(#a3d1b9, #2a523e);
+  --card-slate: light-dark(#3b4963, #aebcd6);
+  --card-slate-bg: light-dark(#f2f4f8, #1f242e);
+  --card-slate-bd: light-dark(#c3ccd9, #3b465a);
 
   /* Status (reserved for right/wrong feedback) */
   --status-ok: light-dark(#107c10, #6ccb5f);
@@ -50,32 +64,32 @@
   --status-warn: light-dark(#8a5a00, #fcd17a);
   --status-warn-bg: light-dark(#fff8e6, #33291a);
 
-  /* Page header banner (derived from #0065b3 Xenon accent) */
+  /* Page header banner (deep Xenon navy) */
   --hero-bg: light-dark(#071f36, #0e2236);
   --hero-bg-end: light-dark(#0d3559, #133454);
   --hero-border: light-dark(rgb(122 184 235 / 0.16), rgb(117 182 231 / 0.22));
   --hero-fg: light-dark(#ffffff, #f5f9fd);
   --hero-muted: light-dark(#c9dced, #c3d6e8);
   --hero-ring-track: light-dark(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.18));
-  --hero-ring-fill: light-dark(#59aef0, #75b6e7);
+  --hero-ring-fill: light-dark(#59aef0, #6ca6d9);
   --hero-hover: rgb(255 255 255 / 0.12);
 
-  /* Sequential diagram ramp: light-to-deep blue tints for ordered stages */
-  --seq-1-bg: light-dark(#f5f9fd, #1f2731);
-  --seq-1-bd: light-dark(#b9d7f2, #35536f);
-  --seq-1-fg: light-dark(#204a72, #b9d7f2);
-  --seq-2-bg: light-dark(#ecf4fc, #1d2a36);
-  --seq-2-bd: light-dark(#8cbde9, #3e6589);
-  --seq-2-fg: light-dark(#164a7a, #a9cdf0);
-  --seq-3-bg: light-dark(#e2eefa, #1c2d3d);
-  --seq-3-bd: light-dark(#5aa0dd, #4b7aa5);
-  --seq-3-fg: light-dark(#0f4a80, #9cc6ee);
-  --seq-4-bg: light-dark(#d8e8f8, #1b3044);
-  --seq-4-bd: light-dark(#2b84cf, #5b8fc0);
-  --seq-4-fg: light-dark(#0a4378, #8fc0ec);
-  --seq-5-bg: light-dark(#cde1f5, #1a334b);
-  --seq-5-bd: light-dark(#0065b3, #75b6e7);
-  --seq-5-fg: light-dark(#053a68, #8fc5ee);
+  /* Sequential diagram ramp: light-to-deep blue tints harmonized with #0b3d6d */
+  --seq-1-bg: light-dark(#f3f6fa, #1c242d);
+  --seq-1-bd: light-dark(#b7cbe0, #344d66);
+  --seq-1-fg: light-dark(#1f4266, #b7cbe0);
+  --seq-2-bg: light-dark(#e8eff6, #1a2835);
+  --seq-2-bd: light-dark(#8ba9c9, #3c5f80);
+  --seq-2-fg: light-dark(#163d63, #a5c3e2);
+  --seq-3-bg: light-dark(#dce6f1, #192b3d);
+  --seq-3-bd: light-dark(#5d85ad, #487098);
+  --seq-3-fg: light-dark(#0f385f, #94bae0);
+  --seq-4-bg: light-dark(#cfdeec, #172e44);
+  --seq-4-bd: light-dark(#326391, #5584b0);
+  --seq-4-fg: light-dark(#0b345c, #85b1dc);
+  --seq-5-bg: light-dark(#c2d4e7, #15314b);
+  --seq-5-bd: light-dark(#0b3d6d, #6ca6d9);
+  --seq-5-fg: light-dark(#07294a, #87b8e3);
 
   /* Syntax tokens */
   --tok-kw: light-dark(#0000ff, #569cd6);

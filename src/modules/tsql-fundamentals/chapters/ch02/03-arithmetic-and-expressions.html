@@ -6,38 +6,41 @@
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
   <title>2.3 Arithmetic, Expressions, and GREATEST / LEAST | T-SQL Fundamentals</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="../../../../assets/css/styles.css">
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-3" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-3">
-        <div class="unit-meta-line"><span>~8 min read</span></div>
+        <div class="unit-meta-line"><span>~10 min read</span></div>
         <h1 id="h-unit-2-3">Arithmetic, Expressions, and GREATEST / LEAST</h1>
 
         <p class="lede">
-          This lesson covers SQL arithmetic operators, the integer division trap that silently drops decimals, common numeric rounding functions, and comparing multiple values per row using <code>GREATEST</code> and <code>LEAST</code>.
+          SQL can compute new columns directly inside a query before returning rows. This lesson explains arithmetic operator precedence, why dividing two integers silently drops decimals, four everyday numeric rounding functions, and how <code>GREATEST</code> and <code>LEAST</code> compare values horizontally within one row.
         </p>
 
-        <h2 class="unit-subhead">1. Arithmetic Operators and Integer Division</h2>
+        <h2 class="unit-subhead">1. Arithmetic Operators and Data-Type Promotion</h2>
         <p>
-          T-SQL supports standard arithmetic: <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, and modulo <code>%</code> (remainder). Multiplication, division, and modulo run before addition and subtraction unless parentheses group them.
+          T-SQL supports five standard arithmetic operators: <code>+</code> (add), <code>-</code> (subtract), <code>*</code> (multiply), <code>/</code> (divide), and <strong><code>%</code> (modulo)</strong>, which returns the integer remainder after division (for example, <code>11 % 4 = 3</code>). Multiplication, division, and modulo run before addition and subtraction unless parentheses group them.
         </p>
         <p>
-          Watch out for <strong>integer division</strong>: when both sides of <code>/</code> are whole integers (<code>INT</code>), SQL Server drops the decimal fraction completely instead of rounding. Making at least one operand a decimal literal (like <code>2.0</code>) or casting it preserves the decimal result.
+          Every expression produces a <strong>result data type</strong> determined by its operands. When both operands of <code>/</code> are whole integers (<code>INT</code>), SQL Server performs <strong>integer division</strong> and truncates (drops) everything after the decimal point rather than rounding.
+        </p>
+        <p>
+          To keep the fractional part, force <strong>type promotion</strong> by making at least one side a decimal (such as multiplying by <code>1.0</code>, writing <code>2.0</code>, or explicitly casting with <code>CAST(qty AS DECIMAL(10, 2))</code>).
         </p>
 
         <div tabindex="0" role="region" aria-labelledby="tbl-int-div" class="table-wrapper">
           <table class="data-table is-stackable">
             <caption id="tbl-int-div">Integer Division vs. Decimal Division on dbo.Orders (showing 3 rows)</caption>
             <thead>
-              <tr><th>order_id</th><th>qty (INT)</th><th>qty / 2 (INT result)</th><th>qty / 2.0 (Decimal result)</th></tr>
+              <tr><th>order_id</th><th>qty (INT)</th><th>qty / 2 (INT)</th><th>qty / 2.0 (Decimal)</th><th>qty % 2 (Remainder)</th></tr>
             </thead>
             <tbody>
-              <tr><th>1002</th><td data-label="qty">5</td><td data-label="qty / 2"><code>2</code> (0.5 dropped)</td><td data-label="qty / 2.0"><code>2.5</code></td></tr>
-              <tr><th>1005</th><td data-label="qty">3</td><td data-label="qty / 2"><code>1</code> (0.5 dropped)</td><td data-label="qty / 2.0"><code>1.5</code></td></tr>
-              <tr><th>1006</th><td data-label="qty">6</td><td data-label="qty / 2"><code>3</code></td><td data-label="qty / 2.0"><code>3.0</code></td></tr>
-              <tr><th>...</th><td colspan="3" style="color: var(--text-muted); font-style: italic;">7 more rows in dbo.Orders</td></tr>
+              <tr><th>1002</th><td data-label="qty">5</td><td data-label="qty / 2"><code>2</code> (.5 dropped)</td><td data-label="qty / 2.0"><code>2.5</code></td><td data-label="qty % 2"><code>1</code></td></tr>
+              <tr><th>1005</th><td data-label="qty">3</td><td data-label="qty / 2"><code>1</code> (.5 dropped)</td><td data-label="qty / 2.0"><code>1.5</code></td><td data-label="qty % 2"><code>1</code></td></tr>
+              <tr><th>1006</th><td data-label="qty">6</td><td data-label="qty / 2"><code>3</code></td><td data-label="qty / 2.0"><code>3.0</code></td><td data-label="qty % 2"><code>0</code></td></tr>
+              <tr><th>...</th><td colspan="4" style="color: var(--text-muted); font-style: italic;">7 more rows in dbo.Orders</td></tr>
             </tbody>
           </table>
         </div>
@@ -52,7 +55,7 @@ SELECT 5 / 2 AS int_div,
   5 / 2.0 AS dec_div,
   5 % 2 AS rem;
 
--- Safe division on INT columns using CAST
+-- Safe division on INT columns using explicit CAST
 SELECT order_id, qty,
   CAST(qty AS DECIMAL(10, 2)) / 2 AS half_qty
 FROM dbo.Orders
@@ -60,34 +63,37 @@ WHERE order_id IN (1002, 1005, 1006)
 ORDER BY order_id;</code></pre>
         </figure>
 
-        <h2 class="unit-subhead">2. Common Numeric Functions</h2>
+        <h2 class="unit-subhead">2. Everyday Rounding and Sign Functions</h2>
         <p>
-          Once you compute ratios, discounts, or totals, four built-in functions handle everyday numeric cleanup across rows:
+          After calculating ratios, tax amounts, or variances, four scalar functions handle routine numeric cleanup. Notice the difference between <code>ROUND</code> (nearest digit), <code>CEILING</code> (always up), and <code>FLOOR</code> (always down):
         </p>
 
         <div tabindex="0" role="region" aria-labelledby="tbl-num-fn" class="table-wrapper">
           <table class="data-table is-stackable">
-            <caption id="tbl-num-fn">Everyday Numeric Functions in T-SQL</caption>
+            <caption id="tbl-num-fn">Common Numeric Functions in T-SQL</caption>
             <thead>
               <tr><th>Function</th><th>What It Does</th><th>Example</th><th>Result</th></tr>
             </thead>
             <tbody>
               <tr><th><code>ROUND(x, n)</code></th><td data-label="What It Does">Rounds to <code>n</code> decimal places</td><td data-label="Example"><code>ROUND(123.456, 2)</code></td><td data-label="Result"><code>123.460</code></td></tr>
-              <tr><th><code>ABS(x)</code></th><td data-label="What It Does">Returns positive magnitude</td><td data-label="Example"><code>ABS(-15)</code></td><td data-label="Result"><code>15</code></td></tr>
-              <tr><th><code>CEILING(x)</code></th><td data-label="What It Does">Rounds up to next whole integer</td><td data-label="Example"><code>CEILING(2.1)</code></td><td data-label="Result"><code>3</code></td></tr>
-              <tr><th><code>FLOOR(x)</code></th><td data-label="What It Does">Rounds down to previous integer</td><td data-label="Example"><code>FLOOR(2.9)</code></td><td data-label="Result"><code>2</code></td></tr>
+              <tr><th><code>ABS(x)</code></th><td data-label="What It Does">Strips negative sign (magnitude)</td><td data-label="Example"><code>ABS(-15)</code></td><td data-label="Result"><code>15</code></td></tr>
+              <tr><th><code>CEILING(x)</code></th><td data-label="What It Does">Smallest integer &gt;= <code>x</code></td><td data-label="Example"><code>CEILING(2.1)</code></td><td data-label="Result"><code>3</code></td></tr>
+              <tr><th><code>FLOOR(x)</code></th><td data-label="What It Does">Largest integer &lt;= <code>x</code></td><td data-label="Example"><code>FLOOR(2.9)</code></td><td data-label="Result"><code>2</code></td></tr>
             </tbody>
           </table>
         </div>
 
-        <h2 class="unit-subhead">3. Comparing Values Across a Row with GREATEST and LEAST</h2>
+        <h2 class="unit-subhead">3. Horizontal Comparisons: GREATEST and LEAST</h2>
         <p>
-          Aggregate functions like <code>MAX</code> and <code>MIN</code> (Module 4) compare values down a column across many rows. To pick the largest or smallest of several expressions <strong>within the same row</strong>, SQL Server 2022 provides <strong><code>GREATEST</code></strong> and <strong><code>LEAST</code></strong>.
+          Beginners often confuse <code>MAX</code> / <code>MIN</code> with <strong><code>GREATEST</code> / <code>LEAST</code></strong>. Aggregate functions (<code>MAX</code>, <code>MIN</code>, covered in Module 4) scan <em>vertically</em> down a single column across many rows. By contrast, <code>GREATEST</code> and <code>LEAST</code> (SQL Server 2022+) compare multiple expressions <em>horizontally</em> inside the same row and return the highest or lowest value.
+        </p>
+        <p>
+          Two practical patterns show up everywhere: enforcing a minimum billing floor (<code>GREATEST(amount, floor)</code>) and enforcing a maximum cap (<code>LEAST(qty, cap)</code>).
         </p>
 
         <figure class="code-figure">
           <div class="code-header">
-            <span class="code-label">T-SQL · Enforcing a Minimum Order Floor and Quantity Cap per Row</span>
+            <span class="code-label">T-SQL · Minimum Billing Floor and Quantity Cap per Row</span>
             <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
           </div>
           <pre><code class="lang-tsql">-- Bill at least 300.00 per order; cap promo quantity at 3 units
@@ -107,20 +113,20 @@ ORDER BY order_id;</code></pre>
               <tr><th>order_id</th><th>line_total</th><th>billable_floor</th><th>capped_qty</th></tr>
             </thead>
             <tbody>
-              <tr><th>1001</th><td data-label="line_total">240.00</td><td data-label="billable_floor">300.00 (floor applied)</td><td data-label="capped_qty">2</td></tr>
+              <tr><th>1001</th><td data-label="line_total">240.00</td><td data-label="billable_floor">300.00 (floor raised it)</td><td data-label="capped_qty">2</td></tr>
               <tr><th>1003</th><td data-label="line_total">350.00</td><td data-label="billable_floor">350.00</td><td data-label="capped_qty">1</td></tr>
-              <tr><th>1006</th><td data-label="line_total">720.00</td><td data-label="billable_floor">720.00</td><td data-label="capped_qty">3 (cap applied)</td></tr>
+              <tr><th>1006</th><td data-label="line_total">720.00</td><td data-label="billable_floor">720.00</td><td data-label="capped_qty">3 (cap lowered it)</td></tr>
               <tr><th>1008</th><td data-label="line_total">500.00</td><td data-label="billable_floor">500.00</td><td data-label="capped_qty">1</td></tr>
             </tbody>
           </table>
         </div>
 
         <details class="disclosure is-go-deeper">
-          <summary>Go deeper: Avoiding division-by-zero and money rounding surprises</summary>
+          <summary>Go deeper: Avoiding division-by-zero and money rounding drift</summary>
           <div class="disclosure-body">
             <ul>
-              <li><strong>Protect denominators:</strong> Dividing by zero raises an error (<code>Msg 8134</code>). Module 3 shows how <code>NULLIF(denom, 0)</code> turns zero into <code>NULL</code> so queries return safely instead of crashing.</li>
-              <li><strong>Prefer <code>DECIMAL(p, s)</code> over <code>FLOAT</code> for currency:</strong> <code>FLOAT</code> stores binary approximations that introduce tiny drift (like <code>0.30000000000000004</code>); <code>DECIMAL(10, 2)</code> stores exact base-10 money values.</li>
+              <li><strong>Protect denominators:</strong> Dividing by zero aborts the query (<code>Msg 8134</code>). Module 3 shows how <code>NULLIF(denom, 0)</code> converts zero to <code>NULL</code> so division returns safely instead of crashing.</li>
+              <li><strong>Use <code>DECIMAL(p, s)</code> instead of <code>FLOAT</code> for currency:</strong> <code>FLOAT</code> stores binary approximations that introduce tiny drift (like <code>0.30000000000000004</code>); <code>DECIMAL(10, 2)</code> stores exact base-10 money values.</li>
             </ul>
           </div>
         </details>
@@ -141,26 +147,27 @@ ORDER BY order_id;</code></pre>
         <div class="callout callout-take">
           <div class="callout-title">Practical Take: Cast Early Before Dividing</div>
           <p>
-            Whenever you divide integer columns for rates, averages, or percentages, cast at least one operand to <code>DECIMAL</code> first (<code>CAST(a AS DECIMAL(10, 2)) / b</code>) so fractions are never silently discarded.
+            Whenever you divide integer columns for rates, averages, or percentages, cast at least one operand to <code>DECIMAL</code> first (<code>CAST(a AS DECIMAL(10, 2)) / b</code>) so fractions are never silently dropped.
           </p>
         </div>
 
         <section class="subtopic-conclusion" aria-labelledby="h-c23">
           <h2 id="h-c23">Conclusion</h2>
           <p>
-            Standard arithmetic respects multiplication before addition, integer division drops decimals unless one side is decimal, and <code>GREATEST</code> / <code>LEAST</code> compare multiple values horizontally inside a single row.
+            Standard arithmetic runs multiplication, division, and modulo before addition and subtraction. Integer division truncates remainders unless one operand promotes to decimal, and <code>GREATEST</code> / <code>LEAST</code> compare values horizontally within one row.
           </p>
           <p>
-            Next, Lesson 2.4 introduces conditional branching inside queries with <code>CASE</code>, <code>IIF</code>, and <code>CHOOSE</code>.
+            Numeric expressions compute numbers, while business reports often translate values into labels and categories. Next, Lesson 2.4 introduces conditional branching with <code>CASE</code>, <code>IIF</code>, and <code>CHOOSE</code>.
           </p>
 
           <details class="disclosure is-key-terms">
-            <summary>Key terms: Integer Division, Modulo, GREATEST / LEAST</summary>
+            <summary>Key terms</summary>
             <div class="disclosure-body">
               <ul>
-                <li><strong>Integer division:</strong> Dividing two integers produces an integer by truncating (dropping) the decimal remainder.</li>
-                <li><strong>Modulo (<code>%</code>):</strong> Returns the remainder left over after dividing one integer by another (for example <code>5 % 2 = 1</code>).</li>
-                <li><strong><code>GREATEST</code> / <code>LEAST</code>:</strong> Scalar functions (SQL Server 2022+) returning the largest or smallest argument from a horizontal list within one row.</li>
+                <li><strong>Integer division:</strong> Dividing two integers returns an integer by truncating (dropping) the fractional remainder.</li>
+                <li><strong>Type promotion:</strong> Automatic conversion of a narrower type (like <code>INT</code>) to a wider type (like <code>DECIMAL</code>) when mixed in one expression.</li>
+                <li><strong>Modulo (<code>%</code>):</strong> Returns the integer remainder left over after dividing one integer by another.</li>
+                <li><strong><code>GREATEST</code> / <code>LEAST</code>:</strong> Scalar functions (SQL Server 2022+) picking the maximum or minimum argument across one row horizontally.</li>
               </ul>
             </div>
           </details>
@@ -171,30 +178,39 @@ ORDER BY order_id;</code></pre>
             <h2 id="h-qc23">Quick Check · 2.3</h2>
           </div>
 
-          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
-            data-explanation="For order 1005 (qty = 3), integer division 3 / 2 truncates 1.5 down to 1, while 3 / 2.0 preserves 1.5.">
-            <p class="quiz-prompt">Order <code>1005</code> has <code>qty = 3</code> (type <code>INT</code>). What does <code>qty / 2</code> return?</p>
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="9 / 4 performs integer division and drops .25 to return 2, while 9 % 4 returns the leftover remainder 1.">
+            <p class="quiz-prompt">What do <code>distance_km / hours</code> and <code>distance_km % hours</code> return for trip <code>1</code> (both columns are <code>INT</code>)?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.Trips</caption>
+                <thead><tr><th>trip_id</th><th>distance_km</th><th>hours</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>9</td><td>4</td></tr>
+                </tbody>
+              </table>
+            </div>
             <fieldset class="quiz-options">
               <legend class="sr-only">Lesson 2.3 Question 1</legend>
-              <label class="quiz-option"><input type="radio" name="qc23-1" value="a"> <code>1</code></label>
-              <label class="quiz-option" data-feedback="1.5 is returned only when at least one operand is decimal (for example qty / 2.0)."><input type="radio" name="qc23-1" value="b"> <code>1.5</code></label>
-              <label class="quiz-option" data-feedback="Integer division truncates toward zero instead of rounding up to 2."><input type="radio" name="qc23-1" value="c"> <code>2</code></label>
-              <label class="quiz-option" data-feedback="Dividing an INT column by 2 is valid SQL Server syntax and returns an integer."><input type="radio" name="qc23-1" value="d"> Type error</label>
+              <label class="quiz-option" data-feedback="2.25 appears only if one operand is decimal (such as distance_km * 1.0 / hours)."><input type="radio" name="qc23-1" value="a"> <code>2.25</code> and <code>1</code></label>
+              <label class="quiz-option" data-feedback="Modulo returns the remainder (1), not the decimal fraction (.25)."><input type="radio" name="qc23-1" value="b"> <code>2</code> and <code>0.25</code></label>
+              <label class="quiz-option"><input type="radio" name="qc23-1" value="c"> <code>2</code> and <code>1</code></label>
+              <label class="quiz-option" data-feedback="Integer division truncates 2.25 down to 2 instead of rounding up to 3."><input type="radio" name="qc23-1" value="d"> <code>3</code> and <code>1</code></label>
             </fieldset>
           </article>
 
           <article class="quiz-card qc-card" data-quiz-type="fill"
-            data-explanation="GREATEST enforces a horizontal minimum floor (300.00), while LEAST caps qty at 3 units per row."
-            data-wrong-hint="Use GREATEST to raise low values up to a floor and LEAST to cap high values down.">
-            <p class="quiz-prompt">Complete the query to apply a <code>300.00</code> billing floor and cap quantity at <code>3</code> per row.</p>
-            <div class="fill-code">SELECT <button type="button" class="fill-slot" data-blank="0" data-answer="GREATEST"></button>(qty * unit_price, 300.00) AS billable_floor,
-  <button type="button" class="fill-slot" data-blank="1" data-answer="LEAST"></button>(qty, 3) AS capped_qty
-FROM dbo.Orders;</div>
+            data-explanation="CAST(... AS DECIMAL(10, 2)) prevents integer truncation (producing 2.25 for trip 1), and GREATEST lifts speeds below 3.0 up to 3.0."
+            data-wrong-hint="Use CAST to keep decimals during division and GREATEST to enforce a lower floor.">
+            <p class="quiz-prompt">On <code>dbo.Trips</code>, compute exact decimal speed (<code>distance_km / hours</code>) and enforce a <strong>minimum floor</strong> of <code>3.0</code> per row.</p>
+            <div class="fill-code">SELECT trip_id,
+  <button type="button" class="fill-slot" data-blank="0" data-answer="GREATEST"></button>(<button type="button" class="fill-slot" data-blank="1" data-answer="CAST"></button>(distance_km AS DECIMAL(10, 2)) / hours, 3.0) AS adj_speed
+FROM dbo.Trips;</div>
             <div class="fill-bank" role="group" aria-label="Token choices">
-              <button type="button" class="fill-chip" data-token="MAX">MAX</button>
               <button type="button" class="fill-chip" data-token="LEAST">LEAST</button>
+              <button type="button" class="fill-chip" data-token="CAST">CAST</button>
               <button type="button" class="fill-chip" data-token="GREATEST">GREATEST</button>
-              <button type="button" class="fill-chip" data-token="MIN">MIN</button>
+              <button type="button" class="fill-chip" data-token="MAX">MAX</button>
             </div>
           </article>
 

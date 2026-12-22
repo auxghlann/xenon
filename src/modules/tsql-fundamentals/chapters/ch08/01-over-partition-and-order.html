@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>8.1 Understanding OVER, PARTITION BY, and ORDER BY | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch08" data-unit="unit-8-1" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-8-1">
+        <div class="unit-meta-line"><span>~12 min read</span></div>
+        <h1 id="h-unit-8-1">Understanding <code>OVER</code>, <code>PARTITION BY</code>, and <code>ORDER BY</code></h1>
+
+        <p class="lede">
+          This lesson introduces window functions and the three subclauses inside <code>OVER</code>: an empty window, <code>PARTITION BY</code>, and window <code>ORDER BY</code>. It contrasts window aggregation with <code>GROUP BY</code> and explains which query clauses allow window functions.
+        </p>
+
+        <h2 class="unit-subhead">1. Setup: The dbo.DailyMetrics Table</h2>
+        <p>
+          Lessons 8.1 and 8.2 use the 10-row <code>dbo.DailyMetrics</code> table, which records daily revenue across two regions and two channels. Notice that <code>North</code> has two entries on <code>2026-04-02</code> and <code>South</code> has two entries on <code>2026-04-03</code>; those tied dates will be examined in Lesson 8.2.
+        </p>
+
+        <details class="disclosure">
+          <summary>Copy-paste setup script: dbo.DailyMetrics (10 rows)</summary>
+          <div class="disclosure-body">
+            <figure class="code-figure" style="margin-block:0">
+              <div class="code-header">
+                <span class="code-label">T-SQL · Create and Seed dbo.DailyMetrics</span>
+                <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+              </div>
+              <pre><code class="lang-tsql">CREATE TABLE dbo.DailyMetrics (
+  metric_id   INT         NOT NULL PRIMARY KEY,
+  region      VARCHAR(10) NOT NULL,
+  metric_date DATE        NOT NULL,
+  channel     VARCHAR(10) NOT NULL,
+  revenue     INT         NOT NULL
+);
+
+INSERT INTO dbo.DailyMetrics
+  (metric_id, region, metric_date, channel, revenue)
+VALUES
+  (1,  'North', '2026-04-01', 'Web',   100),
+  (2,  'North', '2026-04-02', 'Web',   150),
+  (3,  'North', '2026-04-02', 'Store', 200),
+  (4,  'North', '2026-04-03', 'Web',    50),
+  (5,  'North', '2026-04-04', 'Store', 300),
+  (6,  'South', '2026-04-01', 'Web',   120),
+  (7,  'South', '2026-04-02', 'Store',  80),
+  (8,  'South', '2026-04-03', 'Web',   200),
+  (9,  'South', '2026-04-03', 'Store', 100),
+  (10, 'South', '2026-04-04', 'Web',   250);</code></pre>
+            </figure>
+          </div>
+        </details>
+
+        <p>Preview of the first 5 rows (all <code>North</code> rows; 5 <code>South</code> rows follow):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>metric_id</th><th>region</th><th>metric_date</th><th>channel</th><th>revenue</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>North</td><td>2026-04-01</td><td>Web</td><td>100</td></tr>
+              <tr><td>2</td><td>North</td><td>2026-04-02</td><td>Web</td><td>150</td></tr>
+              <tr><td>3</td><td>North</td><td>2026-04-02</td><td>Store</td><td>200</td></tr>
+              <tr><td>4</td><td>North</td><td>2026-04-03</td><td>Web</td><td>50</td></tr>
+              <tr><td>5</td><td>North</td><td>2026-04-04</td><td>Store</td><td>300</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Part 1: OVER () Keeps Every Row</h2>
+        <p>
+          Think of a window function as opening a small calculation lens around the current row. The keyword <strong><code>OVER</code></strong> defines which rows enter that lens. When the parentheses are empty, <code>OVER ()</code> places the entire query result set into one single window.
+        </p>
+        <p>
+          Compare <code>GROUP BY region</code> against <code>SUM(revenue) OVER ()</code>. With <code>GROUP BY</code>, the 10 input rows collapse down to just 2 rows (<code>North: 800</code> and <code>South: 750</code>). With <code>OVER ()</code>, all 10 rows remain visible, and each row carries the grand total of <code>1550</code>.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · GROUP BY vs. Empty OVER ()</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Collapses 10 rows into 2 summary rows
+SELECT region, SUM(revenue) AS region_total
+FROM dbo.DailyMetrics
+GROUP BY region
+ORDER BY region;
+
+-- Keeps all 10 detail rows and attaches the grand total
+SELECT metric_id, region, revenue,
+       SUM(revenue) OVER () AS grand_total
+FROM dbo.DailyMetrics
+ORDER BY metric_id;</code></pre>
+        </figure>
+
+        <p>Exact result of the <code>GROUP BY</code> query (2 rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>region</th><th>region_total</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>North</td><td>800</td></tr>
+              <tr><td>South</td><td>750</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Preview of the first 5 rows from the <code>OVER ()</code> query (all 10 rows remain, each carrying <code>1550</code>):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>metric_id</th><th>region</th><th>revenue</th><th>grand_total</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>North</td><td>100</td><td>1550</td></tr>
+              <tr><td>2</td><td>North</td><td>150</td><td>1550</td></tr>
+              <tr><td>3</td><td>North</td><td>200</td><td>1550</td></tr>
+              <tr><td>4</td><td>North</td><td>50</td><td>1550</td></tr>
+              <tr><td>5</td><td>North</td><td>300</td><td>1550</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Part 2: PARTITION BY Divides Rows into Independent Groups</h2>
+        <p>
+          Often you want a subtotal per group rather than a grand total, while still keeping individual rows. Adding <strong><code>PARTITION BY</code></strong> inside <code>OVER</code> splits the input rows into separate, non-overlapping slices. The window function calculates independently inside each slice and resets when a new partition starts.
+        </p>
+        <p>
+          In the query below, <code>PARTITION BY region</code> puts the 5 <code>North</code> rows in one window (summing to <code>800</code>) and the 5 <code>South</code> rows in another (summing to <code>750</code>). No rows are merged or dropped.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Adding PARTITION BY Without Collapsing Rows</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT metric_id, region, revenue,
+       SUM(revenue) OVER (PARTITION BY region) AS region_total
+FROM dbo.DailyMetrics
+ORDER BY metric_id;</code></pre>
+        </figure>
+
+        <p>Complete 10-row output showing the total switching from <code>800</code> (<code>North</code>) to <code>750</code> (<code>South</code>):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>metric_id</th><th>region</th><th>revenue</th><th>region_total</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>North</td><td>100</td><td>800</td></tr>
+              <tr><td>2</td><td>North</td><td>150</td><td>800</td></tr>
+              <tr><td>3</td><td>North</td><td>200</td><td>800</td></tr>
+              <tr><td>4</td><td>North</td><td>50</td><td>800</td></tr>
+              <tr><td>5</td><td>North</td><td>300</td><td>800</td></tr>
+              <tr><td>6</td><td>South</td><td>120</td><td>750</td></tr>
+              <tr><td>7</td><td>South</td><td>80</td><td>750</td></tr>
+              <tr><td>8</td><td>South</td><td>200</td><td>750</td></tr>
+              <tr><td>9</td><td>South</td><td>100</td><td>750</td></tr>
+              <tr><td>10</td><td>South</td><td>250</td><td>750</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 8.1 · GROUP BY Collapses Rows; OVER (PARTITION BY ...) Preserves Them</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 225" role="img" aria-labelledby="svg-t-81 svg-d-81">
+              <title id="svg-t-81">Comparison of GROUP BY and OVER PARTITION BY</title>
+              <desc id="svg-d-81">Side-by-side diagram showing input rows on the left collapsing into two rows with GROUP BY versus keeping all rows with attached partition totals under OVER PARTITION BY region.</desc>
+
+              <!-- Input box -->
+              <rect x="16" y="28" width="192" height="170" rx="8" class="svg-box"/>
+              <text x="112" y="50" text-anchor="middle" class="svg-title">Input (10 rows)</text>
+              <line x1="28" y1="60" x2="196" y2="60" class="svg-line-subtle"/>
+              <text x="32" y="80" class="svg-mono-sm">id 1  North  100</text>
+              <text x="32" y="98" class="svg-mono-sm">id 2  North  150</text>
+              <text x="32" y="116" class="svg-mono-sm">id 3  North  200</text>
+              <text x="32" y="134" class="svg-mono-sm">...   North  (5 rows)</text>
+              <line x1="28" y1="145" x2="196" y2="145" class="svg-line-subtle svg-dashed"/>
+              <text x="32" y="164" class="svg-mono-sm">id 6  South  120</text>
+              <text x="32" y="182" class="svg-mono-sm">...   South  (5 rows)</text>
+
+              <!-- Arrows -->
+              <line x1="208" y1="78" x2="262" y2="66" class="svg-line"/>
+              <polygon points="262,66 252,63 254,72" class="svg-arrow"/>
+              <line x1="208" y1="140" x2="262" y2="146" class="svg-line-accent"/>
+              <polygon points="262,146 253,140 252,150" class="svg-arrow-accent"/>
+
+              <!-- GROUP BY result -->
+              <rect x="268" y="20" width="230" height="84" rx="8" class="svg-box-subtle"/>
+              <text x="383" y="42" text-anchor="middle" class="svg-title">GROUP BY region</text>
+              <line x1="282" y1="52" x2="484" y2="52" class="svg-line-subtle"/>
+              <text x="286" y="72" class="svg-mono-sm">North   sum = 800</text>
+              <text x="286" y="90" class="svg-mono-sm">South   sum = 750</text>
+              <text x="482" y="72" text-anchor="end" class="svg-muted">2 rows</text>
+
+              <!-- OVER PARTITION BY result -->
+              <rect x="268" y="116" width="476" height="94" rx="8" class="svg-box-accent"/>
+              <text x="506" y="136" text-anchor="middle" class="svg-title svg-text-accent">SUM(revenue) OVER (PARTITION BY region)</text>
+              <line x1="282" y1="146" x2="730" y2="146" class="svg-line-subtle"/>
+              <text x="286" y="166" class="svg-mono-sm">id 1  North  100  |  reg_total = 800</text>
+              <text x="286" y="182" class="svg-mono-sm">id 2  North  150  |  reg_total = 800</text>
+              <text x="286" y="198" class="svg-mono-sm">id 6  South  120  |  reg_total = 750</text>
+              <text x="728" y="166" text-anchor="end" class="svg-muted">Partition 1 (North)</text>
+              <text x="728" y="198" text-anchor="end" class="svg-muted">Partition 2 (all 10 rows kept)</text>
+
+              <!-- Callout note -->
+              <rect x="518" y="20" width="226" height="84" rx="8" class="svg-box"/>
+              <text x="631" y="46" text-anchor="middle" class="svg-label">Why keep detail rows?</text>
+              <text x="631" y="66" text-anchor="middle" class="svg-sub">Compare each row directly</text>
+              <text x="631" y="83" text-anchor="middle" class="svg-sub">to its own partition total.</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            <code>GROUP BY</code> shrinks the output to one row per region, hiding individual dates and channels. <code>PARTITION BY</code> groups the calculation while keeping every original row intact.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">4. Part 3: Window ORDER BY Sets Calculation Order, Not Output Order</h2>
+        <p>
+          Adding <strong><code>ORDER BY</code></strong> inside <code>OVER (...)</code> establishes a logical sequence for rows inside each partition. That ordering unlocks running totals, moving windows, rankings, and previous/next lookups.
+        </p>
+        <p>
+          One crucial distinction trips up beginners: <strong><code>ORDER BY</code> inside <code>OVER</code> does not guarantee the final display order of the query.</strong> Only an outer <code>ORDER BY</code> at the end of the query controls how rows are sorted for the caller. Notice in the query below that the running sum still builds chronologically by <code>metric_date, metric_id</code> even when the outer query sorts highest revenue first.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Combining PARTITION BY and Window ORDER BY</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT metric_id, region, metric_date, revenue,
+       SUM(revenue) OVER (
+         PARTITION BY region
+         ORDER BY metric_date, metric_id
+       ) AS running_sum
+FROM dbo.DailyMetrics
+ORDER BY revenue DESC, metric_id ASC;</code></pre>
+        </figure>
+
+        <p>First, compare the chronological running sum computed inside each partition before final sorting:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>metric_id</th><th>region</th><th>metric_date</th><th>revenue</th><th>running_sum</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>North</td><td>2026-04-01</td><td>100</td><td>100</td></tr>
+              <tr><td>2</td><td>North</td><td>2026-04-02</td><td>150</td><td>250</td></tr>
+              <tr><td>3</td><td>North</td><td>2026-04-02</td><td>200</td><td>450</td></tr>
+              <tr><td>4</td><td>North</td><td>2026-04-03</td><td>50</td><td>500</td></tr>
+              <tr><td>5</td><td>North</td><td>2026-04-04</td><td>300</td><td>800</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Now inspect the top 5 rows returned by the outer <code>ORDER BY revenue DESC, metric_id ASC</code> (each <code>running_sum</code> value stays tied to its date order):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>metric_id</th><th>region</th><th>metric_date</th><th>revenue</th><th>running_sum</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>5</td><td>North</td><td>2026-04-04</td><td>300</td><td>800</td></tr>
+              <tr><td>10</td><td>South</td><td>2026-04-04</td><td>250</td><td>750</td></tr>
+              <tr><td>3</td><td>North</td><td>2026-04-02</td><td>200</td><td>450</td></tr>
+              <tr><td>8</td><td>South</td><td>2026-04-03</td><td>200</td><td>400</td></tr>
+              <tr><td>2</td><td>North</td><td>2026-04-02</td><td>150</td><td>250</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Adding <code>metric_id</code> as a tie-breaker after <code>metric_date</code> guarantees a deterministic running order for tied dates. Lesson 8.2 shows what happens when you omit that tie-breaker and let ties enter the window frame.
+        </p>
+
+        <h2 class="unit-subhead">5. Where Window Functions Are Allowed</h2>
+        <p>
+          Recall the logical query processing order from Module 4: <code>FROM</code>, then <code>WHERE</code>, then <code>GROUP BY</code>, then <code>HAVING</code>, then <code>SELECT</code>, then <code>ORDER BY</code>. Window functions run during the <strong><code>SELECT</code></strong> phase (after filtering and grouping have already finished).
+        </p>
+        <p>
+          Because they do not exist yet during earlier phases, SQL Server rejects window functions inside <code>WHERE</code>, <code>GROUP BY</code>, and <code>HAVING</code>. They are allowed only in <strong><code>SELECT</code></strong> and the outer <strong><code>ORDER BY</code></strong> clause. To filter on a window result (such as keeping only rows where <code>running_sum &gt;= 400</code>), wrap the query in a CTE or derived table and filter in an outer <code>WHERE</code>.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">What happens if you run <code>SELECT metric_id FROM dbo.DailyMetrics WHERE SUM(revenue) OVER (PARTITION BY region) &gt; 760;</code>?</p>
+          <div class="predict-options" role="group" aria-label="Window function in WHERE prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. WHERE executes before SELECT, when window functions have not been evaluated yet, so SQL Server raises an error.">SQL Server raises an error because window functions cannot appear in WHERE</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="WHERE cannot see window expressions directly; you would need a CTE or derived table to return those 5 North rows.">It returns the 5 North rows because North sums to 800</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="The query fails at parse/bind time rather than silently returning an empty set.">It runs cleanly and returns zero rows</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Naming a window once with the WINDOW clause</summary>
+          <div class="disclosure-body">
+            <p>
+              In SQL Server 2022 and later (and SQLite 3.25+), you can factor out a repeated <code>OVER (...)</code> specification using a <code>WINDOW</code> clause placed after <code>HAVING</code> and before <code>ORDER BY</code>. For example:
+            </p>
+            <pre><code class="lang-tsql">SELECT metric_id, region, revenue,
+       SUM(revenue) OVER w AS reg_total,
+       AVG(revenue * 1.0) OVER w AS reg_avg
+FROM dbo.DailyMetrics
+WINDOW w AS (PARTITION BY region);</code></pre>
+            <p>
+              This avoids copy-pasting long partition definitions across multiple columns and prevents accidental mismatches when updating the specification later.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Filter Detail Rows First, Filter Window Results Outside</span>
+          <p>
+            Remember that <code>WHERE</code> removes rows <em>before</em> the window function sees them. If you need a running total only for <code>Web</code> rows, put <code>WHERE channel = 'Web'</code> inside the query; if you need to keep only rows where the running total crosses a threshold, compute the window in a CTE and filter outside.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            A window function computes across a slice of rows defined by <code>OVER (...)</code> while keeping every detail row in the result. Empty <code>OVER ()</code> covers the full result, <code>PARTITION BY</code> splits the calculation into independent groups, and window <code>ORDER BY</code> orders the calculation without controlling final output order. Because window functions execute at the <code>SELECT</code> phase, they belong only in <code>SELECT</code> and outer <code>ORDER BY</code>.
+          </p>
+          <p>
+            Adding <code>ORDER BY</code> inside <code>OVER</code> also silently activates a default sub-range of rows called a <strong>window frame</strong>. Lesson 8.2 opens that black box and shows why <code>ROWS</code> and <code>RANGE</code> return different totals on tied dates.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Window function</strong>: A function applied to a set of rows related to the current row via <code>OVER (...)</code>, without collapsing rows.</li>
+                <li><strong>OVER ()</strong>: Clause defining the row set (window) a function evaluates over; empty parentheses include the entire filtered result set.</li>
+                <li><strong>PARTITION BY</strong>: Optional subclause inside <code>OVER</code> that divides rows into independent calculation groups.</li>
+                <li><strong>Window ORDER BY</strong>: Optional subclause inside <code>OVER</code> that defines row sequence for the window calculation, independent of the query's final output order.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-8-1">
+          <div class="quick-check-head">
+            <h2 id="qc-8-1">Quick Check · 8.1</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="PARTITION BY aisle sums A1 (15 + 25 = 40) and B2 (10 + 45 = 55) independently while keeping all 4 rows.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">What value appears in <code>aisle_total</code> for <code>bin_id = 3</code> when this query runs on <code>dbo.WarehouseBins</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.WarehouseBins</caption>
+                <thead><tr><th>bin_id</th><th>aisle</th><th>units</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>A1</td><td>15</td></tr>
+                  <tr><td>2</td><td>A1</td><td>25</td></tr>
+                  <tr><td>3</td><td>B2</td><td>10</td></tr>
+                  <tr><td>4</td><td>B2</td><td>45</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+              <pre><code class="lang-tsql">SELECT bin_id, aisle, units,
+       SUM(units) OVER (PARTITION BY aisle) AS aisle_total
+FROM dbo.WarehouseBins;</code></pre>
+            </figure>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 8.1 Question 1</legend>
+              <label class="quiz-option" data-feedback="10 is only the units value of bin 3, not the total across aisle B2."><input type="radio" name="m81-q1" value="a"> <code>10</code> (only row 3's value)</label>
+              <label class="quiz-option" data-feedback="40 is the total for aisle A1 (15 + 25), which is in a separate partition."><input type="radio" name="m81-q1" value="b"> <code>40</code> (the A1 aisle subtotal)</label>
+              <label class="quiz-option"><input type="radio" name="m81-q1" value="c"> <code>55</code> (the B2 aisle subtotal)</label>
+              <label class="quiz-option" data-feedback="95 is the grand total returned only by empty OVER (), without PARTITION BY aisle."><input type="radio" name="m81-q1" value="d"> <code>95</code> (the full table grand total)</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Use OVER to open the window clause and PARTITION BY to restart the sum for each department in dbo.CourseHours."
+            data-wrong-hint="Window functions always begin with OVER, followed by PARTITION BY to split into groups.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">On <code>dbo.CourseHours</code>, keep every employee row and attach each employee's department hour total.</p>
+            <div class="fill-code">SELECT emp_id, dept, hours_logged,
+       SUM(hours_logged) <button type="button" class="fill-slot" data-blank="0" data-answer="OVER"></button> (<button type="button" class="fill-slot" data-blank="1" data-answer="PARTITION"></button> <button type="button" class="fill-slot" data-blank="2" data-answer="BY"></button> dept) AS dept_hours
+FROM dbo.CourseHours;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="GROUP">GROUP</button>
+              <button type="button" class="fill-chip" data-token="BY">BY</button>
+              <button type="button" class="fill-chip" data-token="OVER">OVER</button>
+              <button type="button" class="fill-chip" data-token="PARTITION">PARTITION</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="index.html"><span class="pager-dir">Previous</span><span class="pager-title">Module 8 Overview</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-8-1" href="02-window-frames-rows-vs-range.html"><span class="pager-dir">Next</span><span class="pager-title">8.2 Window Frames: ROWS vs. RANGE</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

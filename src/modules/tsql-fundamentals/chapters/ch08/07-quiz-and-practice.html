@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>8.7 Knowledge Check | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch08" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span>~8 min</span></div>
+        <h1>Module 8 Knowledge Check</h1>
+        <p class="lede">
+          This knowledge check tests <code>OVER</code>, window frames, ranking functions, <code>LAG</code>, the <code>LAST_VALUE</code> frame fix, CTE top-N filtering, and keyset pagination.
+        </p>
+      </header>
+
+      <section aria-labelledby="h-quiz">
+        <div class="quiz-summary-bar">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);">
+            <h2 id="h-quiz" style="margin: 0; font-size: 1.2rem;">6 Challenges</h2>
+            <span class="chapter-meta-line" data-quiz-score aria-live="polite">Complete all 6 items, then check.</span>
+          </div>
+          <div style="display: flex; gap: var(--sp-2);">
+            <button type="button" class="btn btn-primary btn-sm" data-quiz-grade>
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check-sm"/></svg>
+              <span>Check</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm icon-action-btn" data-quiz-reset aria-label="Reset quiz" title="Reset quiz">
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-reset"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Without an explicit frame clause, ORDER BY activates RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW. Rows 2 and 3 tie on 2026-06-02, so row 2 receives 40 + 25 + 35 = 100.">
+          <div class="quiz-q-num">1 · Predict Output</div>
+          <p class="quiz-prompt">What value does <code>cum_mw</code> return for <code>log_id = 2</code> on <code>dbo.EnergyLogs</code>?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.EnergyLogs</caption>
+              <thead><tr><th>log_id</th><th>log_date</th><th>mw</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>2026-06-01</td><td>40</td></tr>
+                <tr><td>2</td><td>2026-06-02</td><td>25</td></tr>
+                <tr><td>3</td><td>2026-06-02</td><td>35</td></tr>
+                <tr><td>4</td><td>2026-06-03</td><td>20</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+            <pre><code class="lang-tsql">SELECT log_id, log_date, mw,
+       SUM(mw) OVER (ORDER BY log_date) AS cum_mw
+FROM dbo.EnergyLogs;</code></pre>
+          </figure>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1</legend>
+            <label class="quiz-option" data-feedback="65 is returned only when ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW is specified explicitly."><input type="radio" name="m8-q1" value="a"> <code>65</code> (rows 1 and 2 only)</label>
+            <label class="quiz-option"><input type="radio" name="m8-q1" value="b"> <code>100</code> (includes tied peer row 3)</label>
+            <label class="quiz-option" data-feedback="120 includes row 4 (2026-06-03), which is after the 2026-06-02 peer group."><input type="radio" name="m8-q1" value="c"> <code>120</code> (all four rows combined)</label>
+            <label class="quiz-option" data-feedback="Row 1 (2026-06-01) precedes row 2 and is always included in the cumulative sum."><input type="radio" name="m8-q1" value="d"> <code>60</code> (only tied 2026-06-02 rows)</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="LAG(fare, 1, 0) looks one row back within each city partition and substitutes 0 when no previous ride exists."
+          data-wrong-hint="Use LAG for the prior row, PARTITION BY to isolate each city, and ORDER BY to sequence rides.">
+          <div class="quiz-q-num">2 · Complete the Code</div>
+          <p class="quiz-prompt">On <code>dbo.RideFares</code>, fetch each city's previous ride fare, defaulting missing prior values to <code>0</code>.</p>
+          <div class="fill-code">SELECT city, ride_date, fare,
+       <button type="button" class="fill-slot" data-blank="0" data-answer="LAG"></button>(fare, 1, 0) OVER (
+         <button type="button" class="fill-slot" data-blank="1" data-answer="PARTITION"></button> BY city
+         <button type="button" class="fill-slot" data-blank="2" data-answer="ORDER"></button> BY ride_date, ride_id
+       ) AS prev_fare
+FROM dbo.RideFares;</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="LEAD">LEAD</button>
+            <button type="button" class="fill-chip" data-token="ORDER">ORDER</button>
+            <button type="button" class="fill-chip" data-token="GROUP">GROUP</button>
+            <button type="button" class="fill-chip" data-token="LAG">LAG</button>
+            <button type="button" class="fill-chip" data-token="PARTITION">PARTITION</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Ben, Cara, and Dan occupy ranks 2, 3, and 4 as a 3-way tie at rank 2. RANK skips 3 and 4, giving Eva 5; DENSE_RANK skips nothing, giving Eva 3.">
+          <div class="quiz-q-num">3 · Predict Output</div>
+          <p class="quiz-prompt">What do <code>rnk</code> and <code>drnk</code> return for <code>Eva</code> on <code>dbo.QuizStandings</code>?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.QuizStandings</caption>
+              <thead><tr><th>player_id</th><th>player</th><th>points</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Aria</td><td>100</td></tr>
+                <tr><td>2</td><td>Ben</td><td>90</td></tr>
+                <tr><td>3</td><td>Cara</td><td>90</td></tr>
+                <tr><td>4</td><td>Dan</td><td>90</td></tr>
+                <tr><td>5</td><td>Eva</td><td>75</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+            <pre><code class="lang-tsql">SELECT player,
+       RANK()       OVER (ORDER BY points DESC) AS rnk,
+       DENSE_RANK() OVER (ORDER BY points DESC) AS drnk
+FROM dbo.QuizStandings;</code></pre>
+          </figure>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 3</legend>
+            <label class="quiz-option" data-feedback="RANK accounts for all three tied players at 90 (positions 2, 3, and 4), so Eva cannot be 4."><input type="radio" name="m8-q3" value="a"> <code>rnk = 4</code>, <code>drnk = 3</code></label>
+            <label class="quiz-option" data-feedback="DENSE_RANK never leaves gaps after ties, so Eva receives 3 rather than 5 for drnk."><input type="radio" name="m8-q3" value="b"> <code>rnk = 5</code>, <code>drnk = 5</code></label>
+            <label class="quiz-option"><input type="radio" name="m8-q3" value="c"> <code>rnk = 5</code>, <code>drnk = 3</code></label>
+            <label class="quiz-option" data-feedback="DENSE_RANK increments once per distinct score level (100 -> 1, 90 -> 2, 75 -> 3)."><input type="radio" name="m8-q3" value="d"> <code>rnk = 3</code>, <code>drnk = 4</code></label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="Extending the frame to UNBOUNDED FOLLOWING ensures LAST_VALUE sees the final shift in each plant partition instead of stopping at CURRENT ROW."
+          data-wrong-hint="Use ROWS to bound physically and UNBOUNDED FOLLOWING to reach the end of the partition.">
+          <div class="quiz-q-num">4 · Complete the Code</div>
+          <p class="quiz-prompt">Fix <code>LAST_VALUE</code> on <code>dbo.ShiftTotals</code> so <code>final_units</code> displays the last shift's units on every row of each plant.</p>
+          <div class="fill-code">SELECT plant, shift_num, units,
+       LAST_VALUE(units) OVER (
+         PARTITION BY plant ORDER BY shift_num
+         <button type="button" class="fill-slot" data-blank="0" data-answer="ROWS"></button> BETWEEN CURRENT ROW AND <button type="button" class="fill-slot" data-blank="1" data-answer="UNBOUNDED"></button> <button type="button" class="fill-slot" data-blank="2" data-answer="FOLLOWING"></button>
+       ) AS final_units
+FROM dbo.ShiftTotals;</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="FOLLOWING">FOLLOWING</button>
+            <button type="button" class="fill-chip" data-token="PRECEDING">PRECEDING</button>
+            <button type="button" class="fill-chip" data-token="ROWS">ROWS</button>
+            <button type="button" class="fill-chip" data-token="UNBOUNDED">UNBOUNDED</button>
+            <button type="button" class="fill-chip" data-token="RANGE">RANGE</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="reorder"
+          data-explanation="Compute ROW_NUMBER() inside the CTE first, then query the CTE with WHERE rn = 1 to return the single newest bug per service, and finish with ORDER BY."
+          data-wrong-hint="Place the CTE definition first, then outer SELECT, FROM, WHERE rn = 1, and ORDER BY last.">
+          <div class="quiz-q-num">5 · Drag to Reorder</div>
+          <p class="quiz-prompt">Drag the SQL lines into valid order to return the single newest open bug per <code>service</code> from <code>dbo.BugReports</code>.</p>
+          <ol class="reorder-list" data-reorder-list>
+            <li class="reorder-item" data-order="4"><code>WHERE rn = 1</code></li>
+            <li class="reorder-item" data-order="2"><code>SELECT service, bug_id, opened_at</code></li>
+            <li class="reorder-item" data-order="5"><code>ORDER BY service ASC;</code></li>
+            <li class="reorder-item" data-order="3"><code>FROM RankedBugs</code></li>
+            <li class="reorder-item" data-order="1"><code>WITH RankedBugs AS (SELECT service, bug_id, opened_at, ROW_NUMBER() OVER (PARTITION BY service ORDER BY opened_at DESC, bug_id DESC) AS rn FROM dbo.BugReports WHERE status = 'Open')</code></li>
+          </ol>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="d"
+          data-explanation="After (09:05, 102), the tie-breaker event_id > 102 keeps events 103 (EDIT) and 104 (SAVE) on the tied timestamp before reaching 09:10.">
+          <div class="quiz-q-num">6 · Predict Output</div>
+          <p class="quiz-prompt">Which 2 rows does this keyset pagination query return on <code>dbo.AuditLogs</code>?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.AuditLogs</caption>
+              <thead><tr><th>event_id</th><th>event_time</th><th>action</th></tr></thead>
+              <tbody>
+                <tr><td>101</td><td>09:00</td><td>LOGIN</td></tr>
+                <tr><td>102</td><td>09:05</td><td>VIEW</td></tr>
+                <tr><td>103</td><td>09:05</td><td>EDIT</td></tr>
+                <tr><td>104</td><td>09:05</td><td>SAVE</td></tr>
+                <tr><td>105</td><td>09:10</td><td>LOGOUT</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+            <pre><code class="lang-tsql">SELECT TOP (2) event_id, event_time, action
+FROM dbo.AuditLogs
+WHERE event_time &gt; '09:05'
+   OR (event_time = '09:05' AND event_id &gt; 102)
+ORDER BY event_time ASC, event_id ASC;</code></pre>
+          </figure>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 6</legend>
+            <label class="quiz-option" data-feedback="Event 102 is excluded by event_id > 102 so the previous page's final row does not repeat."><input type="radio" name="m8-q6" value="a"> Events <code>102</code> (VIEW) and <code>103</code> (EDIT)</label>
+            <label class="quiz-option" data-feedback="Only 105 matches event_time > '09:05', which would skip tied rows 103 and 104."><input type="radio" name="m8-q6" value="b"> Event <code>105</code> (LOGOUT) only</label>
+            <label class="quiz-option" data-feedback="Event 104 precedes 105 in (event_time, event_id) order, so TOP (2) stops before 105."><input type="radio" name="m8-q6" value="c"> Events <code>103</code> (EDIT) and <code>105</code> (LOGOUT)</label>
+            <label class="quiz-option"><input type="radio" name="m8-q6" value="d"> Events <code>103</code> (EDIT) and <code>104</code> (SAVE)</label>
+          </fieldset>
+        </article>
+      </section>
+
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card is-prev" href="06-keyset-pagination-and-pivoting.html"><span class="pager-dir">Previous</span><span class="pager-title">8.6 Keyset Pagination and Pivoting</span></a>
+        <a class="pager-card is-next" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">All Modules</span></a>
+      </nav>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

@@ -5,83 +5,96 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
-  <title>Chapter 4 Overview: Subqueries — T-SQL Fundamentals</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <title>Module 4: Aggregating, Grouping, and Logical Query Processing | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="../../../../assets/css/styles.css">
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch04" data-unit="overview" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <header class="module-header">
-        
-        <h1>Subqueries</h1>
+        <div class="unit-meta-line"><span>~65 min read</span></div>
+        <h1>Aggregating, Grouping, and Logical Query Processing</h1>
         <p class="lede">
-          <strong>Subqueries</strong> are nested <code>SELECT</code> statements embedded inside an outer query to supply scalar values, value lists, or existence tests dynamically at runtime. This chapter covers self-contained and correlated subqueries, <code>EXISTS</code>, running aggregates, and common subquery pitfalls.
+          This module covers how SQL summarizes rows with aggregate functions and <code>GROUP BY</code>, filters groups with <code>HAVING</code>, computes conditional metrics and subtotals, and evaluates single-table clauses in logical processing order. Every lesson builds on the 12-row <code>dbo.StoreSales</code> table introduced in Lesson 4.1.
         </p>
 
         <div class="objectives-box">
           <h2>What You Will Be Able to Do</h2>
           <ul>
-            <li><strong>Write</strong> self-contained scalar and multivalued subqueries (<code>=</code>, <code>IN</code>, <code>BETWEEN</code>) to filter rows dynamically.</li>
-            <li><strong>Trace</strong> correlated subqueries row-by-row to compute per-group maxima, previous/next rows, and running totals.</li>
-            <li><strong>Choose</strong> between <code>EXISTS</code> / <code>NOT EXISTS</code> (two-valued logic) and <code>IN</code> / <code>NOT IN</code> (three-valued logic) safely when columns allow <code>NULL</code>.</li>
-            <li><strong>Diagnose</strong> silent subquery bugs caused by <code>NULL</code> propagation in <code>NOT IN</code> and unprefixed column substitution errors.</li>
+            <li>Calculate accurate summaries with <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, and <code>MAX</code> while accounting for <code>NULL</code> skipping, integer truncation, and empty sets.</li>
+            <li>Bucket rows by one or more columns with <code>GROUP BY</code>, predict how <code>NULL</code> groups behave, and satisfy SQL's select-list grouping rule.</li>
+            <li>Separate pre-group row filters (<code>WHERE</code>) from post-group filters (<code>HAVING</code>) and pivot category counts using conditional aggregation.</li>
+            <li>Generate multi-level subtotals with <code>GROUPING SETS</code>, <code>ROLLUP</code>, and <code>CUBE</code>, distinguishing real <code>NULL</code> values from subtotal rows via <code>GROUPING()</code> and <code>GROUPING_ID()</code>.</li>
+            <li>Trace a complete single-table query through SQL's logical processing order to explain alias scoping and distinguish logical order from physical execution.</li>
           </ul>
         </div>
       </header>
 
       <section aria-labelledby="h-syllabus">
-        <h2 id="h-syllabus">Chapter 4 Roadmap</h2>
-        <p>Each unit stays focused on one core mental model with built-in predictions and interactive traces.</p>
+        <h2 id="h-syllabus">Module 4 Roadmap</h2>
+        <p>Every lesson runs against the self-contained <code>dbo.StoreSales</code> table introduced in 4.1. Click Next at the bottom of a lesson to record it as complete.</p>
 
         <ol class="subtopic-list">
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 4.1</span>
+            <span class="subtopic-code">4.1</span>
             <div>
-              <a class="subtopic-title" href="01-self-contained-subqueries.html">Self-Contained Subqueries (~12 min)</a>
-              <p class="subtopic-desc">Scalar vs. multivalued subqueries, single-value runtime rules, IN vs. joins, and finding missing ID gaps.</p>
+              <a class="subtopic-title" href="01-aggregate-functions.html">Aggregate Functions</a>
+              <p class="subtopic-desc">~11 min · Set up <code>dbo.StoreSales</code>, compare <code>COUNT(*)</code>, <code>COUNT(col)</code>, and <code>COUNT(DISTINCT col)</code>, trace <code>NULL</code> skipping and <code>AVG</code> truncation, and check empty sets.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-4-1">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 4.2</span>
+            <span class="subtopic-code">4.2</span>
             <div>
-              <a class="subtopic-title" href="02-correlated-subqueries-and-exists.html">Correlated Subqueries &amp; EXISTS (~15 min)</a>
-              <p class="subtopic-desc">Row-by-row outer dependency, Interactive Tracer Lab 4A, debugging via constant substitution, and two-valued EXISTS.</p>
+              <a class="subtopic-title" href="02-grouping-with-group-by.html">Grouping Rows with GROUP BY</a>
+              <p class="subtopic-desc">~11 min · Row-bucketing diagram, intermediate bucket trace, single- and multi-column groups, <code>NULL</code> group behavior, and the select-list rule.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-4-2">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 4.3</span>
+            <span class="subtopic-code">4.3</span>
             <div>
-              <a class="subtopic-title" href="03-previous-next-and-running-aggregates.html">Previous, Next &amp; Running Totals (~10 min)</a>
-              <p class="subtopic-desc">Finding neighboring rows without intrinsic row order, cumulative running sums, and composite tiebreaker recency.</p>
+              <a class="subtopic-title" href="03-having-and-conditional-aggregation.html">Filtering Groups with HAVING and Conditional Aggregation</a>
+              <p class="subtopic-desc">~12 min · <code>WHERE</code> vs. <code>HAVING</code> stage trace, row-by-row conditional aggregation with <code>CASE</code>, and common mistakes.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-4-3">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 4.4</span>
+            <span class="subtopic-code">4.4</span>
             <div>
-              <a class="subtopic-title" href="04-misbehaving-subqueries.html">Misbehaving Subqueries (~15 min)</a>
-              <p class="subtopic-desc">Interactive NULL-Trap Lab 4B (NOT IN vs. NOT EXISTS) and unprefixed inner-to-outer column substitution bugs.</p>
+              <a class="subtopic-title" href="04-grouping-sets-rollup-cube.html">Subtotals with GROUPING SETS, ROLLUP, and CUBE</a>
+              <p class="subtopic-desc">~12 min · Build from <code>GROUP BY</code> to <code>GROUPING SETS</code>, <code>ROLLUP</code>, and <code>CUBE</code>, with <code>GROUPING()</code> and <code>GROUPING_ID()</code> row traces.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-4-4">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 4.5</span>
+            <span class="subtopic-code">4.5</span>
             <div>
-              <a class="subtopic-title" href="05-quiz-and-exercises.html">Knowledge Check &amp; Practice Exercises (1–10)</a>
-              <p class="subtopic-desc">8 graded mastery questions (including spaced review) plus 10 hands-on subquery exercises with hints and verified solutions.</p>
+              <a class="subtopic-title" href="05-logical-query-processing.html">Logical Query Processing Order</a>
+              <p class="subtopic-desc">~11 min · Full single-table pipeline diagram, step-by-step scope trace, alias scoping, all-at-once <code>SELECT</code>, and logical vs. physical execution.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-4-5">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">4.6</span>
+            <div>
+              <a class="subtopic-title" href="06-quiz-and-practice.html">Knowledge Check</a>
+              <p class="subtopic-desc">~8 min · 6 interactive challenges (predict output, fill blanks, drag to reorder).</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
           </li>
         </ol>
       </section>
 
-      <nav class="unit-pager" aria-label="Subtopic navigation">
+      <nav class="unit-pager" aria-label="Module navigation">
         <a class="pager-card" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">All Modules</span></a>
-        <a class="pager-card is-next" href="01-self-contained-subqueries.html"><span class="pager-dir">Next</span><span class="pager-title">Unit 4.1 — Self-Contained Subqueries</span></a>
+        <a class="pager-card is-next" href="01-aggregate-functions.html"><span class="pager-dir">Next</span><span class="pager-title">4.1 Aggregate Functions</span></a>
       </nav>
-
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>

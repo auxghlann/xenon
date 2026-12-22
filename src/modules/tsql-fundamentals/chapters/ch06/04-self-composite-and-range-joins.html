@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>6.4 Self, Composite, and Range Joins | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch06" data-unit="unit-6-4" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-6-4">
+        <div class="unit-meta-line"><span>~12 min read</span></div>
+        <h1 id="h-unit-6-4">Self, Composite, and Range Joins</h1>
+
+        <p class="lede">
+          Building on Lesson 6.3, this lesson covers three join patterns beyond a single equality key: self joins for hierarchies, composite-key joins across multiple columns, and non-equi range joins using <code>BETWEEN</code>.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 6.4 · Three ON-Condition Shapes Beyond Single-Key Equality</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 166" role="img" aria-labelledby="svg-t-64p svg-d-64p">
+              <title id="svg-t-64p">Self join, composite-key join, and non-equi range join</title>
+              <desc id="svg-d-64p">Three peer panels comparing a self-referencing alias join, a two-column composite equality join, and a BETWEEN interval range join.</desc>
+
+              <rect x="14" y="14" width="234" height="138" rx="8" class="svg-box"/>
+              <text x="131" y="40" text-anchor="middle" class="svg-title">1. Self Join</text>
+              <line x1="28" y1="52" x2="234" y2="52" class="svg-line-subtle"/>
+              <text x="131" y="76" text-anchor="middle" class="svg-mono-sm">Employees e  -&gt;  Employees m</text>
+              <text x="131" y="102" text-anchor="middle" class="svg-mono-sm svg-text-accent">e.manager_id = m.emp_id</text>
+              <text x="131" y="128" text-anchor="middle" class="svg-muted">Two aliases, same table</text>
+
+              <rect x="263" y="14" width="234" height="138" rx="8" class="svg-box"/>
+              <text x="380" y="40" text-anchor="middle" class="svg-title">2. Composite-Key Join</text>
+              <line x1="277" y1="52" x2="483" y2="52" class="svg-line-subtle"/>
+              <text x="380" y="76" text-anchor="middle" class="svg-mono-sm">pa.project_code = rr.project_code</text>
+              <text x="380" y="98" text-anchor="middle" class="svg-mono-sm svg-text-accent">AND pa.role_name = rr.role_name</text>
+              <text x="380" y="128" text-anchor="middle" class="svg-muted">Every key column required</text>
+
+              <rect x="512" y="14" width="234" height="138" rx="8" class="svg-box"/>
+              <text x="629" y="40" text-anchor="middle" class="svg-title">3. Range (Non-Equi) Join</text>
+              <line x1="526" y1="52" x2="732" y2="52" class="svg-line-subtle"/>
+              <text x="629" y="76" text-anchor="middle" class="svg-mono-sm">e.salary BETWEEN</text>
+              <text x="629" y="98" text-anchor="middle" class="svg-mono-sm svg-text-accent">sb.min_salary AND sb.max_salary</text>
+              <text x="629" y="128" text-anchor="middle" class="svg-muted">Interval match, not exact =</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            All three patterns use the exact same <code>JOIN ... ON</code> structure; only the columns and comparison operator inside <code>ON</code> change.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">1. Self Joins (Employee and Manager)</h2>
+        <p>
+          A <strong>self join</strong> pairs a table with itself using two separate aliases. In <code>dbo.Employees</code>, <code>manager_id</code> points to <code>emp_id</code> inside the same table. Using <code>LEFT OUTER JOIN</code> preserves Maya Lin, whose <code>manager_id</code> is <code>NULL</code>.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Self Join with Distinct Aliases</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  e.emp_name AS employee,
+  m.emp_name AS manager
+FROM dbo.Employees AS e
+LEFT OUTER JOIN dbo.Employees AS m
+  ON e.manager_id = m.emp_id
+ORDER BY e.emp_id;</code></pre>
+        </figure>
+
+        <p>Intermediate match trace (<code>e.manager_id = m.emp_id</code>) and exact 6-row output:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>e.emp_id</th><th>e.emp_name (employee)</th><th>e.manager_id</th><th>Matched m.emp_id</th><th>m.emp_name (manager)</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>Maya Lin</td><td><em>NULL</em></td><td><em>none</em></td><td><em>NULL</em></td></tr>
+              <tr><td>102</td><td>Devon Cole</td><td>101</td><td>101</td><td>Maya Lin</td></tr>
+              <tr><td>103</td><td>Priya Nair</td><td>101</td><td>101</td><td>Maya Lin</td></tr>
+              <tr><td>104</td><td>Sam Ortiz</td><td>103</td><td>103</td><td>Priya Nair</td></tr>
+              <tr><td>105</td><td>Tessa Ward</td><td>101</td><td>101</td><td>Maya Lin</td></tr>
+              <tr><td>106</td><td>Noah Grant</td><td>103</td><td>103</td><td>Priya Nair</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Composite-Key Joins</h2>
+        <p>
+          A <strong>composite-key join</strong> matches on two or more columns together with <code>AND</code>. Consider a billing-rate lookup table <code>dbo.RoleRates</code> whose primary key combines <code>(project_code, role_name)</code>.
+        </p>
+
+        <details class="disclosure">
+          <summary>Copy-paste setup script: dbo.RoleRates (6 rows) and dbo.SalaryBands (3 rows)</summary>
+          <div class="disclosure-body">
+            <figure class="code-figure" style="margin-block:0">
+              <div class="code-header">
+                <span class="code-label">T-SQL · Lookup Tables for Lesson 6.4</span>
+                <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+              </div>
+              <pre><code class="lang-tsql">CREATE TABLE dbo.RoleRates (
+  project_code VARCHAR(10)   NOT NULL,
+  role_name    VARCHAR(25)   NOT NULL,
+  hourly_rate  DECIMAL(10,2) NOT NULL,
+  PRIMARY KEY (project_code, role_name)
+);
+
+INSERT INTO dbo.RoleRates (project_code, role_name, hourly_rate)
+VALUES
+  ('ATLAS', 'Lead',     180.00),
+  ('ATLAS', 'Builder',  140.00),
+  ('ATLAS', 'Analyst',  130.00),
+  ('ORION', 'Lead',     175.00),
+  ('ORION', 'Builder',  135.00),
+  ('NOVA',  'Reviewer', 160.00);
+
+CREATE TABLE dbo.SalaryBands (
+  band_name  VARCHAR(15)   NOT NULL PRIMARY KEY,
+  min_salary DECIMAL(10,2) NOT NULL,
+  max_salary DECIMAL(10,2) NOT NULL
+);
+
+INSERT INTO dbo.SalaryBands (band_name, min_salary, max_salary)
+VALUES
+  ('Band A',  80000.00,  99999.99),
+  ('Band B', 100000.00, 119999.99),
+  ('Band C', 120000.00, 150000.00);</code></pre>
+            </figure>
+          </div>
+        </details>
+
+        <p>
+          Joining <code>dbo.ProjectAssignments</code> to <code>dbo.RoleRates</code> on <code>project_code</code> <em>alone</em> causes fan-out: the 3 <code>ATLAS</code> assignments each match all 3 <code>ATLAS</code> rates, expanding the 7-row table to <strong>15 rows</strong>. Including both key columns returns exactly 7 rows:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Composite-Key Join</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  pa.assignment_id,
+  pa.project_code,
+  pa.role_name,
+  pa.allocated_hrs,
+  rr.hourly_rate,
+  pa.allocated_hrs * rr.hourly_rate AS est_cost
+FROM dbo.ProjectAssignments AS pa
+INNER JOIN dbo.RoleRates AS rr
+  ON pa.project_code = rr.project_code
+ AND pa.role_name = rr.role_name
+ORDER BY pa.assignment_id;</code></pre>
+        </figure>
+
+        <p>Exact result (7 rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>assignment_id</th><th>project_code</th><th>role_name</th><th>allocated_hrs</th><th>hourly_rate</th><th>est_cost</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>ATLAS</td><td>Lead</td><td>20</td><td>180.00</td><td>3600.00</td></tr>
+              <tr><td>2</td><td>NOVA</td><td>Reviewer</td><td>10</td><td>160.00</td><td>1600.00</td></tr>
+              <tr><td>3</td><td>ATLAS</td><td>Builder</td><td>35</td><td>140.00</td><td>4900.00</td></tr>
+              <tr><td>4</td><td>ORION</td><td>Lead</td><td>25</td><td>175.00</td><td>4375.00</td></tr>
+              <tr><td>5</td><td>ATLAS</td><td>Analyst</td><td>15</td><td>130.00</td><td>1950.00</td></tr>
+              <tr><td>6</td><td>NOVA</td><td>Reviewer</td><td>10</td><td>160.00</td><td>1600.00</td></tr>
+              <tr><td>7</td><td>ORION</td><td>Builder</td><td>30</td><td>135.00</td><td>4050.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Non-Equi (Range) Joins</h2>
+        <p>
+          A <strong>non-equi join</strong> matches rows using operators other than <code>=</code>, such as <code>BETWEEN</code>, <code>&gt;=</code>, or <code>&lt;</code>. Here, each employee's salary is checked against the inclusive bounds of <code>dbo.SalaryBands</code>.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Non-Equi Range Join with BETWEEN</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  e.emp_id,
+  e.emp_name,
+  e.salary,
+  sb.band_name
+FROM dbo.Employees AS e
+INNER JOIN dbo.SalaryBands AS sb
+  ON e.salary BETWEEN sb.min_salary AND sb.max_salary
+ORDER BY e.emp_id;</code></pre>
+        </figure>
+
+        <p>Exact match trace and 6-row output:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>emp_id</th><th>emp_name</th><th>salary</th><th>Matched Interval</th><th>band_name</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>Maya Lin</td><td>130000.00</td><td><code>120000.00 .. 150000.00</code></td><td>Band C</td></tr>
+              <tr><td>102</td><td>Devon Cole</td><td>110000.00</td><td><code>100000.00 .. 119999.99</code></td><td>Band B</td></tr>
+              <tr><td>103</td><td>Priya Nair</td><td>125000.00</td><td><code>120000.00 .. 150000.00</code></td><td>Band C</td></tr>
+              <tr><td>104</td><td>Sam Ortiz</td><td>95000.00</td><td><code>80000.00 .. 99999.99</code></td><td>Band A</td></tr>
+              <tr><td>105</td><td>Tessa Ward</td><td>105000.00</td><td><code>100000.00 .. 119999.99</code></td><td>Band B</td></tr>
+              <tr><td>106</td><td>Noah Grant</td><td>90000.00</td><td><code>80000.00 .. 99999.99</code></td><td>Band A</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">What happens if two rows in <code>dbo.SalaryBands</code> accidentally overlap at <code>100000.00</code> (Band A ends at <code>100000.00</code> and Band B starts at <code>100000.00</code>) and an employee earns exactly <code>100000.00</code>?</p>
+          <div class="predict-options" role="group" aria-label="Overlapping range join prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="BETWEEN is inclusive on both ends, so the employee matches both Band A and Band B and appears twice in the output (fan-out).">The employee matches both bands and appears twice</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL evaluates every band row independently and returns all TRUE matches rather than picking the first.">SQL Server picks whichever band appears first</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Overlapping intervals are valid data to SQL; no error is raised unless a constraint forbids them.">SQL Server raises an overlapping range error</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Prevent gaps and overlaps with half-open ranges</summary>
+          <div class="disclosure-body">
+            <p>
+              For continuous numbers or timestamps (like salaries with cents or event times), prefer half-open predicates (<code>e.salary &gt;= sb.min_salary AND e.salary &lt; sb.next_min_salary</code>) instead of inclusive <code>BETWEEN</code>. Half-open intervals avoid both missing decimals (like <code>99999.995</code>) and accidental boundary overlaps.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Verify Key Completeness</span>
+          <p>
+            Whenever you write a composite-key join, check the referenced table's primary key or unique constraint to make sure every column in that key appears in your <code>ON</code> clause. Whenever you write a range join, verify that intervals never overlap.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Self joins link rows within the same table using two aliases. Composite-key joins require every column of a multi-column key inside <code>ON</code> to prevent fan-out. Non-equi range joins match values against intervals using operators like <code>BETWEEN</code> or <code>&gt;=</code>/<code>&lt;</code>.
+          </p>
+          <p>
+            Across Lessons 6.1 through 6.4, you focused on logical join results: which rows come back. Lesson 6.5 looks inside SQL Server's execution engine to compare the three physical algorithms that compute those joins.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Self join</strong>: A join that pairs a table with itself using two separate aliases to link rows within the same entity.</li>
+                <li><strong>Composite-key join</strong>: A join whose <code>ON</code> clause requires equality across two or more columns together.</li>
+                <li><strong>Non-equi (range) join</strong>: A join using comparison operators other than <code>=</code>, such as <code>BETWEEN</code>, <code>&gt;=</code>, or <code>&lt;</code>.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-6-4">
+          <div class="quick-check-head">
+            <h2 id="qc-6-4">Quick Check · 6.4</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="Without AND p.region = d.region, each A1 row in Products matches both A1 rows in Discounts (4 rows total) plus B2 (1 row), returning 5 rows instead of 3.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">How many rows does an <code>INNER JOIN</code> on <code>p.sku = d.sku</code> alone (forgetting <code>p.region = d.region</code>) return?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.Products</caption>
+                <thead><tr><th>sku</th><th>region</th><th>price</th></tr></thead>
+                <tbody>
+                  <tr><td>A1</td><td>US</td><td>50</td></tr>
+                  <tr><td>A1</td><td>EU</td><td>55</td></tr>
+                  <tr><td>B2</td><td>US</td><td>30</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.Discounts</caption>
+                <thead><tr><th>sku</th><th>region</th><th>pct</th></tr></thead>
+                <tbody>
+                  <tr><td>A1</td><td>US</td><td>10</td></tr>
+                  <tr><td>A1</td><td>EU</td><td>5</td></tr>
+                  <tr><td>B2</td><td>US</td><td>0</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 6.4 Question 1</legend>
+              <label class="quiz-option" data-feedback="3 rows happens only when both sku and region appear in the ON clause."><input type="radio" name="m64-q1" value="a"> 3 rows (one match per product)</label>
+              <label class="quiz-option" data-feedback="4 rows counts only the A1 cross matches and forgets B2 matching B2."><input type="radio" name="m64-q1" value="b"> 4 rows (A1 cross pairs only)</label>
+              <label class="quiz-option"><input type="radio" name="m64-q1" value="c"> 5 rows (A1 multiplies 2x2, plus B2)</label>
+              <label class="quiz-option" data-feedback="9 rows would be a full CROSS JOIN without any ON condition."><input type="radio" name="m64-q1" value="d"> 9 rows (full Cartesian product)</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="reorder"
+            data-explanation="Valid self-join order lists SELECT, FROM the primary alias, LEFT OUTER JOIN the second alias, ON matching mentor_id to member_id, then ORDER BY."
+            data-wrong-hint="Start with SELECT and FROM, then LEFT OUTER JOIN, ON, and ORDER BY.">
+            <div class="quiz-q-num">2 · Drag to Reorder</div>
+            <p class="quiz-prompt">Drag the SQL lines into valid order to list every member in <code>dbo.TeamMembers</code> alongside their mentor (including members with no mentor).</p>
+            <ol class="reorder-list" data-reorder-list>
+              <li class="reorder-item" data-order="4"><code>  ON tm.mentor_id = m.member_id</code></li>
+              <li class="reorder-item" data-order="1"><code>SELECT tm.member_name, m.member_name AS mentor</code></li>
+              <li class="reorder-item" data-order="5"><code>ORDER BY tm.member_id;</code></li>
+              <li class="reorder-item" data-order="3"><code>LEFT OUTER JOIN dbo.TeamMembers AS m</code></li>
+              <li class="reorder-item" data-order="2"><code>FROM dbo.TeamMembers AS tm</code></li>
+            </ol>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="03-cardinality-and-fanout.html"><span class="pager-dir">Previous</span><span class="pager-title">6.3 Cardinality and Preventing Fan-Out</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-6-4" href="05-physical-join-algorithms.html"><span class="pager-dir">Next</span><span class="pager-title">6.5 How SQL Executes Joins Physically</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

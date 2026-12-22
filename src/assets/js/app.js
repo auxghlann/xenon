@@ -272,7 +272,7 @@
     const currentUnit = body.dataset.unit || "overview";
     const flatNav = window.LM_COURSES.flattenNav(chapter);
     const activeItem = flatNav.find((it) => it.id === currentUnit);
-    const crumbLabel = currentUnit === "overview" ? "Overview" : (activeItem && activeItem.crumb) || currentUnit;
+    const crumbLabel = currentUnit === "overview" ? "Overview" : (activeItem && (activeItem.label || activeItem.crumb)) || currentUnit;
     const unitIds = window.LM_COURSES.getUnitIds(chapter);
 
     // Build sidebar nav list

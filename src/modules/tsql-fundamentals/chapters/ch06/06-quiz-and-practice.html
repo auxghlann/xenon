@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>6.6 Knowledge Check | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch06" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span>~10 min</span></div>
+        <h1>Module 6 Knowledge Check</h1>
+        <p class="lede">
+          This knowledge check covers outer joins, the <code>ON</code> vs. <code>WHERE</code> filtering rule, fan-out detection, self joins, non-equi range joins, and anti-joins across six scenario-based challenges.
+        </p>
+      </header>
+
+      <section aria-labelledby="h-quiz">
+        <div class="quiz-summary-bar">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);">
+            <h2 id="h-quiz" style="margin: 0; font-size: 1.2rem;">6 Challenges</h2>
+            <span class="chapter-meta-line" data-quiz-score aria-live="polite">Complete all 6 items, then check.</span>
+          </div>
+          <div style="display: flex; gap: var(--sp-2);">
+            <button type="button" class="btn btn-primary btn-sm" data-quiz-grade>
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check-sm"/></svg>
+              <span>Check</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm icon-action-btn" data-quiz-reset aria-label="Reset quiz" title="Reset quiz">
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-reset"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="c"
+          data-explanation="FULL OUTER JOIN returns 4 matched pairs (Zoe, Leo, Mia, Eli), plus Bears with NULL player, plus Kai with NULL team: 6 rows total.">
+          <div class="quiz-q-num">1 · Predict Output</div>
+          <p class="quiz-prompt">How many rows does a <code>FULL OUTER JOIN</code> on <code>t.team_id = p.team_id</code> return for these two tables?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Teams</caption>
+              <thead><tr><th>team_id</th><th>team_name</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Sharks</td></tr>
+                <tr><td>2</td><td>Hawks</td></tr>
+                <tr><td>3</td><td>Wolves</td></tr>
+                <tr><td>4</td><td>Bears</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Players</caption>
+              <thead><tr><th>player_id</th><th>player_name</th><th>team_id</th></tr></thead>
+              <tbody>
+                <tr><td>10</td><td>Zoe</td><td>1</td></tr>
+                <tr><td>11</td><td>Leo</td><td>1</td></tr>
+                <tr><td>12</td><td>Mia</td><td>2</td></tr>
+                <tr><td>13</td><td>Eli</td><td>3</td></tr>
+                <tr><td>14</td><td>Kai</td><td><em>NULL</em></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1</legend>
+            <label class="quiz-option" data-feedback="4 rows is the INNER JOIN result, dropping both Bears and Kai."><input type="radio" name="m6-q1" value="a"> 4 rows (only matched pairs)</label>
+            <label class="quiz-option" data-feedback="5 rows is a LEFT OUTER JOIN from Teams to Players, which still drops Kai."><input type="radio" name="m6-q1" value="b"> 5 rows (matched plus Bears)</label>
+            <label class="quiz-option"><input type="radio" name="m6-q1" value="c"> 6 rows (matched, Bears, and Kai)</label>
+            <label class="quiz-option" data-feedback="Each matched pair is emitted once; unmatched rows are added individually rather than multiplied."><input type="radio" name="m6-q1" value="d"> 20 rows (all combinations)</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Moving v.visit_status = 'Completed' into WHERE removes Dr. Kim after the LEFT OUTER JOIN, leaving only Dr. Rao and Dr. Wu (2 rows).">
+          <div class="quiz-q-num">2 · Predict Output</div>
+          <p class="quiz-prompt">How many rows does this query return against <code>dbo.ClinicDoctors</code> and <code>dbo.ClinicVisits</code>?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.ClinicDoctors</caption>
+              <thead><tr><th>doctor_id</th><th>doctor_name</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Dr. Rao</td></tr>
+                <tr><td>2</td><td>Dr. Kim</td></tr>
+                <tr><td>3</td><td>Dr. Wu</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.ClinicVisits</caption>
+              <thead><tr><th>visit_id</th><th>doctor_id</th><th>visit_status</th></tr></thead>
+              <tbody>
+                <tr><td>101</td><td>1</td><td>Completed</td></tr>
+                <tr><td>102</td><td>1</td><td>Cancelled</td></tr>
+                <tr><td>103</td><td>2</td><td>Cancelled</td></tr>
+                <tr><td>104</td><td>3</td><td>Completed</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+            <pre><code class="lang-tsql">SELECT d.doctor_name, v.visit_status
+FROM dbo.ClinicDoctors AS d
+LEFT OUTER JOIN dbo.ClinicVisits AS v
+  ON d.doctor_id = v.doctor_id
+WHERE v.visit_status = 'Completed';</code></pre>
+          </figure>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 2</legend>
+            <label class="quiz-option" data-feedback="More than one doctor has a Completed visit matching the WHERE filter."><input type="radio" name="m6-q2" value="a"> 1 row (Dr. Rao only)</label>
+            <label class="quiz-option"><input type="radio" name="m6-q2" value="b"> 2 rows (Dr. Rao and Dr. Wu)</label>
+            <label class="quiz-option" data-feedback="3 rows requires placing v.visit_status = 'Completed' inside the ON clause instead of WHERE."><input type="radio" name="m6-q2" value="c"> 3 rows (all doctors preserved)</label>
+            <label class="quiz-option" data-feedback="Cancelled rows fail the WHERE condition and are removed."><input type="radio" name="m6-q2" value="d"> 4 rows (every visit retained)</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="d"
+          data-explanation="Manager 1 (quota 50000) matches 2 deals (50000 x 2 = 100000) and Manager 2 (quota 40000) matches 1 deal (40000), inflating West SUM(m.quota) to 140000 instead of 90000.">
+          <div class="quiz-q-num">3 · Diagnose Fan-Out</div>
+          <p class="quiz-prompt">When joining <code>dbo.Managers</code> to <code>dbo.Deals</code> with <code>INNER JOIN</code> and filtering <code>m.region = 'West'</code>, what does <code>SUM(m.quota)</code> return?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Managers</caption>
+              <thead><tr><th>mgr_id</th><th>region</th><th>quota</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>West</td><td>50000</td></tr>
+                <tr><td>2</td><td>West</td><td>40000</td></tr>
+                <tr><td>3</td><td>East</td><td>60000</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Deals</caption>
+              <thead><tr><th>deal_id</th><th>mgr_id</th><th>amount</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>1</td><td>15000</td></tr>
+                <tr><td>2</td><td>1</td><td>20000</td></tr>
+                <tr><td>3</td><td>2</td><td>10000</td></tr>
+                <tr><td>4</td><td>3</td><td>25000</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 3</legend>
+            <label class="quiz-option" data-feedback="45000 is the sum of deal amounts for West, not manager quotas."><input type="radio" name="m6-q3" value="a"> 45000 (deal amounts total)</label>
+            <label class="quiz-option" data-feedback="90000 is the true West quota without fan-out duplication."><input type="radio" name="m6-q3" value="b"> 90000 (true West quota)</label>
+            <label class="quiz-option" data-feedback="East manager 3 is filtered out, and row multiplication inflates the remaining West rows."><input type="radio" name="m6-q3" value="c"> 150000 (all managers once)</label>
+            <label class="quiz-option"><input type="radio" name="m6-q3" value="d"> 140000 (manager 1 counted twice)</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="A self join uses two aliases of dbo.OrgStaff; LEFT OUTER JOIN preserves the top-level leader whose manager_id is NULL."
+          data-wrong-hint="Keep all staff on the left side and match manager_id to staff_id via ON.">
+          <div class="quiz-q-num">4 · Complete the Code</div>
+          <p class="quiz-prompt">Complete the self join to return every staff member in <code>dbo.OrgStaff</code> alongside their manager (including the CEO with <code>NULL</code> manager).</p>
+          <div class="fill-code">SELECT s.staff_name, m.staff_name AS manager_name
+FROM dbo.OrgStaff AS s
+<button type="button" class="fill-slot" data-blank="0" data-answer="LEFT"></button> OUTER <button type="button" class="fill-slot" data-blank="1" data-answer="JOIN"></button> dbo.OrgStaff AS m
+  <button type="button" class="fill-slot" data-blank="2" data-answer="ON"></button> s.manager_id = m.staff_id;</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="ON">ON</button>
+            <button type="button" class="fill-chip" data-token="LEFT">LEFT</button>
+            <button type="button" class="fill-chip" data-token="INNER">INNER</button>
+            <button type="button" class="fill-chip" data-token="JOIN">JOIN</button>
+            <button type="button" class="fill-chip" data-token="WHERE">WHERE</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="A non-equi range join checks ticket_price BETWEEN min_price AND max_price to assign each ticket to its price tier."
+          data-wrong-hint="Use the inclusive range keywords inside the ON clause.">
+          <div class="quiz-q-num">5 · Complete the Code</div>
+          <p class="quiz-prompt">Complete the range join assigning each row in <code>dbo.Tickets</code> to a tier from <code>dbo.PriceTiers</code>.</p>
+          <div class="fill-code">SELECT t.ticket_id, pt.tier_name
+FROM dbo.Tickets AS t
+INNER JOIN dbo.PriceTiers AS pt
+  ON t.ticket_price <button type="button" class="fill-slot" data-blank="0" data-answer="BETWEEN"></button> pt.min_price <button type="button" class="fill-slot" data-blank="1" data-answer="AND"></button> pt.max_price;</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="AND">AND</button>
+            <button type="button" class="fill-chip" data-token="IN">IN</button>
+            <button type="button" class="fill-chip" data-token="BETWEEN">BETWEEN</button>
+            <button type="button" class="fill-chip" data-token="OR">OR</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="reorder"
+          data-explanation="Valid anti-join clause order is SELECT, FROM, LEFT OUTER JOIN, ON, WHERE (checking the right-side primary key IS NULL), and ORDER BY."
+          data-wrong-hint="Keep SELECT and FROM first, pair LEFT OUTER JOIN directly with ON, filter IS NULL in WHERE, and end with ORDER BY.">
+          <div class="quiz-q-num">6 · Drag to Reorder</div>
+          <p class="quiz-prompt">Drag the SQL lines into valid order to find suppliers in <code>dbo.Suppliers</code> with zero rows in <code>dbo.Deliveries</code>.</p>
+          <ol class="reorder-list" data-reorder-list>
+            <li class="reorder-item" data-order="4"><code>  ON s.supplier_id = d.supplier_id</code></li>
+            <li class="reorder-item" data-order="2"><code>FROM dbo.Suppliers AS s</code></li>
+            <li class="reorder-item" data-order="6"><code>ORDER BY s.supplier_id;</code></li>
+            <li class="reorder-item" data-order="5"><code>WHERE d.delivery_id IS NULL</code></li>
+            <li class="reorder-item" data-order="1"><code>SELECT s.supplier_id, s.supplier_name</code></li>
+            <li class="reorder-item" data-order="3"><code>LEFT OUTER JOIN dbo.Deliveries AS d</code></li>
+          </ol>
+        </article>
+      </section>
+
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card is-prev" href="05-physical-join-algorithms.html"><span class="pager-dir">Previous</span><span class="pager-title">6.5 How SQL Executes Joins Physically</span></a>
+        <a class="pager-card is-next" href="../ch07/index.html"><span class="pager-dir">Next</span><span class="pager-title">Module 7: Subqueries, CTEs, and Reusable Logic</span></a>
+      </nav>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

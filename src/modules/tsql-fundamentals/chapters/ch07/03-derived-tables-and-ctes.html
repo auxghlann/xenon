@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>7.3 Derived Tables and CTEs | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch07" data-unit="unit-7-3" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-7-3">
+        <div class="unit-meta-line"><span>~12 min read</span></div>
+        <h1 id="h-unit-7-3">Derived Tables and CTEs</h1>
+
+        <p class="lede">
+          This lesson introduces derived tables and Common Table Expressions (CTEs), progresses from inline subqueries to chained CTEs, and walks through recursive CTE iterations across a three-level category tree.
+        </p>
+
+        <h2 class="unit-subhead">1. Derived Tables and Aliasing Rules</h2>
+        <p>
+          A <strong>table expression</strong> is a named query whose result acts like a virtual table inside a single outer statement. A <strong>derived table</strong> is the simplest kind: a subquery placed directly inside the <code>FROM</code> clause.
+        </p>
+        <p>
+          SQL Server enforces three rules on every derived table: it must have a <strong>table alias</strong>, every output column must have a <strong>unique name</strong>, and it cannot include <code>ORDER BY</code> unless paired with <code>TOP</code>, <code>OFFSET-FETCH</code>, or <code>FOR XML</code>.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Derived Table in FROM</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT d.account_id, d.entry_count, d.gross_volume
+FROM (
+  SELECT account_id,
+    COUNT(*) AS entry_count,
+    SUM(amount) AS gross_volume
+  FROM dbo.AccountEntries
+  GROUP BY account_id
+) AS d
+WHERE d.gross_volume &gt;= 1000
+ORDER BY d.gross_volume DESC;</code></pre>
+        </figure>
+
+        <p>Exact result (3 rows; <code>gross_volume</code> sums all entry amounts per account regardless of entry type):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>account_id</th><th>entry_count</th><th>gross_volume</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>4</td><td>8050.00</td></tr>
+              <tr><td>102</td><td>2</td><td>5150.00</td></tr>
+              <tr><td>104</td><td>2</td><td>1295.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. From Derived Table to a Single CTE</h2>
+        <p>
+          Nesting two or three derived tables inside <code>FROM</code> forces you to read inside-out instead of top-to-bottom. A <strong>Common Table Expression (CTE)</strong> moves that named query above the main <code>SELECT</code> using the <code>WITH</code> keyword.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Single CTE Named AccountTotals</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">;WITH AccountTotals AS (
+  SELECT account_id,
+    COUNT(*) AS entry_count,
+    SUM(amount) AS gross_volume
+  FROM dbo.AccountEntries
+  GROUP BY account_id
+)
+SELECT account_id, entry_count, gross_volume
+FROM AccountTotals
+ORDER BY account_id;</code></pre>
+        </figure>
+
+        <p>Exact result (5 rows; account <code>106</code> has zero entries):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>account_id</th><th>entry_count</th><th>gross_volume</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>4</td><td>8050.00</td></tr>
+              <tr><td>102</td><td>2</td><td>5150.00</td></tr>
+              <tr><td>103</td><td>1</td><td>210.00</td></tr>
+              <tr><td>104</td><td>2</td><td>1295.00</td></tr>
+              <tr><td>105</td><td>1</td><td>300.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Chaining Multiple CTEs</h2>
+        <p>
+          You can define several CTEs in a single <code>WITH</code> block separated by commas. Each new CTE can query earlier CTEs listed above it, turning multi-step logic into a clean top-to-bottom pipeline.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Chaining AccountTotals Into HighVolume</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">;WITH AccountTotals AS (
+  SELECT account_id,
+    COUNT(*) AS entry_count,
+    SUM(amount) AS gross_volume
+  FROM dbo.AccountEntries
+  GROUP BY account_id
+),
+HighVolume AS (
+  SELECT account_id, entry_count, gross_volume
+  FROM AccountTotals
+  WHERE gross_volume &gt;= 1000
+)
+SELECT a.account_name, h.entry_count, h.gross_volume
+FROM HighVolume AS h
+JOIN dbo.Accounts AS a ON a.account_id = h.account_id
+ORDER BY h.gross_volume DESC;</code></pre>
+        </figure>
+
+        <p>Exact result (3 rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>account_name</th><th>entry_count</th><th>gross_volume</th></tr></thead>
+            <tbody>
+              <tr><td>Core Operating</td><td>4</td><td>8050.00</td></tr>
+              <tr><td>Payroll Reserve</td><td>2</td><td>5150.00</td></tr>
+              <tr><td>Equipment Fund</td><td>2</td><td>1295.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Two scoping rules apply to every CTE. First, a CTE exists for <strong>one statement only</strong>: you cannot query <code>HighVolume</code> again in a second <code>SELECT</code> below it. Second, because <code>WITH</code> can also start other T-SQL clauses, SQL Server requires any preceding statement to end with a semicolon. Prefixing <code>;WITH</code> prevents syntax errors in standalone scripts.
+        </p>
+
+        <h2 class="unit-subhead">4. Recursive CTEs for Hierarchies</h2>
+        <p>
+          Unlike a derived table, a CTE can reference <strong>itself</strong>. That makes it well suited for walking parent-child trees like <code>dbo.Categories</code>, where <code>Software</code> (21) points to <code>Operations</code> (20), which points to <code>Expenses</code> (2).
+        </p>
+        <p>
+          A recursive CTE has three parts: an <strong>anchor member</strong> (starting rows, run once), the <strong><code>UNION ALL</code></strong> operator, and a <strong>recursive member</strong> (joins the table back to the CTE name and repeats until a pass returns zero rows).
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 7.3 · Recursive CTE Iteration Levels on dbo.Categories</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 225" role="img" aria-labelledby="svg-t-73 svg-d-73">
+              <title id="svg-t-73">Recursive CTE levels on dbo.Categories</title>
+              <desc id="svg-d-73">Shows Iteration 0 (anchor member returning Income and Expenses), Iteration 1 (Salary, Interest, Operations), Iteration 2 (Software, Travel), and Iteration 3 returning zero rows to terminate recursion.</desc>
+
+              <rect x="16" y="18" width="172" height="170" rx="8" class="svg-seq-1"/>
+              <text x="102" y="42" text-anchor="middle" class="svg-title svg-text-seq-1">Level 0 (Anchor)</text>
+              <text x="102" y="60" text-anchor="middle" class="svg-muted">parent_category_id IS NULL</text>
+              <rect x="30" y="76" width="144" height="32" rx="5" class="svg-box"/>
+              <text x="102" y="96" text-anchor="middle" class="svg-mono-sm">1: Income</text>
+              <rect x="30" y="118" width="144" height="32" rx="5" class="svg-box"/>
+              <text x="102" y="138" text-anchor="middle" class="svg-mono-sm">2: Expenses</text>
+              <text x="102" y="174" text-anchor="middle" class="svg-sub">2 rows</text>
+
+              <line x1="188" y1="103" x2="210" y2="103" class="svg-line-accent"/>
+              <polygon points="210,98 220,103 210,108" class="svg-arrow-accent"/>
+
+              <rect x="222" y="18" width="176" height="170" rx="8" class="svg-seq-2"/>
+              <text x="310" y="42" text-anchor="middle" class="svg-title svg-text-seq-2">Level 1 (Pass 1)</text>
+              <text x="310" y="60" text-anchor="middle" class="svg-muted">children of Level 0</text>
+              <rect x="236" y="74" width="148" height="26" rx="5" class="svg-box"/>
+              <text x="310" y="91" text-anchor="middle" class="svg-mono-sm">10: Salary (&lt;- 1)</text>
+              <rect x="236" y="106" width="148" height="26" rx="5" class="svg-box"/>
+              <text x="310" y="123" text-anchor="middle" class="svg-mono-sm">11: Interest (&lt;- 1)</text>
+              <rect x="236" y="138" width="148" height="26" rx="5" class="svg-box"/>
+              <text x="310" y="155" text-anchor="middle" class="svg-mono-sm">20: Operations (&lt;- 2)</text>
+              <text x="310" y="180" text-anchor="middle" class="svg-sub">3 rows</text>
+
+              <line x1="398" y1="103" x2="420" y2="103" class="svg-line-accent"/>
+              <polygon points="420,98 430,103 420,108" class="svg-arrow-accent"/>
+
+              <rect x="432" y="18" width="176" height="170" rx="8" class="svg-seq-3"/>
+              <text x="520" y="42" text-anchor="middle" class="svg-title svg-text-seq-3">Level 2 (Pass 2)</text>
+              <text x="520" y="60" text-anchor="middle" class="svg-muted">children of Level 1</text>
+              <rect x="446" y="76" width="148" height="32" rx="5" class="svg-box"/>
+              <text x="520" y="96" text-anchor="middle" class="svg-mono-sm">21: Software (&lt;- 20)</text>
+              <rect x="446" y="118" width="148" height="32" rx="5" class="svg-box"/>
+              <text x="520" y="138" text-anchor="middle" class="svg-mono-sm">22: Travel (&lt;- 20)</text>
+              <text x="520" y="174" text-anchor="middle" class="svg-sub">2 rows</text>
+
+              <line x1="608" y1="103" x2="630" y2="103" class="svg-line"/>
+              <polygon points="630,98 640,103 630,108" class="svg-arrow"/>
+
+              <rect x="642" y="46" width="102" height="114" rx="8" class="svg-box-muted"/>
+              <text x="693" y="84" text-anchor="middle" class="svg-title">Pass 3</text>
+              <text x="693" y="106" text-anchor="middle" class="svg-label">0 rows</text>
+              <text x="693" y="128" text-anchor="middle" class="svg-muted">Recursion stops</text>
+
+              <text x="380" y="210" text-anchor="middle" class="svg-sub">Final output unions all levels together: 2 + 3 + 2 = 7 rows total</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Each recursive pass reads only the rows emitted by the <em>previous</em> pass, never the whole accumulated table, and stops automatically once a pass returns zero rows.
+          </figcaption>
+        </figure>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Recursive CTE Walking dbo.Categories</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">;WITH CatTree AS (
+  -- Anchor member: root categories (depth 0)
+  SELECT category_id,
+    category_name,
+    parent_category_id,
+    0 AS depth,
+    CAST(category_name AS VARCHAR(200)) AS path
+  FROM dbo.Categories
+  WHERE parent_category_id IS NULL
+
+  UNION ALL
+
+  -- Recursive member: join children to previous level
+  SELECT c.category_id,
+    c.category_name,
+    c.parent_category_id,
+    t.depth + 1,
+    CAST(t.path + ' &gt; ' + c.category_name AS VARCHAR(200))
+  FROM dbo.Categories AS c
+  JOIN CatTree AS t ON c.parent_category_id = t.category_id
+)
+SELECT category_id, category_name, depth, path
+FROM CatTree
+ORDER BY depth, category_id
+OPTION (MAXRECURSION 100);</code></pre>
+        </figure>
+
+        <p>Iteration-by-iteration execution trace:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Iteration</th><th>Member Executed</th><th>Input Rows Read</th><th>Rows Emitted</th><th>Total Accumulated</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Pass 0</td><td>Anchor member</td><td><code>dbo.Categories</code> (<code>parent IS NULL</code>)</td><td><code>1 (Income), 2 (Expenses)</code></td><td>2 rows</td></tr>
+              <tr><td>Pass 1</td><td>Recursive member</td><td>Pass 0 rows (<code>1, 2</code>)</td><td><code>10 (Salary), 11 (Interest), 20 (Operations)</code></td><td>5 rows</td></tr>
+              <tr><td>Pass 2</td><td>Recursive member</td><td>Pass 1 rows (<code>10, 11, 20</code>)</td><td><code>21 (Software), 22 (Travel)</code></td><td>7 rows</td></tr>
+              <tr><td>Pass 3</td><td>Recursive member</td><td>Pass 2 rows (<code>21, 22</code>)</td><td>0 rows (stops recursion)</td><td>7 rows</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Exact final result (7 rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>category_id</th><th>category_name</th><th>depth</th><th>path</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Income</td><td>0</td><td>Income</td></tr>
+              <tr><td>2</td><td>Expenses</td><td>0</td><td>Expenses</td></tr>
+              <tr><td>10</td><td>Salary</td><td>1</td><td>Income &gt; Salary</td></tr>
+              <tr><td>11</td><td>Interest</td><td>1</td><td>Income &gt; Interest</td></tr>
+              <tr><td>20</td><td>Operations</td><td>1</td><td>Expenses &gt; Operations</td></tr>
+              <tr><td>21</td><td>Software</td><td>2</td><td>Expenses &gt; Operations &gt; Software</td></tr>
+              <tr><td>22</td><td>Travel</td><td>2</td><td>Expenses &gt; Operations &gt; Travel</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Both <code>path</code> expressions use <code>CAST(... AS VARCHAR(200))</code> because SQL Server requires the anchor and recursive columns to share the exact same data type and length. <code>OPTION (MAXRECURSION 100)</code> mirrors SQL Server's default cap of 100 recursive passes to stop accidental data cycles from looping indefinitely.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">You define <code>WITH HighAccts AS (SELECT account_id FROM dbo.Accounts WHERE balance &gt; 10000)</code>, run <code>SELECT COUNT(*) FROM HighAccts;</code>, and immediately run <code>SELECT * FROM HighAccts;</code> right below it. What happens?</p>
+          <div class="predict-options" role="group" aria-label="CTE scope prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="A CTE is scoped strictly to the single statement immediately following its WITH block. The second SELECT fails with Invalid object name 'HighAccts'.">The second query fails with an invalid object name error</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="CTEs are not stored as temp tables or session variables; they vanish after one statement completes.">Both queries succeed and return 2 rows</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server never auto-materializes a CTE into a reusable empty table.">The second query succeeds and returns 0 rows</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Does a CTE cache results in memory?</summary>
+          <div class="disclosure-body">
+            <p>
+              No. A CTE is purely a syntactic name, not a materialized temporary table. If your outer query joins the same CTE to itself twice, SQL Server typically expands and evaluates the CTE query twice. When an expensive intermediate result is referenced multiple times in one script, materializing it into a <code>#temp</code> table with an index is often faster.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Use CTEs for Clarity, Not Caching</span>
+          <p>
+            Reach for CTEs whenever a query reads better as named top-to-bottom steps or needs recursion. Prefix standalone <code>WITH</code> statements with <code>;</code>, keep <code>MAXRECURSION</code> bounded against dirty cycles, and save the logic as a view (Lesson 7.5) if you need to reuse it across queries.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Derived tables and CTEs package inner queries as virtual tables inside a single statement. CTEs eliminate inside-out nesting by naming and chaining steps above the main <code>SELECT</code>, and recursive CTEs combine an anchor member with a <code>UNION ALL</code> recursive member to traverse trees safely.
+          </p>
+          <p>
+            Neither derived tables nor CTEs can reference a left-side table row inside <code>FROM</code> to fetch top-N matches per group. Lesson 7.4 introduces <code>CROSS APPLY</code> and <code>OUTER APPLY</code> to run correlated table expressions per row.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Derived table</strong>: An inline subquery placed in the <code>FROM</code> clause that requires a table alias and unique column names.</li>
+                <li><strong>Common Table Expression (CTE)</strong>: A named, single-statement table expression defined with <code>WITH</code> before the outer query.</li>
+                <li><strong>Recursive CTE</strong>: A CTE containing an anchor member combined via <code>UNION ALL</code> with a recursive member that references the CTE itself.</li>
+                <li><strong>MAXRECURSION</strong>: Query hint capping how many times a recursive CTE may iterate (default <code>100</code>) to guard against infinite cycles.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-7-3">
+          <div class="quick-check-head">
+            <h2 id="qc-7-3">Quick Check · 7.3</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="CEO is lvl 0 (anchor), VP Eng is lvl 1, Dir Data is lvl 2, and Lead BI is lvl 3. Pass 4 returns 0 rows and stops, so maximum lvl is 3 across 4 rows.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">Starting the anchor member at <code>lvl = 0</code> on <code>dbo.OrgNodes</code>, how many total rows and what maximum <code>lvl</code> does the recursive CTE return?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.OrgNodes</caption>
+                <thead><tr><th>node_id</th><th>name</th><th>parent_id</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>CEO</td><td><em>NULL</em></td></tr>
+                  <tr><td>2</td><td>VP Eng</td><td>1</td></tr>
+                  <tr><td>3</td><td>Dir Data</td><td>2</td></tr>
+                  <tr><td>4</td><td>Lead BI</td><td>3</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 7.3 Question 1</legend>
+              <label class="quiz-option" data-feedback="Level 0 is assigned to CEO, so the deepest node reaches level 3, not 4."><input type="radio" name="m73-q1" value="a"> 4 rows, maximum lvl = 4</label>
+              <label class="quiz-option" data-feedback="All four rows in dbo.OrgNodes are connected and appear in the result."><input type="radio" name="m73-q1" value="b"> 3 rows, maximum lvl = 3</label>
+              <label class="quiz-option"><input type="radio" name="m73-q1" value="c"> 4 rows, maximum lvl = 3</label>
+              <label class="quiz-option" data-feedback="A 4-node linear chain stops long before SQL Server's MAXRECURSION 100 limit."><input type="radio" name="m73-q1" value="d"> Fails with MAXRECURSION error</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="reorder"
+            data-explanation="Start with ;WITH to define AgentCounts, close the CTE parenthesis, then query AgentCounts with SELECT, WHERE, and ORDER BY."
+            data-wrong-hint="Start with ;WITH, finish the CTE definition before SELECT, and put ORDER BY last.">
+            <div class="quiz-q-num">2 · Drag to Reorder</div>
+            <p class="quiz-prompt">Drag the SQL lines to define a CTE over <code>dbo.TicketLogs</code> and return agents with 5 or more tickets.</p>
+            <ol class="reorder-list" data-reorder-list>
+              <li class="reorder-item" data-order="3"><code>SELECT agent_id, cnt FROM AgentCounts</code></li>
+              <li class="reorder-item" data-order="1"><code>;WITH AgentCounts AS (</code></li>
+              <li class="reorder-item" data-order="4"><code>WHERE cnt &gt;= 5</code></li>
+              <li class="reorder-item" data-order="2"><code>  SELECT agent_id, COUNT(*) AS cnt FROM dbo.TicketLogs GROUP BY agent_id)</code></li>
+              <li class="reorder-item" data-order="5"><code>ORDER BY cnt DESC;</code></li>
+            </ol>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="02-correlated-subqueries-and-exists.html"><span class="pager-dir">Previous</span><span class="pager-title">7.2 Correlated Subqueries and EXISTS</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-7-3" href="04-apply-operator.html"><span class="pager-dir">Next</span><span class="pager-title">7.4 Correlated Table Expressions with APPLY</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>
