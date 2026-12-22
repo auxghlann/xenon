@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>8.4 Offset and Value Functions | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch08" data-unit="unit-8-4" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-8-4">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-8-4">Offset and Value Functions</h1>
+
+        <p class="lede">
+          Building on Lesson 8.3, this lesson covers <code>LAG</code>, <code>LEAD</code>, <code>FIRST_VALUE</code>, and <code>LAST_VALUE</code>. It shows how custom offsets and fallback values work, and traces why default <code>LAST_VALUE</code> returns the current row unless you extend its frame to the end of the partition.
+        </p>
+
+        <h2 class="unit-subhead">1. Reading Neighboring Rows with LAG and LEAD</h2>
+        <p>
+          <strong><code>LAG(expr, offset, default)</code></strong> reads a value from an earlier row inside the same partition, and <strong><code>LEAD(expr, offset, default)</code></strong> reads from a later row. Neither function uses a frame clause; both navigate strictly by physical row position inside the ordered partition.
+        </p>
+        <p>
+          The second argument sets how many rows to step (default <code>1</code>). The third argument sets the fallback value when the requested offset falls outside the partition (default <code>NULL</code>).
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Comparing Offset 1, Offset 2, and Custom Fallbacks</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT metric_id, metric_date, revenue,
+       LAG(revenue, 1, 0)  OVER (ORDER BY metric_date, metric_id) AS prev_1,
+       LAG(revenue, 2, -1) OVER (ORDER BY metric_date, metric_id) AS prev_2,
+       LEAD(revenue, 1)    OVER (ORDER BY metric_date, metric_id) AS next_1,
+       LEAD(revenue, 2, 0) OVER (ORDER BY metric_date, metric_id) AS next_2
+FROM dbo.DailyMetrics
+WHERE region = 'North'
+ORDER BY metric_date, metric_id;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>metric_id</th><th>metric_date</th><th>revenue</th><th>prev_1</th><th>prev_2</th><th>next_1</th><th>next_2</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>2026-04-01</td><td>100</td><td>0</td><td>-1</td><td>150</td><td>200</td></tr>
+              <tr><td>2</td><td>2026-04-02</td><td>150</td><td>100</td><td>-1</td><td>200</td><td>50</td></tr>
+              <tr><td>3</td><td>2026-04-02</td><td>200</td><td>150</td><td>100</td><td>50</td><td>300</td></tr>
+              <tr><td>4</td><td>2026-04-03</td><td>50</td><td>200</td><td>150</td><td>300</td><td>0</td></tr>
+              <tr><td>5</td><td>2026-04-04</td><td>300</td><td>50</td><td>200</td><td><em>NULL</em></td><td>0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Row <code>1</code> has no row 1 or 2 steps behind it, so <code>prev_1</code> falls back to <code>0</code> and <code>prev_2</code> falls back to <code>-1</code>. Row <code>5</code> has no row ahead of it, so <code>next_1</code> receives the default fallback <code>NULL</code> while <code>next_2</code> receives <code>0</code>.
+        </p>
+
+        <h2 class="unit-subhead">2. Reading Frame Endpoints with FIRST_VALUE and LAST_VALUE</h2>
+        <p>
+          <strong><code>FIRST_VALUE</code></strong> and <strong><code>LAST_VALUE</code></strong> return the expression from the first or last row of the <strong>current window frame</strong>, not automatically the entire partition.
+        </p>
+        <p>
+          Recall from Lesson 8.2 that whenever <code>ORDER BY</code> appears inside <code>OVER (...)</code> without a frame clause, SQL applies the default frame ending at <code>CURRENT ROW</code>. For <code>FIRST_VALUE</code>, the first row of the partition is already inside every frame. For <code>LAST_VALUE</code>, the end of the default frame stops at the current row, so it fails to look ahead to the true end of the partition.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Default LAST_VALUE Trap vs. Full-Partition Frame</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT agent_name, score,
+       FIRST_VALUE(agent_name) OVER (
+         ORDER BY score DESC, score_id ASC
+       ) AS top_agent,
+       LAST_VALUE(agent_name) OVER (
+         ORDER BY score DESC, score_id ASC
+       ) AS trap_last,
+       LAST_VALUE(agent_name) OVER (
+         ORDER BY score DESC, score_id ASC
+         ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+       ) AS actual_last
+FROM dbo.AgentScores
+WHERE team = 'Alpha'
+ORDER BY score DESC, score_id ASC;</code></pre>
+        </figure>
+
+        <p>Step-by-step frame trace showing why <code>trap_last</code> changes on every row while <code>actual_last</code> returns <code>Omar</code> on every row:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>agent_name</th><th>score</th><th>Default frame (ends at current)</th><th>top_agent</th><th>trap_last</th><th>Full frame</th><th>actual_last</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Maya</td><td>95</td><td>{Maya}</td><td>Maya</td><td><strong>Maya</strong></td><td>{Maya..Omar}</td><td>Omar</td></tr>
+              <tr><td>Liam</td><td>88</td><td>{Maya, Liam}</td><td>Maya</td><td><strong>Liam</strong></td><td>{Maya..Omar}</td><td>Omar</td></tr>
+              <tr><td>Noah</td><td>88</td><td>{Maya, Liam, Noah}</td><td>Maya</td><td><strong>Noah</strong></td><td>{Maya..Omar}</td><td>Omar</td></tr>
+              <tr><td>Zoe</td><td>76</td><td>{Maya..Zoe}</td><td>Maya</td><td><strong>Zoe</strong></td><td>{Maya..Omar}</td><td>Omar</td></tr>
+              <tr><td>Omar</td><td>76</td><td>{Maya..Omar}</td><td>Maya</td><td><strong>Omar</strong></td><td>{Maya..Omar}</td><td>Omar</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          If you also omit the <code>score_id</code> tie-breaker in <code>ORDER BY score DESC</code>, the default <code>RANGE</code> frame includes tied peers: <code>trap_last</code> returns <code>Noah</code> for both Liam and Noah (both <code>88</code>) and <code>Omar</code> for Zoe and Omar (both <code>76</code>), still missing the true partition endpoint on the earlier rows.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">In team <code>Alpha</code> (Maya 95, Liam 88, Noah 88, Zoe 76, Omar 76), what does <code>FIRST_VALUE(agent_name) OVER (ORDER BY score ASC, score_id DESC)</code> return on every row?</p>
+          <div class="predict-options" role="group" aria-label="Reversed FIRST_VALUE prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. Sorting score ASC and score_id DESC puts Omar (76, score_id 105) first, so FIRST_VALUE returns Omar across the whole partition.">Omar</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Zoe also has score 76, but her score_id is 104, which comes after Omar's 105 under score_id DESC.">Zoe</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Maya has the highest score (95), so she sits at the end when sorting ASC.">Maya</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: IGNORE NULLS in SQL Server 2022</summary>
+          <div class="disclosure-body">
+            <p>
+              In SQL Server 2022 and later, <code>LAG</code>, <code>LEAD</code>, <code>FIRST_VALUE</code>, and <code>LAST_VALUE</code> accept an optional <code>IGNORE NULLS</code> clause (for example, <code>LAST_VALUE(price) IGNORE NULLS OVER (...)</code>) to return the most recent non-NULL value instead of carrying forward <code>NULL</code>. The default mode is <code>RESPECT NULLS</code>.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Make LAST_VALUE Explicit or Invert FIRST_VALUE</span>
+          <p>
+            Whenever calling <code>LAST_VALUE</code> with an <code>ORDER BY</code>, always add <code>ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING</code> (or <code>CURRENT ROW AND UNBOUNDED FOLLOWING</code>). Alternatively, flip the <code>ORDER BY</code> direction and call <code>FIRST_VALUE</code>, which avoids the trap and works cleanly with the default frame.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            <code>LAG</code> and <code>LEAD</code> read values from preceding or following rows using a row offset and optional fallback value. <code>FIRST_VALUE</code> and <code>LAST_VALUE</code> inspect the current window frame boundaries, so <code>LAST_VALUE</code> requires an explicit <code>UNBOUNDED FOLLOWING</code> frame end to return the true last row of the partition.
+          </p>
+          <p>
+            With frames, ranking, and offset functions in place, Lesson 8.5 applies them inside CTEs to solve top-N per group, deduplication, and percent-of-total calculations.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>LAG() / LEAD()</strong>: Offset functions that retrieve an expression from a row behind or ahead of the current row inside the partition.</li>
+                <li><strong>FIRST_VALUE()</strong>: Returns the expression evaluated on the first row of the current window frame.</li>
+                <li><strong>LAST_VALUE()</strong>: Returns the expression evaluated on the last row of the current window frame (equals the current row or last peer under the default frame).</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-8-4">
+          <div class="quick-check-head">
+            <h2 id="qc-8-4">Quick Check · 8.4</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="At tick_hour = 3, stepping 2 rows backward lands on tick_hour = 1, whose watts value is 200.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">What value does <code>lag2</code> return for <code>tick_hour = 3</code> on <code>dbo.MeterTicks</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.MeterTicks</caption>
+                <thead><tr><th>tick_id</th><th>meter</th><th>tick_hour</th><th>watts</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>M1</td><td>1</td><td>200</td></tr>
+                  <tr><td>2</td><td>M1</td><td>2</td><td>260</td></tr>
+                  <tr><td>3</td><td>M1</td><td>3</td><td>240</td></tr>
+                  <tr><td>4</td><td>M1</td><td>4</td><td>310</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+              <pre><code class="lang-tsql">SELECT tick_hour,
+       LAG(watts, 2, 0) OVER (ORDER BY tick_hour) AS lag2
+FROM dbo.MeterTicks;</code></pre>
+            </figure>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 8.4 Question 1</legend>
+              <label class="quiz-option" data-feedback="0 is the fallback used only on tick_hour 1 and 2, where fewer than 2 rows precede the current row."><input type="radio" name="m84-q1" value="a"> <code>0</code></label>
+              <label class="quiz-option"><input type="radio" name="m84-q1" value="b"> <code>200</code></label>
+              <label class="quiz-option" data-feedback="260 is only 1 row back (tick_hour = 2), not 2 rows back."><input type="radio" name="m84-q1" value="c"> <code>260</code></label>
+              <label class="quiz-option" data-feedback="240 is the current row's own watts value."><input type="radio" name="m84-q1" value="d"> <code>240</code></label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="To make LAST_VALUE inspect the entire partition instead of stopping at CURRENT ROW, specify ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING."
+            data-wrong-hint="Use UNBOUNDED FOLLOWING as the end boundary so the frame stretches to the end of the partition.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Fix the frame on <code>dbo.StockTicks</code> so <code>day_close</code> returns the final price for every row of each ticker.</p>
+            <div class="fill-code">SELECT ticker, tick_time, price,
+       LAST_VALUE(price) OVER (
+         PARTITION BY ticker ORDER BY tick_time
+         ROWS BETWEEN UNBOUNDED PRECEDING AND <button type="button" class="fill-slot" data-blank="0" data-answer="UNBOUNDED"></button> <button type="button" class="fill-slot" data-blank="1" data-answer="FOLLOWING"></button>
+       ) AS day_close
+FROM dbo.StockTicks;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="CURRENT">CURRENT</button>
+              <button type="button" class="fill-chip" data-token="FOLLOWING">FOLLOWING</button>
+              <button type="button" class="fill-chip" data-token="ROW">ROW</button>
+              <button type="button" class="fill-chip" data-token="UNBOUNDED">UNBOUNDED</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="03-ranking-functions.html"><span class="pager-dir">Previous</span><span class="pager-title">8.3 Ranking Functions</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-8-4" href="05-topn-dedup-and-percent-of-total.html"><span class="pager-dir">Next</span><span class="pager-title">8.5 Top-N, Deduplication, and Percent-of-Total</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>5.5 Date Math and Half-Open Ranges | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch05" data-unit="unit-5-5" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-5-5">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-5-5">Date Math and Half-Open Ranges</h1>
+
+        <p class="lede">
+          Building on Lesson 5.4, this lesson covers calendar arithmetic with <code>DATEADD</code>, <code>DATEDIFF</code>, <code>DATETRUNC</code>, and <code>EOMONTH</code>. It also compares <code>BETWEEN</code> against half-open <code>[start, end)</code> filters row by row on <code>dbo.ServiceEvents</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. Shifting and Truncating Dates: DATEADD, DATETRUNC, EOMONTH</h2>
+        <p>
+          Three built-in functions handle calendar math without string parsing:
+        </p>
+        <ul>
+          <li><strong><code>DATEADD(part, number, date)</code></strong> adds or subtracts units. If a month shift lands on a nonexistent day, SQL Server clamps down: adding 1 month to <code>2026-01-31</code> yields <code>2026-02-28</code>.</li>
+          <li><strong><code>DATETRUNC(part, date)</code></strong> (SQL Server 2022+) floors a date or timestamp to the start of the unit (<code>year</code>, <code>month</code>, <code>day</code>, <code>hour</code>, and so on).</li>
+          <li><strong><code>EOMONTH(date [, months_to_add])</code></strong> returns the last calendar day of the target month as a <code>DATE</code>.</li>
+        </ul>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · DATEADD, DATETRUNC, and EOMONTH</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  event_id,
+  event_date,
+  DATEADD(month, 1, event_date)    AS plus_one_month,
+  DATETRUNC(month, event_at)       AS month_start,
+  EOMONTH(event_date)              AS month_end,
+  EOMONTH(event_date, -1)          AS prev_month_end
+FROM dbo.ServiceEvents
+WHERE event_id IN (903, 905)
+ORDER BY event_id;</code></pre>
+        </figure>
+
+        <p>Exact result:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>event_id</th><th>event_date</th><th>plus_one_month</th><th>month_start</th><th>month_end</th><th>prev_month_end</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>903</td><td>2026-01-31</td><td>2026-02-28</td><td>2026-01-01 00:00:00.000</td><td>2026-01-31</td><td>2025-12-31</td></tr>
+              <tr><td>905</td><td>2026-02-01</td><td>2026-03-01</td><td>2026-02-01 00:00:00.000</td><td>2026-02-28</td><td>2026-01-31</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          On older SQL Server versions without <code>DATETRUNC</code>, compute the first day of a month with <code>DATEADD(day, 1, EOMONTH(event_date, -1))</code>.
+        </p>
+
+        <h2 class="unit-subhead">2. DATEDIFF Counts Boundary Crossings, Not Duration</h2>
+        <p>
+          <code>DATEDIFF(part, start, end)</code> does not measure full elapsed intervals. Instead, it counts how many calendar <strong>boundaries</strong> lie between <code>start</code> and <code>end</code>.
+        </p>
+
+        <p>Compare elapsed minutes against boundary counts across four timestamp pairs:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Start</th><th>End</th><th>Elapsed Minutes</th><th><code>day</code></th><th><code>month</code></th><th><code>year</code></th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>2026-01-15 10:00</code></td><td><code>2026-01-15 10:45</code></td><td>45 min</td><td>0</td><td>0</td><td>0</td></tr>
+              <tr><td><code>2026-01-15 23:50</code></td><td><code>2026-01-16 00:10</code></td><td>20 min</td><td><strong>1</strong></td><td>0</td><td>0</td></tr>
+              <tr><td><code>2026-01-31 23:30</code></td><td><code>2026-02-01 00:30</code></td><td>60 min</td><td><strong>1</strong></td><td><strong>1</strong></td><td>0</td></tr>
+              <tr><td><code>2025-12-31 23:45</code></td><td><code>2026-01-01 00:10</code></td><td>25 min</td><td><strong>1</strong></td><td><strong>1</strong></td><td><strong>1</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Boundary Crossings Between Rows 901 and 902</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Event 901: 2025-12-31 23:45:00  |  Event 902: 2026-01-01 00:10:00
+SELECT
+  DATEDIFF(minute, '2025-12-31T23:45:00', '2026-01-01T00:10:00') AS mins_crossed,
+  DATEDIFF(day,    '2025-12-31T23:45:00', '2026-01-01T00:10:00') AS days_crossed,
+  DATEDIFF(month,  '2025-12-31T23:45:00', '2026-01-01T00:10:00') AS months_crossed,
+  DATEDIFF(year,   '2025-12-31T23:45:00', '2026-01-01T00:10:00') AS years_crossed;</code></pre>
+        </figure>
+
+        <p>Exact result:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>mins_crossed</th><th>days_crossed</th><th>months_crossed</th><th>years_crossed</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>25</td><td>1</td><td>1</td><td>1</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          For long fine-grained spans (such as milliseconds across more than about 24.8 days), <code>DATEDIFF</code> overflows 32-bit <code>INT</code>. Use <code>DATEDIFF_BIG</code> instead when computing large differences in small units.
+        </p>
+
+        <h2 class="unit-subhead">3. Half-Open Ranges [start, end) vs. BETWEEN</h2>
+        <p>
+          When filtering a <code>DATETIME2</code> column for January 2026, writing <code>BETWEEN '20260101' AND '20260131'</code> evaluates the upper bound as exact midnight (<code>2026-01-31 00:00:00.000</code>). Any row occurring later on January 31 is dropped silently.
+        </p>
+        <p>
+          A <strong>half-open range</strong> fixes this cleanly: use an inclusive lower bound (<code>&gt;=</code>) and an exclusive upper bound on the start of the next period (<code>&lt;</code>). That works identically across <code>DATE</code>, <code>DATETIME2(3)</code>, <code>DATETIME2(7)</code>, and legacy <code>DATETIME</code>.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 5.3 · Boundary Crossings and Half-Open [Jan 1, Feb 1) Range Filtering</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 222" role="img" aria-labelledby="svg-t-53 svg-d-53">
+              <title id="svg-t-53">Timeline showing DATEDIFF boundary crossing and half-open range</title>
+              <desc id="svg-d-53">Top band highlights 2025-12-31 23:45 to 2026-01-01 00:10 crossing one year boundary. Bottom band contrasts BETWEEN dropping Jan 31 14:22 against half-open &gt;= Jan 1 and &lt; Feb 1 capturing all three January rows.</desc>
+
+              <text x="20" y="26" class="svg-title">1. DATEDIFF counts midnight boundaries (25 min elapsed = 1 year boundary)</text>
+              <line x1="40" y1="62" x2="720" y2="62" class="svg-line"/>
+              <line x1="380" y1="40" x2="380" y2="86" class="svg-line-err svg-dashed"/>
+              <text x="380" y="101" text-anchor="middle" class="svg-mono-sm svg-text-err">2026-01-01 00:00 (1 boundary crossed)</text>
+              <circle cx="318" cy="62" r="6" class="svg-box-accent"/>
+              <text x="235" y="51" text-anchor="middle" class="svg-mono-sm">901: Dec 31 23:45</text>
+              <circle cx="430" cy="62" r="6" class="svg-box-accent"/>
+              <text x="515" y="51" text-anchor="middle" class="svg-mono-sm">902: Jan 01 00:10</text>
+
+              <text x="20" y="132" class="svg-title">2. Filtering January 2026 on event_at (DATETIME2)</text>
+              <rect x="80" y="146" width="380" height="26" rx="4" class="svg-box-err"/>
+              <text x="270" y="163" text-anchor="middle" class="svg-mono-sm svg-text-err">BETWEEN '20260101' AND '20260131' (drops row 904)</text>
+              <text x="560" y="163" text-anchor="start" class="svg-muted">Jan 31 14:22 missed</text>
+
+              <rect x="80" y="182" width="540" height="26" rx="4" class="svg-box-ok"/>
+              <text x="350" y="199" text-anchor="middle" class="svg-mono-sm svg-text-ok">&gt;= '20260101' AND &lt; '20260201' (keeps 902, 903, 904)</text>
+              <circle cx="620" cy="195" r="5" class="svg-box"/>
+              <text x="632" y="199" text-anchor="start" class="svg-muted">Feb 1 excluded</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            The open circle at Feb 1 marks an exclusive upper bound (<code>&lt; '20260201'</code>), keeping every timestamp on January 31 while excluding February 1.
+          </figcaption>
+        </figure>
+
+        <p>Row-by-row evaluation across all 6 rows of <code>dbo.ServiceEvents</code>:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>event_id</th><th>event_at</th><th><code>BETWEEN '20260101' AND '20260131'</code></th><th><code>&gt;= '20260101' AND &lt; '20260201'</code></th></tr>
+            </thead>
+            <tbody>
+              <tr><td>901</td><td>2025-12-31 23:45:00.000</td><td>FALSE (before Jan 1)</td><td>FALSE (before Jan 1)</td></tr>
+              <tr><td>902</td><td>2026-01-01 00:10:00.000</td><td>TRUE</td><td>TRUE</td></tr>
+              <tr><td>903</td><td>2026-01-31 00:00:00.000</td><td>TRUE (equals midnight)</td><td>TRUE</td></tr>
+              <tr><td>904</td><td>2026-01-31 14:22:15.500</td><td><strong>FALSE (after midnight)</strong></td><td><strong>TRUE</strong></td></tr>
+              <tr><td>905</td><td>2026-02-01 08:05:00.000</td><td>FALSE</td><td>FALSE (on/after Feb 1)</td></tr>
+              <tr><td>906</td><td>2026-02-28 23:59:59.999</td><td>FALSE</td><td>FALSE</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Safe Half-Open Filter for January 2026</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT event_id, event_at, event_type
+FROM dbo.ServiceEvents
+WHERE event_at &gt;= '20260101'
+  AND event_at &lt;  '20260201'
+ORDER BY event_id;</code></pre>
+        </figure>
+
+        <p>Exact result (3 rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>event_id</th><th>event_at</th><th>event_type</th></tr></thead>
+            <tbody>
+              <tr><td>902</td><td>2026-01-01 00:10:00.000</td><td>opened</td></tr>
+              <tr><td>903</td><td>2026-01-31 00:00:00.000</td><td>resolved</td></tr>
+              <tr><td>904</td><td>2026-01-31 14:22:15.500</td><td>opened</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">Why did row <code>903</code> (<code>2026-01-31 00:00:00.000</code>) survive <code>BETWEEN '20260101' AND '20260131'</code> while row <code>904</code> (<code>2026-01-31 14:22:15.500</code>) disappeared?</p>
+          <div class="predict-options" role="group" aria-label="BETWEEN upper bound prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="The string '20260131' converts to 2026-01-31 00:00:00.000. Row 903 equals midnight exactly (included), whereas row 904 falls after midnight (excluded).">'20260131' converts to midnight, matching 903 exactly</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="BETWEEN is inclusive of both bounds; the missing row is caused by the 00:00:00.000 upper-bound time, not event_type.">BETWEEN ignores rows whose event_type is 'opened'</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Fractional seconds work normally in DATETIME2; even 2026-01-31 00:00:01.000 is excluded.">Row 904 was dropped because of .500 milliseconds</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Keep Date Predicates Index-Friendly (SARGable)</summary>
+          <div class="disclosure-body">
+            <p>
+              Wrapping an indexed column inside a function such as <code>WHERE YEAR(event_at) = 2026 AND MONTH(event_at) = 1</code> forces SQL Server to scan every row instead of seeking straight to January. A half-open range (<code>event_at &gt;= '20260101' AND event_at &lt; '20260201'</code>) returns the same rows while preserving index seeks.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Default to [start, end)</span>
+          <p>
+            Treat <code>&gt;= start AND &lt; next_period</code> as your standard date-range filter. It captures every timestamp on the final day, works for any fractional-second precision, and stays index-friendly.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            <code>DATEADD</code>, <code>DATETRUNC</code>, and <code>EOMONTH</code> handle calendar shifting and rounding, while <code>DATEDIFF</code> counts boundary crossings rather than elapsed time. Half-open ranges prevent midnight cutoffs and allow index seeks across all temporal types.
+          </p>
+          <p>
+            Next, Lesson 5.6 covers storing and converting timestamps across time zones with <code>DATETIMEOFFSET</code>, <code>SWITCHOFFSET</code>, and <code>AT TIME ZONE</code>, plus generating gap-free date spines with <code>GENERATE_SERIES</code>.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>DATEADD</strong>: Shifts a date or timestamp by a calendar unit, clamping end-of-month overflow.</li>
+                <li><strong>DATEDIFF / DATEDIFF_BIG</strong>: Counts calendar boundaries crossed between two dates or timestamps rather than true elapsed duration.</li>
+                <li><strong>DATETRUNC / EOMONTH</strong>: Truncates a timestamp to the start of a period (<code>DATETRUNC</code>) or returns the last day of a month (<code>EOMONTH</code>).</li>
+                <li><strong>Half-Open Range [start, end)</strong>: Filter written as <code>&gt;= start AND &lt; next_boundary</code> so fractional times on the last day are never dropped.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-5-5">
+          <div class="quick-check-head">
+            <h2 id="qc-5-5">Quick Check · 5.5</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="DATEDIFF counts year boundaries crossed between 2025 and 2026. Although the shift lasted only 4 hours, it crossed midnight on Dec 31, returning 1.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">What does <code>SELECT DATEDIFF(year, started_at, ended_at) FROM dbo.ShiftLogs WHERE shift_id = 1;</code> return?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.ShiftLogs</caption>
+                <thead><tr><th>shift_id</th><th>started_at</th><th>ended_at</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>2025-12-31 22:00:00</td><td>2026-01-01 02:00:00</td></tr>
+                  <tr><td>2</td><td>2026-01-01 09:00:00</td><td>2026-01-01 17:00:00</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 5.5 Question 1</legend>
+              <label class="quiz-option" data-feedback="0 would be full elapsed years, not boundary crossings. DATEDIFF does not require 365 days."><input type="radio" name="m55-q1" value="a"> <code>0</code></label>
+              <label class="quiz-option"><input type="radio" name="m55-q1" value="b"> <code>1</code></label>
+              <label class="quiz-option" data-feedback="DATEDIFF always returns an integer count of boundaries, never a decimal fraction."><input type="radio" name="m55-q1" value="c"> <code>0.0005</code></label>
+              <label class="quiz-option" data-feedback="4 is the hour difference, not the year boundary count."><input type="radio" name="m55-q1" value="d"> <code>4</code></label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="A half-open range for April 2026 uses >= '20260401' (inclusive start) and < '20260501' (exclusive start of May)."
+            data-wrong-hint="Use >= on the first day of April and < on the first day of May.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Write a safe half-open filter on <code>dbo.Payments</code> covering all timestamps in <strong>April 2026</strong>.</p>
+            <div class="fill-code">SELECT payment_id, paid_at
+FROM dbo.Payments
+WHERE paid_at <button type="button" class="fill-slot" data-blank="0" data-answer=">="></button> '20260401'
+  AND paid_at <button type="button" class="fill-slot" data-blank="1" data-answer="<"></button> <button type="button" class="fill-slot" data-blank="2" data-answer="'20260501'"></button>;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="'20260430'">'20260430'</button>
+              <button type="button" class="fill-chip" data-token="<">&lt;</button>
+              <button type="button" class="fill-chip" data-token="'20260501'">'20260501'</button>
+              <button type="button" class="fill-chip" data-token=">=">&gt;=</button>
+              <button type="button" class="fill-chip" data-token="<=">&lt;=</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="04-date-types-and-safe-literals.html"><span class="pager-dir">Previous</span><span class="pager-title">5.4 Date and Time Types and Safe Literals</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-5-5" href="06-timezones-and-date-spines.html"><span class="pager-dir">Next</span><span class="pager-title">5.6 Time Zones and Generating Date Spines</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

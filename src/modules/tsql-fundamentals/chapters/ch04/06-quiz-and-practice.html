@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>4.6 Knowledge Check | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch04" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span>~8 min</span></div>
+        <h1>Module 4 Knowledge Check</h1>
+        <p class="lede">
+          This knowledge check covers aggregate functions, <code>GROUP BY</code>, <code>HAVING</code>, conditional aggregation, subtotals with <code>ROLLUP</code> and <code>GROUPING SETS</code>, and logical query processing order.
+        </p>
+      </header>
+
+      <section aria-labelledby="h-quiz">
+        <div class="quiz-summary-bar">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);">
+            <h2 id="h-quiz" style="margin: 0; font-size: 1.2rem;">6 Challenges</h2>
+            <span class="chapter-meta-line" data-quiz-score aria-live="polite">Complete all 6 items, then check.</span>
+          </div>
+          <div style="display: flex; gap: var(--sp-2);">
+            <button type="button" class="btn btn-primary btn-sm" data-quiz-grade>
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check-sm"/></svg>
+              <span>Check</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm icon-action-btn" data-quiz-reset aria-label="Reset quiz" title="Reset quiz">
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-reset"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="b"
+          data-explanation="COUNT(*) counts all 6 rows, COUNT(tip_amt) counts the 3 non-NULL tips (2.00, 4.00, 6.00), and AVG(tip_amt) divides 12.00 by 3 to return 4.00.">
+          <div class="quiz-q-num">1 · Predict Output</div>
+          <p class="quiz-prompt">What does this query return against <code>dbo.CoffeeOrders</code>?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.CoffeeOrders</caption>
+              <thead><tr><th>order_id</th><th>drink</th><th>tip_amt</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Latte</td><td>2.00</td></tr>
+                <tr><td>2</td><td>Espresso</td><td><em>NULL</em></td></tr>
+                <tr><td>3</td><td>Mocha</td><td>4.00</td></tr>
+                <tr><td>4</td><td>Latte</td><td><em>NULL</em></td></tr>
+                <tr><td>5</td><td>Tea</td><td>6.00</td></tr>
+                <tr><td>6</td><td>Espresso</td><td><em>NULL</em></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+            <pre><code class="lang-tsql">SELECT COUNT(*) AS n_all, COUNT(tip_amt) AS n_tips, AVG(tip_amt) AS avg_tip
+FROM dbo.CoffeeOrders;</code></pre>
+          </figure>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1</legend>
+            <label class="quiz-option" data-feedback="AVG skips NULL values rather than dividing the sum 12.00 across all 6 rows."><input type="radio" name="m4-q1" value="a"> <code>6</code>, <code>3</code>, and <code>2.00</code></label>
+            <label class="quiz-option"><input type="radio" name="m4-q1" value="b"> <code>6</code>, <code>3</code>, and <code>4.00</code></label>
+            <label class="quiz-option" data-feedback="COUNT(tip_amt) skips rows where tip_amt is NULL."><input type="radio" name="m4-q1" value="c"> <code>6</code>, <code>6</code>, and <code>4.00</code></label>
+            <label class="quiz-option" data-feedback="COUNT(*) counts every row in the table regardless of NULL columns."><input type="radio" name="m4-q1" value="d"> <code>3</code>, <code>3</code>, and <code>4.00</code></label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="c"
+          data-explanation="WHERE keeps Approved rows (Ops 120+100=220, Sales 90, IT 200). HAVING SUM(amount) >= 200 drops Sales and returns IT (200) and Ops (220).">
+          <div class="quiz-q-num">2 · Predict Output</div>
+          <p class="quiz-prompt">Which rows does this query return against <code>dbo.ExpenseClaims</code>?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.ExpenseClaims</caption>
+              <thead><tr><th>claim_id</th><th>dept</th><th>status</th><th>amount</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Ops</td><td>Approved</td><td>120</td></tr>
+                <tr><td>2</td><td>Ops</td><td>Approved</td><td>100</td></tr>
+                <tr><td>3</td><td>Sales</td><td>Approved</td><td>90</td></tr>
+                <tr><td>4</td><td>Sales</td><td>Pending</td><td>250</td></tr>
+                <tr><td>5</td><td>IT</td><td>Approved</td><td>200</td></tr>
+                <tr><td>6</td><td>IT</td><td>Rejected</td><td>80</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+            <pre><code class="lang-tsql">SELECT dept, SUM(amount) AS total_amt
+FROM dbo.ExpenseClaims
+WHERE status = 'Approved'
+GROUP BY dept
+HAVING SUM(amount) &gt;= 200
+ORDER BY dept;</code></pre>
+          </figure>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 2</legend>
+            <label class="quiz-option" data-feedback="Pending and Rejected rows are filtered out by WHERE before grouping runs."><input type="radio" name="m4-q2" value="a"> IT (280), Ops (220), Sales (340)</label>
+            <label class="quiz-option" data-feedback="HAVING uses >= 200, so IT with an exact total of 200 is kept."><input type="radio" name="m4-q2" value="b"> Ops (220) only (IT excluded)</label>
+            <label class="quiz-option"><input type="radio" name="m4-q2" value="c"> IT (200) and Ops (220) only</label>
+            <label class="quiz-option" data-feedback="Sales's Pending claim (250) is dropped by WHERE, leaving Sales at 90."><input type="radio" name="m4-q2" value="d"> IT (200), Ops (220), Sales (90)</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="SUM(CASE WHEN channel = 'Direct' THEN nights ELSE 0 END) adds nights only for Direct bookings and returns 0 when a property has none."
+          data-wrong-hint="Use SUM to total nights conditionally and ELSE to supply 0 when the condition does not match.">
+          <div class="quiz-q-num">3 · Complete the Code</div>
+          <p class="quiz-prompt">Compute total <code>'Direct'</code> nights per property in <code>dbo.HotelBookings</code>, defaulting to <code>0</code> if a property has no direct bookings.</p>
+          <div class="fill-code">SELECT property_id,
+  <button type="button" class="fill-slot" data-blank="0" data-answer="SUM"></button>(CASE WHEN channel = 'Direct' THEN nights <button type="button" class="fill-slot" data-blank="1" data-answer="ELSE"></button> 0 END) AS direct_nights
+FROM dbo.HotelBookings
+GROUP BY property_id;</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="COUNT">COUNT</button>
+            <button type="button" class="fill-chip" data-token="ELSE">ELSE</button>
+            <button type="button" class="fill-chip" data-token="SUM">SUM</button>
+            <button type="button" class="fill-chip" data-token="THEN">THEN</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="d"
+          data-explanation="ROLLUP(line, shift) outputs 4 detail groups + 3 line subtotals (including the real NULL line subtotal with GROUPING_ID = 1) + 1 grand total (8 rows total), where the grand total has GROUPING_ID(line, shift) = 3.">
+          <div class="quiz-q-num">4 · Predict Output</div>
+          <p class="quiz-prompt">For <code>GROUP BY ROLLUP(line, shift)</code> on <code>dbo.FactoryShifts</code>, how many rows are returned and what is <code>GROUPING_ID(line, shift)</code> on the grand total row?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.FactoryShifts</caption>
+              <thead><tr><th>shift_id</th><th>line</th><th>shift</th><th>defects</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>L1</td><td>Day</td><td>2</td></tr>
+                <tr><td>2</td><td>L1</td><td>Night</td><td>4</td></tr>
+                <tr><td>3</td><td>L2</td><td>Day</td><td>1</td></tr>
+                <tr><td>4</td><td>L2</td><td>Day</td><td>3</td></tr>
+                <tr><td>5</td><td><em>NULL</em></td><td>Night</td><td>5</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 4</legend>
+            <label class="quiz-option" data-feedback="Rows 3 and 4 share (L2, Day), so there are 4 detail groups rather than 5."><input type="radio" name="m4-q4" value="a"> 9 rows, grand total <code>GROUPING_ID = 3</code></label>
+            <label class="quiz-option" data-feedback="Binary 11 represents two rolled-up columns, which equals 3 rather than 1."><input type="radio" name="m4-q4" value="b"> 8 rows, grand total <code>GROUPING_ID = 1</code></label>
+            <label class="quiz-option" data-feedback="ROLLUP includes the real NULL line in both detail rows and its line subtotal."><input type="radio" name="m4-q4" value="c"> 6 rows, grand total <code>GROUPING_ID = 2</code></label>
+            <label class="quiz-option"><input type="radio" name="m4-q4" value="d"> 8 rows, grand total <code>GROUPING_ID = 3</code></label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="GROUPING SETS takes an explicit list of parenthesized grouping tuples, with () producing the grand total."
+          data-wrong-hint="Use the two-word clause that accepts explicit lists of grouping combinations.">
+          <div class="quiz-q-num">5 · Complete the Code</div>
+          <p class="quiz-prompt">Produce totals by <code>(channel, quarter)</code>, by <code>(channel)</code>, and overall in a single query on <code>dbo.AdCampaigns</code>.</p>
+          <div class="fill-code">SELECT channel, quarter, SUM(spend) AS total_spend
+FROM dbo.AdCampaigns
+GROUP BY <button type="button" class="fill-slot" data-blank="0" data-answer="GROUPING"></button> <button type="button" class="fill-slot" data-blank="1" data-answer="SETS"></button> (
+  (channel, quarter),
+  (channel),
+  ()
+);</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="ROLLUP">ROLLUP</button>
+            <button type="button" class="fill-chip" data-token="SETS">SETS</button>
+            <button type="button" class="fill-chip" data-token="GROUPING">GROUPING</button>
+            <button type="button" class="fill-chip" data-token="CUBE">CUBE</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="reorder"
+          data-explanation="Valid written SQL clause order is SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY, and OFFSET-FETCH."
+          data-wrong-hint="Keep SELECT first, WHERE before GROUP BY, HAVING after GROUP BY, ORDER BY before OFFSET-FETCH.">
+          <div class="quiz-q-num">6 · Drag to Reorder</div>
+          <p class="quiz-prompt">Drag the SQL lines into valid written order to return the top 5 qualifying campaigns from <code>dbo.DonorGifts</code>.</p>
+          <ol class="reorder-list" data-reorder-list>
+            <li class="reorder-item" data-order="4"><code>GROUP BY campaign</code></li>
+            <li class="reorder-item" data-order="2"><code>FROM dbo.DonorGifts</code></li>
+            <li class="reorder-item" data-order="7"><code>OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY;</code></li>
+            <li class="reorder-item" data-order="5"><code>HAVING SUM(gift_amt) &gt;= 1000</code></li>
+            <li class="reorder-item" data-order="1"><code>SELECT campaign, SUM(gift_amt) AS raised</code></li>
+            <li class="reorder-item" data-order="3"><code>WHERE gift_year = 2026</code></li>
+            <li class="reorder-item" data-order="6"><code>ORDER BY raised DESC</code></li>
+          </ol>
+        </article>
+      </section>
+
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card is-prev" href="05-logical-query-processing.html"><span class="pager-dir">Previous</span><span class="pager-title">4.5 Logical Query Processing Order</span></a>
+        <a class="pager-card is-next" href="../ch05/index.html"><span class="pager-dir">Next Module</span><span class="pager-title">Module 5: Working with Text and Dates</span></a>
+      </nav>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

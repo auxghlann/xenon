@@ -329,11 +329,11 @@
   color: var(--status-err);
 }
 
-/* Practical Take — Distinct Light-Blue Editorial Callout */
+/* Practical Take — Forest Green Editorial Callout */
 .callout-take {
-  border: 1px solid var(--accent-border);
-  border-inline-start: 4px solid var(--accent);
-  background-color: var(--accent-soft);
+  border: 1px solid var(--card-green-bd);
+  border-inline-start: 4px solid var(--card-green);
+  background-color: var(--card-green-bg);
   box-shadow: var(--shadow-xs);
 }
 
@@ -342,7 +342,7 @@
   font-family: var(--font-display);
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--card-green);
   margin-block-end: var(--sp-2);
 }
 
@@ -660,15 +660,15 @@ details.disclosure:not([open])::details-content {
   margin-block: var(--sp-4);
 }
 
-/* Semantic variants: Go deeper, Into the rabbit hole, Key terms */
+/* Semantic variants: Go deeper (teal), Key terms (slate) */
 details.disclosure.is-go-deeper {
-  border-color: var(--accent-border);
-  border-inline-start: 4px solid var(--accent);
-  background-color: var(--accent-soft);
+  border-color: var(--card-teal-bd);
+  border-inline-start: 4px solid var(--card-teal);
+  background-color: var(--card-teal-bg);
 }
 
 details.disclosure.is-go-deeper:hover {
-  border-color: var(--accent);
+  border-color: var(--card-teal);
 }
 
 details.disclosure.is-go-deeper > summary {
@@ -676,7 +676,7 @@ details.disclosure.is-go-deeper > summary {
 }
 
 details.disclosure.is-go-deeper > summary::before {
-  background-color: var(--accent);
+  background-color: var(--card-teal);
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3 9 4.5-9 4.5-9-4.5Z'/%3E%3Cpath d='m3 12 9 4.5 9-4.5'/%3E%3Cpath d='m3 16.5 9 4.5 9-4.5'/%3E%3C/svg%3E");
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3 9 4.5-9 4.5-9-4.5Z'/%3E%3Cpath d='m3 12 9 4.5 9-4.5'/%3E%3Cpath d='m3 16.5 9 4.5 9-4.5'/%3E%3C/svg%3E");
 }
@@ -687,9 +687,9 @@ details.disclosure.is-go-deeper[open] > summary::before {
 
 details.disclosure.is-go-deeper > summary::after {
   content: "Explore";
-  border-color: var(--accent-border);
+  border-color: var(--card-teal-bd);
   background-color: var(--bg-elevated);
-  color: var(--accent);
+  color: var(--card-teal);
 }
 
 details.disclosure.is-go-deeper[open] > summary::after {
@@ -697,27 +697,27 @@ details.disclosure.is-go-deeper[open] > summary::after {
 }
 
 details.disclosure.is-go-deeper > summary:hover {
-  background-color: color-mix(in srgb, var(--accent) 8%, var(--accent-soft));
+  background-color: color-mix(in srgb, var(--card-teal) 8%, var(--card-teal-bg));
 }
 
 details.disclosure.is-go-deeper .disclosure-body {
   background-color: var(--bg-elevated);
-  border-block-start-color: var(--accent-border);
+  border-block-start-color: var(--card-teal-bd);
   border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 
 details.disclosure.is-key-terms {
-  border-color: var(--seq-1-bd);
-  border-inline-start: 4px solid var(--seq-4-bd);
-  background-color: var(--seq-1-bg);
+  border-color: var(--card-slate-bd);
+  border-inline-start: 4px solid var(--card-slate);
+  background-color: var(--card-slate-bg);
 }
 
 details.disclosure.is-key-terms:hover {
-  border-color: var(--accent);
+  border-color: var(--card-slate);
 }
 
 details.disclosure.is-key-terms > summary::before {
-  background-color: var(--seq-4-fg);
+  background-color: var(--card-slate);
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2Z'/%3E%3Cpath d='M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7Z'/%3E%3C/svg%3E");
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2Z'/%3E%3Cpath d='M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7Z'/%3E%3C/svg%3E");
 }
@@ -728,9 +728,9 @@ details.disclosure.is-key-terms[open] > summary::before {
 
 details.disclosure.is-key-terms > summary::after {
   content: "Show terms";
-  border-color: var(--seq-1-bd);
+  border-color: var(--card-slate-bd);
   background-color: var(--bg-elevated);
-  color: var(--seq-4-fg);
+  color: var(--card-slate);
 }
 
 details.disclosure.is-key-terms[open] > summary::after {
@@ -738,12 +738,12 @@ details.disclosure.is-key-terms[open] > summary::after {
 }
 
 details.disclosure.is-key-terms > summary:hover {
-  background-color: var(--seq-2-bg);
+  background-color: color-mix(in srgb, var(--card-slate) 8%, var(--card-slate-bg));
 }
 
 details.disclosure.is-key-terms .disclosure-body {
   background-color: var(--bg-elevated);
-  border-block-start-color: var(--seq-1-bd);
+  border-block-start-color: var(--card-slate-bd);
   border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 

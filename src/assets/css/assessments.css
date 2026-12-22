@@ -321,10 +321,10 @@
   accent-color: var(--status-ok);
 }
 
-/* High-Affordance Prediction-Before-Reveal Card (Pure CSS Counters) */
+/* High-Affordance Prediction-Before-Reveal Card (Warm Amber) */
 .predict-box {
   margin-block: var(--sp-7);
-  border: 1.5px solid var(--accent-border);
+  border: 1.5px solid var(--card-amber-bd);
   border-radius: var(--radius-lg);
   background-color: var(--bg-elevated);
   box-shadow: var(--shadow-sm);
@@ -338,12 +338,12 @@
   flex-wrap: wrap;
   gap: var(--sp-2);
   padding: 0.62rem var(--sp-5);
-  background-color: var(--accent-soft);
-  border-block-end: 1px solid var(--accent-border);
+  background-color: var(--card-amber-bg);
+  border-block-end: 1px solid var(--card-amber-bd);
   font-family: var(--font-display);
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--card-amber);
   margin: 0;
 }
 
@@ -394,9 +394,9 @@
   width: 1.65rem;
   height: 1.65rem;
   border-radius: var(--radius-sm);
-  border: 1.5px solid var(--accent-border);
-  background-color: var(--accent-soft);
-  color: var(--accent);
+  border: 1.5px solid var(--card-amber-bd);
+  background-color: var(--card-amber-bg);
+  color: var(--card-amber);
   font-family: var(--font-display);
   font-size: 0.75rem;
   font-weight: 700;
@@ -414,13 +414,13 @@
   transform: translateY(-50%);
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--accent);
-  opacity: 0.82;
+  color: var(--card-amber);
+  opacity: 0.88;
 }
 
 .predict-btn:hover {
-  border-color: var(--accent);
-  background-color: var(--accent-soft);
+  border-color: var(--card-amber);
+  background-color: var(--card-amber-bg);
   box-shadow: var(--shadow-sm);
   transform: translateX(2px);
 }
@@ -430,8 +430,8 @@
 }
 
 .predict-btn:hover::before {
-  background-color: var(--accent);
-  border-color: var(--accent);
+  background-color: var(--card-amber);
+  border-color: var(--card-amber);
   color: var(--accent-fg);
 }
 
@@ -617,6 +617,32 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--sp-2);
+}
+
+.quiz-table-wrap {
+  margin-block: var(--sp-2) var(--sp-4);
+  border-radius: var(--radius-sm);
+}
+
+.quiz-data-table {
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.quiz-data-table th,
+.quiz-data-table td {
+  padding: 0.42rem 0.7rem;
+}
+
+.quiz-data-table caption {
+  text-align: left;
+  padding: 0.42rem 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background-color: var(--bg-subtle);
+  border-block-end: 1px solid var(--border-subtle);
 }
 
 @media (max-width: 40rem) {

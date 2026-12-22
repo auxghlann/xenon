@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>8.6 Keyset Pagination and Pivoting | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch08" data-unit="unit-8-6" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-8-6">
+        <div class="unit-meta-line"><span>~12 min read</span></div>
+        <h1 id="h-unit-8-6">Keyset Pagination and Pivoting</h1>
+
+        <p class="lede">
+          This lesson covers keyset pagination as an alternative to <code>OFFSET-FETCH</code> for ordered paging, and compares conditional aggregation with T-SQL <code>PIVOT</code> and <code>UNPIVOT</code> for reshaping rows and columns.
+        </p>
+
+        <h2 class="unit-subhead">1. Comparing OFFSET-FETCH and Keyset Pagination</h2>
+        <p>
+          In Module 2, you paged ordered results using <code>OFFSET n ROWS FETCH NEXT p ROWS ONLY</code>. On deep pages, the engine still reads and discards the skipped rows, and concurrent inserts or deletes can cause duplicate or missing rows between page loads.
+        </p>
+        <p>
+          <strong>Keyset pagination</strong> (also called the seek method) avoids row offsets by filtering directly against the final sort-key tuple returned on the previous page, using a unique tie-breaker column such as <code>metric_id</code>.
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Behavior</th><th>OFFSET-FETCH</th><th>Keyset Pagination</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Deep page speed</td><td>Slower as offset grows</td><td>Consistent seek with supporting index</td></tr>
+              <tr><td>Concurrent inserts/deletes</td><td>Rows can shift or repeat</td><td>Anchored to last seen row key</td></tr>
+              <tr><td>Jump to arbitrary page 47</td><td>Supported</td><td>Not supported (sequential Next/Prev only)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Cursor Trace: Page 1 to Page 2 on Tied Dates</h2>
+        <p>
+          With a page size of <code>3</code> sorted by <code>(metric_date ASC, metric_id ASC)</code>, Page 1 ends at <code>('2026-04-02', 2)</code>. Notice that two later rows (<code>id 3</code> and <code>id 7</code>) share that exact same date.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Keyset Page 1 and Page 2</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Page 1 (3 rows)
+SELECT TOP (3) metric_id, region, metric_date, revenue
+FROM dbo.DailyMetrics
+ORDER BY metric_date ASC, metric_id ASC;
+
+-- Page 2 (after final Page 1 key: metric_date='2026-04-02', metric_id=2)
+SELECT TOP (3) metric_id, region, metric_date, revenue
+FROM dbo.DailyMetrics
+WHERE metric_date &gt; '2026-04-02'
+   OR (metric_date = '2026-04-02' AND metric_id &gt; 2)
+ORDER BY metric_date ASC, metric_id ASC;</code></pre>
+        </figure>
+
+        <p>Trace of the full ordered sequence (10 rows) comparing <code>WHERE metric_date &gt; '2026-04-02'</code> alone against the full tie-broken keyset filter:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>metric_id</th><th>region</th><th>metric_date</th><th>revenue</th><th>date &gt; '04-02' only?</th><th>Keyset filter result</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>North</td><td>2026-04-01</td><td>100</td><td>No</td><td>Page 1 (row 1)</td></tr>
+              <tr><td>6</td><td>South</td><td>2026-04-01</td><td>120</td><td>No</td><td>Page 1 (row 2)</td></tr>
+              <tr><td>2</td><td>North</td><td>2026-04-02</td><td>150</td><td>No</td><td>Page 1 (cursor end)</td></tr>
+              <tr><td><strong>3</strong></td><td>North</td><td>2026-04-02</td><td>200</td><td><strong>Skipped!</strong></td><td><strong>Page 2 (row 1)</strong></td></tr>
+              <tr><td><strong>7</strong></td><td>South</td><td>2026-04-02</td><td>80</td><td><strong>Skipped!</strong></td><td><strong>Page 2 (row 2)</strong></td></tr>
+              <tr><td>4</td><td>North</td><td>2026-04-03</td><td>50</td><td>Match</td><td>Page 2 (row 3)</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>Page 3+ (4 rows remain)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Exact 3 rows returned by Page 2:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>metric_id</th><th>region</th><th>metric_date</th><th>revenue</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>3</td><td>North</td><td>2026-04-02</td><td>200</td></tr>
+              <tr><td>7</td><td>South</td><td>2026-04-02</td><td>80</td></tr>
+              <tr><td>4</td><td>North</td><td>2026-04-03</td><td>50</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Pivoting: Conditional Aggregation vs. PIVOT</h2>
+        <p>
+          Pivoting rotates distinct row values (such as <code>Web</code> and <code>Store</code> in <code>channel</code>) into separate columns. Approach A uses portable SQL conditional aggregation; Approach B uses T-SQL's <code>PIVOT</code> operator.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Approach A: Conditional Aggregation</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT region,
+       SUM(CASE WHEN channel = 'Web'   THEN revenue ELSE 0 END) AS Web,
+       SUM(CASE WHEN channel = 'Store' THEN revenue ELSE 0 END) AS Store
+FROM dbo.DailyMetrics
+GROUP BY region
+ORDER BY region;</code></pre>
+        </figure>
+
+        <p>Exact output of Approach A:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>region</th><th>Web</th><th>Store</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>North</td><td>300</td><td>500</td></tr>
+              <tr><td>South</td><td>570</td><td>180</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Approach B: PIVOT Operator</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT region,
+       ISNULL([Web], 0)   AS Web,
+       ISNULL([Store], 0) AS Store
+FROM (
+  SELECT region, channel, revenue
+  FROM dbo.DailyMetrics
+) AS src
+PIVOT (
+  SUM(revenue) FOR channel IN ([Web], [Store])
+) AS p
+ORDER BY region;</code></pre>
+        </figure>
+
+        <p>Exact output of Approach B (identical summary):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>region</th><th>Web</th><th>Store</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>North</td><td>300</td><td>500</td></tr>
+              <tr><td>South</td><td>570</td><td>180</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">4. Unpivoting Columns Back into Rows</h2>
+        <p>
+          To reverse a pivot (turn columns <code>Web</code> and <code>Store</code> back into one row per channel), T-SQL supports both <code>UNPIVOT</code> and <code>CROSS APPLY (VALUES ...)</code>. Unlike <code>UNPIVOT</code> (which drops <code>NULL</code> values automatically), <code>CROSS APPLY</code> preserves full control over nulls and works with multiple value columns at once.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Unpivoting Pivoted Channel Columns Back to Rows</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">WITH Pivoted AS (
+  SELECT region,
+         SUM(CASE WHEN channel = 'Web'   THEN revenue ELSE 0 END) AS Web,
+         SUM(CASE WHEN channel = 'Store' THEN revenue ELSE 0 END) AS Store
+  FROM dbo.DailyMetrics
+  GROUP BY region
+)
+SELECT p.region, v.channel, v.revenue
+FROM Pivoted AS p
+CROSS APPLY (
+  VALUES ('Store', p.Store), ('Web', p.Web)
+) AS v(channel, revenue)
+ORDER BY p.region, v.channel;</code></pre>
+        </figure>
+
+        <p>Exact 4-row unpivoted output:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>region</th><th>channel</th><th>revenue</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>North</td><td>Store</td><td>500</td></tr>
+              <tr><td>North</td><td>Web</td><td>300</td></tr>
+              <tr><td>South</td><td>Store</td><td>180</td></tr>
+              <tr><td>South</td><td>Web</td><td>570</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">In the keyset Page 2 query, which rows are silently lost if you omit <code>OR (metric_date = '2026-04-02' AND metric_id &gt; 2)</code> and filter only <code>WHERE metric_date &gt; '2026-04-02'</code>?</p>
+          <div class="predict-options" role="group" aria-label="Keyset tie-breaker prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. Rows 3 and 7 share metric_date = '2026-04-02' after metric_id = 2, so strict > on date alone skips both of them.">metric_id 3 and metric_id 7</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="metric_id 2 was already returned as the final row of Page 1 and should not repeat.">metric_id 2 only</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="metric_id 4 occurs on 2026-04-03, which still matches metric_date > '2026-04-02'.">metric_id 4 and metric_id 5</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Why conditional aggregation is usually easier to maintain than PIVOT</summary>
+          <div class="disclosure-body">
+            <p>
+              <code>PIVOT</code> implicitly groups by every unmentioned column from its source input, so referencing the base table directly breaks aggregation unless you wrap only the three needed columns in a derived table or CTE. Conditional aggregation works on every SQL dialect, defaults missing cells with <code>ELSE 0</code> directly, and lets you compute several aggregates (such as sum and count) in one pass.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Index the Keyset Tuple and Prefer Explicit Pivoting</span>
+          <p>
+            Back every keyset query with a composite index matching <code>ORDER BY (sort_col, unique_id)</code> so deep pages remain fast. When pivoting reports, default to <code>SUM(CASE WHEN ...)</code> for readability and portability, and use <code>CROSS APPLY (VALUES ...)</code> whenever unpivoting wide columns.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Keyset pagination replaces row offsets with a deterministic, tie-broken <code>WHERE</code> filter anchored to the previous page's final key. Conditional aggregation and <code>PIVOT</code> both turn row categories into columns, while <code>UNPIVOT</code> and <code>CROSS APPLY (VALUES ...)</code> rotate columns back into rows.
+          </p>
+          <p>
+            Lesson 8.7 checks everything from Module 8 across six interactive challenges.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Keyset pagination</strong>: Cursor-based paging using a tie-broken predicate (<code>col &gt; last_col OR (col = last_col AND id &gt; last_id)</code>) instead of numeric row offsets.</li>
+                <li><strong>Conditional aggregation</strong>: Pivoting rows into columns by wrapping <code>CASE WHEN</code> expressions inside aggregate functions.</li>
+                <li><strong>PIVOT / UNPIVOT</strong>: T-SQL operators that rotate unique row values into columns (<code>PIVOT</code>) or columns back into rows (<code>UNPIVOT</code>).</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-8-6">
+          <div class="quick-check-head">
+            <h2 id="qc-8-6">Quick Check · 8.6</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="After cursor (2026-07-02, 202), row 203 shares 2026-07-02 with item_id > 202, and row 204 follows on 2026-07-03.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">Which 2 rows does this keyset query return from <code>dbo.PageItems</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.PageItems</caption>
+                <thead><tr><th>item_id</th><th>updated_on</th><th>label</th></tr></thead>
+                <tbody>
+                  <tr><td>201</td><td>2026-07-01</td><td>Alpha</td></tr>
+                  <tr><td>202</td><td>2026-07-02</td><td>Beta</td></tr>
+                  <tr><td>203</td><td>2026-07-02</td><td>Gamma</td></tr>
+                  <tr><td>204</td><td>2026-07-03</td><td>Delta</td></tr>
+                  <tr><td>205</td><td>2026-07-04</td><td>Epsilon</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+              <pre><code class="lang-tsql">SELECT TOP (2) item_id, label
+FROM dbo.PageItems
+WHERE updated_on &gt; '2026-07-02'
+   OR (updated_on = '2026-07-02' AND item_id &gt; 202)
+ORDER BY updated_on ASC, item_id ASC;</code></pre>
+            </figure>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 8.6 Question 1</legend>
+              <label class="quiz-option" data-feedback="Rows 204 and 205 match updated_on > '2026-07-02', which omits tied row 203."><input type="radio" name="m86-q1" value="a"> <code>204</code> (Delta) and <code>205</code> (Epsilon)</label>
+              <label class="quiz-option"><input type="radio" name="m86-q1" value="b"> <code>203</code> (Gamma) and <code>204</code> (Delta)</label>
+              <label class="quiz-option" data-feedback="Row 202 is excluded by item_id > 202 so the prior page cursor does not repeat."><input type="radio" name="m86-q1" value="c"> <code>202</code> (Beta) and <code>203</code> (Gamma)</label>
+              <label class="quiz-option" data-feedback="Row 201 precedes 2026-07-02 and is already on Page 1."><input type="radio" name="m86-q1" value="d"> <code>201</code> (Alpha) and <code>203</code> (Gamma)</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Wrap CASE WHEN tier = 'High' THEN cnt ELSE 0 END inside SUM to pivot High counts per department cleanly."
+            data-wrong-hint="Use SUM for totaling counts and CASE ... END to match each tier label.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Pivot <code>dbo.TicketBatches</code> by <code>tier</code> (<code>'High'</code> and <code>'Low'</code>) using conditional aggregation.</p>
+            <div class="fill-code">SELECT dept,
+       <button type="button" class="fill-slot" data-blank="0" data-answer="SUM"></button>(<button type="button" class="fill-slot" data-blank="1" data-answer="CASE"></button> WHEN tier = 'High' THEN cnt ELSE 0 <button type="button" class="fill-slot" data-blank="2" data-answer="END"></button>) AS high_cnt,
+       SUM(CASE WHEN tier = 'Low'  THEN cnt ELSE 0 END) AS low_cnt
+FROM dbo.TicketBatches
+GROUP BY dept;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="COUNT">COUNT</button>
+              <button type="button" class="fill-chip" data-token="SUM">SUM</button>
+              <button type="button" class="fill-chip" data-token="IF">IF</button>
+              <button type="button" class="fill-chip" data-token="END">END</button>
+              <button type="button" class="fill-chip" data-token="CASE">CASE</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="05-topn-dedup-and-percent-of-total.html"><span class="pager-dir">Previous</span><span class="pager-title">8.5 Top-N, Deduplication, and Percent-of-Total</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-8-6" href="07-quiz-and-practice.html"><span class="pager-dir">Next</span><span class="pager-title">8.7 Knowledge Check</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>6.1 Keys, Relationships, and INNER JOIN | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch06" data-unit="unit-6-1" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-6-1">
+        <div class="unit-meta-line"><span>~12 min read</span></div>
+        <h1 id="h-unit-6-1">Keys, Relationships, and <code>INNER JOIN</code></h1>
+
+        <p class="lede">
+          This lesson introduces primary keys, foreign keys, and table relationships, then shows how <code>INNER JOIN</code> matches rows across tables using <code>ON</code> conditions, table aliases, and qualified column names.
+        </p>
+
+        <h2 class="unit-subhead">1. Setup: The Module 6 Schema</h2>
+        <p>
+          Every example in Module 6 uses three tables: <code>dbo.Departments</code> (5 rows), <code>dbo.Employees</code> (6 rows), and <code>dbo.ProjectAssignments</code> (7 rows). Notice that departments <code>40</code> and <code>50</code> have no employees, employee <code>106</code> has <code>dept_id = NULL</code>, and some employees hold multiple project assignments.
+        </p>
+
+        <details class="disclosure">
+          <summary>Copy-paste setup script: Departments, Employees, and ProjectAssignments</summary>
+          <div class="disclosure-body">
+            <figure class="code-figure" style="margin-block:0">
+              <div class="code-header">
+                <span class="code-label">T-SQL · Create and Seed Module 6 Tables</span>
+                <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+              </div>
+              <pre><code class="lang-tsql">CREATE TABLE dbo.Departments (
+  dept_id   INT           NOT NULL PRIMARY KEY,
+  dept_name VARCHAR(30)   NOT NULL,
+  budget    DECIMAL(10,2) NOT NULL
+);
+
+CREATE TABLE dbo.Employees (
+  emp_id     INT           NOT NULL PRIMARY KEY,
+  emp_name   VARCHAR(30)   NOT NULL,
+  dept_id    INT           NULL REFERENCES dbo.Departments(dept_id),
+  manager_id INT           NULL REFERENCES dbo.Employees(emp_id),
+  salary     DECIMAL(10,2) NOT NULL,
+  hire_date  DATE          NOT NULL
+);
+
+CREATE TABLE dbo.ProjectAssignments (
+  assignment_id INT         NOT NULL PRIMARY KEY,
+  emp_id        INT         NOT NULL REFERENCES dbo.Employees(emp_id),
+  project_code  VARCHAR(10) NOT NULL,
+  allocated_hrs INT         NOT NULL,
+  role_name     VARCHAR(25) NOT NULL
+);
+
+INSERT INTO dbo.Departments (dept_id, dept_name, budget)
+VALUES
+  (10, 'Engineering', 400000.00),
+  (20, 'Data',        250000.00),
+  (30, 'Security',    180000.00),
+  (40, 'Legal',       120000.00),
+  (50, 'Research',    150000.00);
+
+INSERT INTO dbo.Employees (emp_id, emp_name, dept_id, manager_id, salary, hire_date)
+VALUES
+  (101, 'Maya Lin',    10,   NULL, 130000.00, '2022-03-01'),
+  (102, 'Devon Cole',  10,   101,  110000.00, '2023-01-15'),
+  (103, 'Priya Nair',  20,   101,  125000.00, '2022-07-10'),
+  (104, 'Sam Ortiz',   20,   103,   95000.00, '2024-02-20'),
+  (105, 'Tessa Ward',  30,   101,  105000.00, '2023-09-05'),
+  (106, 'Noah Grant',  NULL, 103,   90000.00, '2025-01-12');
+
+INSERT INTO dbo.ProjectAssignments (assignment_id, emp_id, project_code, allocated_hrs, role_name)
+VALUES
+  (1, 101, 'ATLAS', 20, 'Lead'),
+  (2, 101, 'NOVA',  10, 'Reviewer'),
+  (3, 102, 'ATLAS', 35, 'Builder'),
+  (4, 103, 'ORION', 25, 'Lead'),
+  (5, 103, 'ATLAS', 15, 'Analyst'),
+  (6, 103, 'NOVA',  10, 'Reviewer'),
+  (7, 104, 'ORION', 30, 'Builder');</code></pre>
+            </figure>
+          </div>
+        </details>
+
+        <p>All 5 rows of <code>dbo.Departments</code>:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>dept_id</th><th>dept_name</th><th>budget</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>10</td><td>Engineering</td><td>400000.00</td></tr>
+              <tr><td>20</td><td>Data</td><td>250000.00</td></tr>
+              <tr><td>30</td><td>Security</td><td>180000.00</td></tr>
+              <tr><td>40</td><td>Legal</td><td>120000.00</td></tr>
+              <tr><td>50</td><td>Research</td><td>150000.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Preview of the first 5 rows of <code>dbo.Employees</code> (row <code>106</code>, Noah Grant, has <code>dept_id = NULL</code> and <code>manager_id = 103</code>):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>emp_id</th><th>emp_name</th><th>dept_id</th><th>manager_id</th><th>salary</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>101</td><td>Maya Lin</td><td>10</td><td><em>NULL</em></td><td>130000.00</td></tr>
+              <tr><td>102</td><td>Devon Cole</td><td>10</td><td>101</td><td>110000.00</td></tr>
+              <tr><td>103</td><td>Priya Nair</td><td>20</td><td>101</td><td>125000.00</td></tr>
+              <tr><td>104</td><td>Sam Ortiz</td><td>20</td><td>103</td><td>95000.00</td></tr>
+              <tr><td>105</td><td>Tessa Ward</td><td>30</td><td>101</td><td>105000.00</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Keys and Relationships</h2>
+        <p>
+          A <strong>primary key (PK)</strong> uniquely identifies every row in a table and cannot hold <code>NULL</code>. Here, <code>dept_id</code> uniquely identifies each department, and <code>emp_id</code> uniquely identifies each employee.
+        </p>
+        <p>
+          A <strong>foreign key (FK)</strong> is a column (or group of columns) that references a primary key or unique key in another table, or in the same table. In <code>dbo.Employees</code>, <code>dept_id</code> references <code>dbo.Departments(dept_id)</code>, preventing invalid department IDs like <code>99</code>.
+        </p>
+        <p>
+          Keys define three relationship shapes, called <strong>cardinality</strong>:
+        </p>
+        <ul>
+          <li><strong>One-to-one (1:1)</strong>: At most one row in Table A matches one row in Table B (for example, an employee row and an optional security-badge profile keyed by <code>emp_id</code>).</li>
+          <li><strong>One-to-many (1:M)</strong>: One row in Table A matches zero, one, or many rows in Table B. One department has many employees, while each employee belongs to at most one department.</li>
+          <li><strong>Many-to-many (M:M)</strong>: Rows on both sides match multiple rows on the other side. One employee works on many projects, and one project has many employees, linked through a <strong>bridge (junction) table</strong> like <code>dbo.ProjectAssignments</code>.</li>
+        </ul>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 6.1 · Keys, Relationships, and INNER JOIN Row Matching</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 220" role="img" aria-labelledby="svg-t-61 svg-d-61">
+              <title id="svg-t-61">Schema relationships and INNER JOIN row matching</title>
+              <desc id="svg-d-61">Diagram showing Departments (1) connected to Employees (M) and Employees (1) connected to ProjectAssignments (M), with unmatched rows highlighted as dropped by INNER JOIN.</desc>
+
+              <rect x="18" y="20" width="196" height="156" rx="8" class="svg-box"/>
+              <rect x="18" y="20" width="196" height="32" rx="8" class="svg-box-accent"/>
+              <text x="116" y="41" text-anchor="middle" class="svg-title svg-text-accent">dbo.Departments</text>
+              <text x="30" y="72" class="svg-mono-sm">PK  10  Engineering</text>
+              <text x="30" y="94" class="svg-mono-sm">    20  Data</text>
+              <text x="30" y="116" class="svg-mono-sm">    30  Security</text>
+              <line x1="28" y1="128" x2="204" y2="128" class="svg-line-subtle"/>
+              <text x="30" y="146" class="svg-mono-sm svg-text-err">    40  Legal (0 match)</text>
+              <text x="30" y="164" class="svg-mono-sm svg-text-err">    50  Research (0)</text>
+
+              <rect x="282" y="20" width="212" height="176" rx="8" class="svg-box"/>
+              <rect x="282" y="20" width="212" height="32" rx="8" class="svg-box-accent"/>
+              <text x="388" y="41" text-anchor="middle" class="svg-title svg-text-accent">dbo.Employees</text>
+              <text x="294" y="72" class="svg-mono-sm">101  Maya     dept=10</text>
+              <text x="294" y="92" class="svg-mono-sm">102  Devon    dept=10</text>
+              <text x="294" y="112" class="svg-mono-sm">103  Priya    dept=20</text>
+              <text x="294" y="132" class="svg-mono-sm">104  Sam      dept=20</text>
+              <text x="294" y="152" class="svg-mono-sm">105  Tessa    dept=30</text>
+              <line x1="292" y1="164" x2="484" y2="164" class="svg-line-subtle"/>
+              <text x="294" y="182" class="svg-mono-sm svg-text-err">106  Noah     dept=NULL</text>
+
+              <rect x="558" y="20" width="184" height="136" rx="8" class="svg-box"/>
+              <rect x="558" y="20" width="184" height="32" rx="8" class="svg-box-accent"/>
+              <text x="650" y="41" text-anchor="middle" class="svg-title svg-text-accent">ProjectAssignments</text>
+              <text x="570" y="72" class="svg-mono-sm">emp=101  ATLAS, NOVA</text>
+              <text x="570" y="94" class="svg-mono-sm">emp=102  ATLAS</text>
+              <text x="570" y="116" class="svg-mono-sm">emp=103  ORION, +2</text>
+              <text x="570" y="138" class="svg-mono-sm">emp=104  ORION</text>
+
+              <line x1="214" y1="88" x2="282" y2="88" class="svg-line-ok"/>
+              <text x="224" y="80" class="svg-label svg-text-ok">1</text>
+              <text x="266" y="80" class="svg-label svg-text-ok">M</text>
+
+              <line x1="494" y1="88" x2="558" y2="88" class="svg-line-accent"/>
+              <text x="504" y="80" class="svg-label svg-text-accent">1</text>
+              <text x="540" y="80" class="svg-label svg-text-accent">M</text>
+
+              <rect x="18" y="198" width="210" height="18" rx="4" class="svg-box-err"/>
+              <text x="123" y="211" text-anchor="middle" class="svg-muted svg-text-err">Unmatched: dropped by INNER JOIN</text>
+              <text x="650" y="178" text-anchor="middle" class="svg-muted">FK: emp_id -&gt; Employees</text>
+              <text x="650" y="194" text-anchor="middle" class="svg-muted">M:M bridge to projects</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            <code>INNER JOIN</code> keeps only pairs where the join condition evaluates to <code>TRUE</code>. Departments <code>40</code> and <code>50</code> and employee <code>106</code> (<code>dept_id = NULL</code>) have no match, so they disappear.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">3. How INNER JOIN Matches Rows</h2>
+        <p>
+          Conceptually, an <strong><code>INNER JOIN</code></strong> works in two logical steps. First, it pairs every row from the left table with every row from the right table (a Cartesian pairing: <code>6 x 5 = 30</code> candidate pairs here). Second, it evaluates the <code>ON</code> condition on each pair and keeps only pairs where that condition returns <code>TRUE</code>.
+        </p>
+        <p>
+          Here is a slice of that intermediate evaluation for <code>e.dept_id = d.dept_id</code> (30 candidate pairs exist in total):
+        </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>e.emp_id</th><th>e.dept_id</th><th>d.dept_id</th><th>e.dept_id = d.dept_id</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>101</td><td>10</td><td>10</td><td><code>TRUE</code></td><td>Kept (Maya + Engineering)</td></tr>
+              <tr><td>101</td><td>10</td><td>20</td><td><code>FALSE</code></td><td>Dropped</td></tr>
+              <tr><td>103</td><td>20</td><td>20</td><td><code>TRUE</code></td><td>Kept (Priya + Data)</td></tr>
+              <tr><td>106</td><td><em>NULL</em></td><td>10</td><td><code>UNKNOWN</code></td><td>Dropped</td></tr>
+              <tr><td>...</td><td>...</td><td>40 (Legal)</td><td><code>FALSE</code> / <code>UNKNOWN</code></td><td>Dropped (0 matches)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Because both tables contain a column named <code>dept_id</code>, SQL requires you to <strong>qualify</strong> ambiguous column names with the table name or a short <strong>table alias</strong> (such as <code>e</code> for <code>dbo.Employees</code> and <code>d</code> for <code>dbo.Departments</code>). Qualifying every column makes multi-table queries clear at a glance.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · INNER JOIN with Table Aliases</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  e.emp_id,
+  e.emp_name,
+  d.dept_name
+FROM dbo.Employees AS e
+INNER JOIN dbo.Departments AS d
+  ON e.dept_id = d.dept_id
+ORDER BY e.emp_id;</code></pre>
+        </figure>
+
+        <p>Exact result (5 rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>emp_id</th><th>emp_name</th><th>dept_name</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>Maya Lin</td><td>Engineering</td></tr>
+              <tr><td>102</td><td>Devon Cole</td><td>Engineering</td></tr>
+              <tr><td>103</td><td>Priya Nair</td><td>Data</td></tr>
+              <tr><td>104</td><td>Sam Ortiz</td><td>Data</td></tr>
+              <tr><td>105</td><td>Tessa Ward</td><td>Security</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Employee <code>106</code> (Noah Grant) is missing because <code>NULL = d.dept_id</code> evaluates to <code>UNKNOWN</code> under three-valued logic (Module 3). Departments <code>40</code> and <code>50</code> are missing because no employee holds those department IDs.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">In the query above, what happens if you omit the alias and write <code>SELECT emp_id, dept_id, dept_name</code> instead of <code>e.dept_id</code>?</p>
+          <div class="predict-options" role="group" aria-label="Ambiguous column name prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL does not pick a table arbitrarily when two tables contain the exact same column name.">SQL Server picks <code>dept_id</code> from the left table automatically</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Both dbo.Employees and dbo.Departments expose a column named dept_id, so SQL Server raises an 'Ambiguous column name' error.">SQL Server throws an ambiguous column name error</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Duplicate column names in SELECT do not return NULL; compilation stops before execution.">The query runs and prints <code>NULL</code> for <code>dept_id</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">4. Modern JOIN ... ON vs. Legacy Comma Joins</h2>
+        <p>
+          Older SQL scripts sometimes list tables separated by commas in <code>FROM</code> and place the join condition inside <code>WHERE</code>. That query returns the exact same 5 rows shown above, yet modern <code>INNER JOIN ... ON</code> syntax is safer to write and review.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Legacy Comma Join (Same 5 Rows)</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT e.emp_id, e.emp_name, d.dept_name
+FROM dbo.Employees AS e, dbo.Departments AS d
+WHERE e.dept_id = d.dept_id
+ORDER BY e.emp_id;</code></pre>
+        </figure>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Why modern JOIN ... ON replaced comma syntax</summary>
+          <div class="disclosure-body">
+            <ul>
+              <li><strong>Missing join condition protection:</strong> If you delete one line from a comma join's <code>WHERE</code> clause, SQL silently returns all 30 Cartesian pairs. With <code>INNER JOIN</code>, omitting <code>ON</code> is a compile-time syntax error.</li>
+              <li><strong>Clear separation of concerns:</strong> Keeping join rules inside <code>ON</code> and row filters inside <code>WHERE</code> makes multi-table queries easier to debug and review.</li>
+              <li><strong>Consistent outer-join syntax:</strong> Outer joins (Lesson 6.2) require explicit <code>LEFT</code>, <code>RIGHT</code>, or <code>FULL OUTER JOIN ... ON</code> syntax in standard SQL.</li>
+              <li><strong>Explicit <code>INNER</code> keyword:</strong> Bare <code>JOIN</code> defaults to <code>INNER JOIN</code>, but writing <code>INNER JOIN</code> removes doubt when mixing inner and outer joins.</li>
+            </ul>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Always Qualify Every Column</span>
+          <p>
+            Give every joined table a short, readable alias (<code>e</code>, <code>d</code>, <code>pa</code>) and qualify every column in <code>SELECT</code>, <code>ON</code>, <code>WHERE</code>, and <code>ORDER BY</code>. Adding a column to one table later can otherwise break an unqualified query with an ambiguity error.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Primary and foreign keys define 1:1, 1:M, and M:M relationships (using bridge tables for M:M). <code>INNER JOIN ... ON</code> pairs rows where the join condition evaluates to <code>TRUE</code> and drops unmatched rows, including rows with <code>NULL</code> join keys. Always use explicit <code>INNER JOIN ... ON</code> syntax and table-qualified column names.
+          </p>
+          <p>
+            Often you want to keep unmatched rows instead of dropping them, such as listing empty departments alongside staffed ones. Lesson 6.2 covers outer joins, <code>CROSS JOIN</code>, and the <code>ON</code> vs. <code>WHERE</code> filtering trap.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Primary key (PK)</strong>: Column or column combination that uniquely identifies each row in a table and disallows <code>NULL</code>.</li>
+                <li><strong>Foreign key (FK)</strong>: Column or column combination whose non-NULL values must match a primary or unique key in a referenced table.</li>
+                <li><strong>Cardinality</strong>: The numeric relationship between rows of two tables, typically 1:1, 1:M, or M:M.</li>
+                <li><strong>Bridge (junction) table</strong>: An intermediate table holding two foreign keys to represent a many-to-many relationship.</li>
+                <li><strong>INNER JOIN</strong>: Join returning only row pairs for which the <code>ON</code> condition evaluates to <code>TRUE</code>.</li>
+                <li><strong>Table alias</strong>: Short temporary name assigned to a table in <code>FROM</code> to qualify columns clearly.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-6-1">
+          <div class="quick-check-head">
+            <h2 id="qc-6-1">Quick Check · 6.1</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="Aria (1), Ben (1), and Cleo (2) match clubs Robotics and Chess. Drew has club_id = NULL and clubs 3 and 4 have no members, so INNER JOIN drops them, returning 3 rows.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">How many rows does an <code>INNER JOIN</code> on <code>m.club_id = c.club_id</code> return for these two tables?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.Clubs</caption>
+                <thead><tr><th>club_id</th><th>club_name</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>Robotics</td></tr>
+                  <tr><td>2</td><td>Chess</td></tr>
+                  <tr><td>3</td><td>Drama</td></tr>
+                  <tr><td>4</td><td>Debate</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.Members</caption>
+                <thead><tr><th>member_id</th><th>member_name</th><th>club_id</th></tr></thead>
+                <tbody>
+                  <tr><td>11</td><td>Aria</td><td>1</td></tr>
+                  <tr><td>12</td><td>Ben</td><td>1</td></tr>
+                  <tr><td>13</td><td>Cleo</td><td>2</td></tr>
+                  <tr><td>14</td><td>Drew</td><td><em>NULL</em></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 6.1 Question 1</legend>
+              <label class="quiz-option" data-feedback="2 rows would count distinct matched clubs, not matched member-club pairs."><input type="radio" name="m61-q1" value="a"> 2 rows (one for each matched club)</label>
+              <label class="quiz-option"><input type="radio" name="m61-q1" value="b"> 3 rows (Aria, Ben, and Cleo)</label>
+              <label class="quiz-option" data-feedback="Drew has NULL in club_id, and NULL = c.club_id yields UNKNOWN rather than TRUE."><input type="radio" name="m61-q1" value="c"> 4 rows (all four members listed)</label>
+              <label class="quiz-option" data-feedback="Unmatched clubs Drama and Debate are excluded by INNER JOIN, not kept."><input type="radio" name="m61-q1" value="d"> 5 rows (members plus empty clubs)</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Use INNER JOIN to keep only matching pairs and ON to supply the key equality predicate."
+            data-wrong-hint="Use the modern join keywords that match rows on a key condition.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Complete the query to list students enrolled in valid courses from <code>dbo.Courses</code> and <code>dbo.Enrollments</code>.</p>
+            <div class="fill-code">SELECT e.student_name, c.course_title
+FROM dbo.Enrollments AS e
+<button type="button" class="fill-slot" data-blank="0" data-answer="INNER JOIN"></button> dbo.Courses AS c
+  <button type="button" class="fill-slot" data-blank="1" data-answer="ON"></button> e.course_id = c.course_id;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="WHERE">WHERE</button>
+              <button type="button" class="fill-chip" data-token="INNER JOIN">INNER JOIN</button>
+              <button type="button" class="fill-chip" data-token="ON">ON</button>
+              <button type="button" class="fill-chip" data-token="CROSS JOIN">CROSS JOIN</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="index.html"><span class="pager-dir">Previous</span><span class="pager-title">Module 6 Overview</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-6-1" href="02-outer-and-cross-joins.html"><span class="pager-dir">Next</span><span class="pager-title">6.2 Outer Joins and CROSS JOIN</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

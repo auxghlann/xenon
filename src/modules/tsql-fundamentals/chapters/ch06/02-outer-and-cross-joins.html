@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>6.2 Outer Joins and CROSS JOIN | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch06" data-unit="unit-6-2" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-6-2">
+        <div class="unit-meta-line"><span>~12 min read</span></div>
+        <h1 id="h-unit-6-2">Outer Joins and <code>CROSS JOIN</code></h1>
+
+        <p class="lede">
+          This lesson covers <code>LEFT OUTER JOIN</code>, <code>RIGHT OUTER JOIN</code>, <code>FULL OUTER JOIN</code>, and <code>CROSS JOIN</code>, showing how unmatched rows are padded with <code>NULL</code> and why placing a right-side filter in <code>WHERE</code> removes unmatched rows.
+        </p>
+
+        <h2 class="unit-subhead">1. Preserving Unmatched Rows with Outer Joins</h2>
+        <p>
+          An <strong>outer join</strong> marks one or both tables as <em>preserved</em>. Every row from a preserved table appears in the output at least once, and SQL pads missing columns from the non-preserved side with <code>NULL</code> (called <strong>NULL extension</strong>).
+        </p>
+        <ul>
+          <li><strong><code>LEFT OUTER JOIN</code></strong> preserves all rows from the left (first) table and fills unmatched right columns with <code>NULL</code>.</li>
+          <li><strong><code>RIGHT OUTER JOIN</code></strong> preserves all rows from the right (second) table and fills unmatched left columns with <code>NULL</code>.</li>
+          <li><strong><code>FULL OUTER JOIN</code></strong> preserves all rows from both tables, filling unmatched columns on either side with <code>NULL</code>.</li>
+        </ul>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · LEFT OUTER JOIN (Keep Empty Departments)</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  d.dept_id,
+  d.dept_name,
+  e.emp_name
+FROM dbo.Departments AS d
+LEFT OUTER JOIN dbo.Employees AS e
+  ON d.dept_id = e.dept_id
+ORDER BY d.dept_id, e.emp_id;</code></pre>
+        </figure>
+
+        <p>Exact result (7 rows; departments <code>40</code> and <code>50</code> survive with <code>NULL</code> for <code>emp_name</code>):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>dept_id</th><th>dept_name</th><th>emp_name</th></tr></thead>
+            <tbody>
+              <tr><td>10</td><td>Engineering</td><td>Maya Lin</td></tr>
+              <tr><td>10</td><td>Engineering</td><td>Devon Cole</td></tr>
+              <tr><td>20</td><td>Data</td><td>Priya Nair</td></tr>
+              <tr><td>20</td><td>Data</td><td>Sam Ortiz</td></tr>
+              <tr><td>30</td><td>Security</td><td>Tessa Ward</td></tr>
+              <tr><td>40</td><td>Legal</td><td><em>NULL</em></td></tr>
+              <tr><td>50</td><td>Research</td><td><em>NULL</em></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Now compare <code>RIGHT OUTER JOIN</code> (with <code>dbo.Employees</code> on the left and <code>dbo.Departments</code> preserved on the right) and <code>FULL OUTER JOIN</code> (both sides preserved):
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · RIGHT OUTER JOIN and FULL OUTER JOIN</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- RIGHT OUTER JOIN (preserves Departments; 7 rows)
+SELECT e.emp_name, d.dept_name
+FROM dbo.Employees AS e
+RIGHT OUTER JOIN dbo.Departments AS d
+  ON e.dept_id = d.dept_id
+ORDER BY d.dept_id, e.emp_id;
+
+-- FULL OUTER JOIN (preserves both sides; 8 rows)
+SELECT e.emp_name, d.dept_name
+FROM dbo.Employees AS e
+FULL OUTER JOIN dbo.Departments AS d
+  ON e.dept_id = d.dept_id
+ORDER BY COALESCE(d.dept_id, 999), COALESCE(e.emp_id, 999);</code></pre>
+        </figure>
+
+        <p>Exact result of <code>FULL OUTER JOIN</code> (8 rows; <code>RIGHT OUTER JOIN</code> drops only the final Noah Grant row):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>emp_name</th><th>dept_name</th><th>Match Status</th></tr></thead>
+            <tbody>
+              <tr><td>Maya Lin</td><td>Engineering</td><td>Matched</td></tr>
+              <tr><td>Devon Cole</td><td>Engineering</td><td>Matched</td></tr>
+              <tr><td>Priya Nair</td><td>Data</td><td>Matched</td></tr>
+              <tr><td>Sam Ortiz</td><td>Data</td><td>Matched</td></tr>
+              <tr><td>Tessa Ward</td><td>Security</td><td>Matched</td></tr>
+              <tr><td><em>NULL</em></td><td>Legal</td><td>Unmatched dept (NULL-extended)</td></tr>
+              <tr><td><em>NULL</em></td><td>Research</td><td>Unmatched dept (NULL-extended)</td></tr>
+              <tr><td>Noah Grant</td><td><em>NULL</em></td><td>Unmatched emp (NULL-extended)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Finding Missing Matches (The Anti-Join Pattern)</h2>
+        <p>
+          To return only parent rows that have zero matching child rows (such as empty departments), pair a <code>LEFT OUTER JOIN</code> with a <code>WHERE ... IS NULL</code> check against a non-nullable right-side key column like <code>e.emp_id</code>.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Anti-Join for Empty Departments</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT d.dept_id, d.dept_name
+FROM dbo.Departments AS d
+LEFT OUTER JOIN dbo.Employees AS e
+  ON d.dept_id = e.dept_id
+WHERE e.emp_id IS NULL
+ORDER BY d.dept_id;</code></pre>
+        </figure>
+
+        <p>Exact result (2 rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>dept_id</th><th>dept_name</th></tr></thead>
+            <tbody>
+              <tr><td>40</td><td>Legal</td></tr>
+              <tr><td>50</td><td>Research</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. The ON vs. WHERE Filtering Trap</h2>
+        <p>
+          In logical query processing order (Module 4), <code>FROM</code> and its joins run <em>before</em> <code>WHERE</code>. In a <code>LEFT OUTER JOIN</code>, the <code>ON</code> clause decides which right-side rows match, SQL then adds unmatched left-side rows with <code>NULL</code> extension, and only after that does <code>WHERE</code> filter the combined set.
+        </p>
+        <p>
+          Trace every one of the 7 rows emitted by <code>dbo.Departments LEFT OUTER JOIN dbo.Employees</code> when you mistakenly put <code>WHERE e.salary &gt;= 120000</code> in the <code>WHERE</code> clause:
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>dept_name</th><th>emp_name</th><th>e.salary</th><th>e.salary &gt;= 120000</th><th>After WHERE</th></tr></thead>
+            <tbody>
+              <tr><td>Engineering</td><td>Maya Lin</td><td>130000.00</td><td><code>TRUE</code></td><td>Kept</td></tr>
+              <tr><td>Engineering</td><td>Devon Cole</td><td>110000.00</td><td><code>FALSE</code></td><td>Dropped</td></tr>
+              <tr><td>Data</td><td>Priya Nair</td><td>125000.00</td><td><code>TRUE</code></td><td>Kept</td></tr>
+              <tr><td>Data</td><td>Sam Ortiz</td><td>95000.00</td><td><code>FALSE</code></td><td>Dropped</td></tr>
+              <tr><td>Security</td><td>Tessa Ward</td><td>105000.00</td><td><code>FALSE</code></td><td>Dropped</td></tr>
+              <tr><td>Legal</td><td><em>NULL</em></td><td><em>NULL</em></td><td><code>UNKNOWN</code></td><td>Dropped</td></tr>
+              <tr><td>Research</td><td><em>NULL</em></td><td><em>NULL</em></td><td><code>UNKNOWN</code></td><td>Dropped</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Because both <code>FALSE</code> and <code>UNKNOWN</code> rows disappear, placing that right-side filter in <code>WHERE</code> leaves only 2 rows and silently turns your <code>LEFT OUTER JOIN</code> into an <code>INNER JOIN</code>.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 6.2 · Filtering a Right-Side Column in WHERE vs. ON</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 228" role="img" aria-labelledby="svg-t-62 svg-d-62">
+              <title id="svg-t-62">WHERE filter versus ON filter in LEFT OUTER JOIN</title>
+              <desc id="svg-d-62">Two side-by-side pipelines comparing a WHERE filter that drops Security, Legal, and Research (2 rows left) against an ON filter that keeps all 5 departments with NULL for non-qualifying employees.</desc>
+
+              <rect x="16" y="14" width="352" height="200" rx="8" class="svg-box-err"/>
+              <text x="192" y="38" text-anchor="middle" class="svg-title svg-text-err">Trap: Filter in WHERE</text>
+              <text x="192" y="56" text-anchor="middle" class="svg-mono-sm">WHERE e.salary &gt;= 120000</text>
+
+              <rect x="34" y="68" width="316" height="46" rx="6" class="svg-box"/>
+              <text x="48" y="87" class="svg-label">1. LEFT JOIN builds 7 rows</text>
+              <text x="48" y="104" class="svg-muted">Eng(2), Data(2), Sec(1), Legal(NULL), Res(NULL)</text>
+
+              <line x1="192" y1="114" x2="192" y2="132" class="svg-line-err"/>
+              <polygon points="187,128 197,128 192,135" class="svg-arrow-err"/>
+
+              <rect x="34" y="136" width="316" height="62" rx="6" class="svg-box"/>
+              <text x="48" y="155" class="svg-label svg-text-err">2. WHERE drops FALSE &amp; UNKNOWN</text>
+              <text x="48" y="172" class="svg-mono-sm">Engineering  | Maya Lin   | 130000</text>
+              <text x="48" y="188" class="svg-mono-sm">Data         | Priya Nair | 125000</text>
+              <text x="340" y="155" text-anchor="end" class="svg-muted svg-text-err">2 rows</text>
+
+              <rect x="392" y="14" width="352" height="200" rx="8" class="svg-box-ok"/>
+              <text x="568" y="38" text-anchor="middle" class="svg-title svg-text-ok">Fix: Filter in ON</text>
+              <text x="568" y="56" text-anchor="middle" class="svg-mono-sm">AND e.salary &gt;= 120000</text>
+
+              <rect x="410" y="68" width="316" height="46" rx="6" class="svg-box"/>
+              <text x="424" y="87" class="svg-label">1. ON matches only high earners</text>
+              <text x="424" y="104" class="svg-muted">Eng -&gt; Maya, Data -&gt; Priya (others unmatched)</text>
+
+              <line x1="568" y1="114" x2="568" y2="132" class="svg-line-ok"/>
+              <polygon points="563,128 573,128 568,135" class="svg-arrow-ok"/>
+
+              <rect x="410" y="136" width="316" height="62" rx="6" class="svg-box"/>
+              <text x="424" y="155" class="svg-label svg-text-ok">2. Outer step preserves all depts</text>
+              <text x="424" y="172" class="svg-mono-sm">Eng: Maya | Data: Priya</text>
+              <text x="424" y="188" class="svg-mono-sm">Sec: NULL | Legal: NULL | Res: NULL</text>
+              <text x="716" y="155" text-anchor="end" class="svg-muted svg-text-ok">5 rows</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Moving <code>e.salary &gt;= 120000</code> from <code>WHERE</code> into <code>ON</code> controls which employees match without removing departments that have zero qualifying employees.
+          </figcaption>
+        </figure>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Correct Placement for Right-Side Condition</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT d.dept_name, e.emp_name, e.salary
+FROM dbo.Departments AS d
+LEFT OUTER JOIN dbo.Employees AS e
+  ON d.dept_id = e.dept_id
+ AND e.salary &gt;= 120000
+ORDER BY d.dept_id, e.emp_id;</code></pre>
+        </figure>
+
+        <p>Exact result (5 rows; all departments preserved):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>dept_name</th><th>emp_name</th><th>salary</th></tr></thead>
+            <tbody>
+              <tr><td>Engineering</td><td>Maya Lin</td><td>130000.00</td></tr>
+              <tr><td>Data</td><td>Priya Nair</td><td>125000.00</td></tr>
+              <tr><td>Security</td><td><em>NULL</em></td><td><em>NULL</em></td></tr>
+              <tr><td>Legal</td><td><em>NULL</em></td><td><em>NULL</em></td></tr>
+              <tr><td>Research</td><td><em>NULL</em></td><td><em>NULL</em></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">You want to keep every department (even with zero employees earning <code>120000</code> or more), while excluding <code>Research</code> completely. Where does <code>d.dept_name &lt;&gt; 'Research'</code> belong?</p>
+          <div class="predict-options" role="group" aria-label="Left table filter placement prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="d.dept_name is on the preserved left table. Putting it in WHERE removes Research completely, whereas ON would still preserve Research with NULLs.">In the <code>WHERE</code> clause (filters out Research completely)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="In a LEFT OUTER JOIN, putting a left-table condition inside ON never removes that row; it only prevents matches and emits Research with NULLs.">In the <code>ON</code> clause (prevents Research from matching)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Both placements behave differently because ON cannot discard preserved left-side rows.">Either place produces identical output</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">4. CROSS JOIN (Cartesian Product)</h2>
+        <p>
+          A <strong><code>CROSS JOIN</code></strong> pairs every row from the left table with every row from the right table, with no <code>ON</code> clause. Because <code>dbo.Departments</code> has 5 rows and <code>dbo.Employees</code> has 6 rows, <code>CROSS JOIN</code> produces <code>5 x 6 = 30</code> rows.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · CROSS JOIN (5 x 6 = 30 Rows)</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT d.dept_name, e.emp_name
+FROM dbo.Departments AS d
+CROSS JOIN dbo.Employees AS e
+ORDER BY d.dept_id, e.emp_id;</code></pre>
+        </figure>
+
+        <p>Preview of the first 5 rows (25 more rows follow in the full result):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>dept_name</th><th>emp_name</th></tr></thead>
+            <tbody>
+              <tr><td>Engineering</td><td>Maya Lin</td></tr>
+              <tr><td>Engineering</td><td>Devon Cole</td></tr>
+              <tr><td>Engineering</td><td>Priya Nair</td></tr>
+              <tr><td>Engineering</td><td>Sam Ortiz</td></tr>
+              <tr><td>Engineering</td><td>Tessa Ward</td></tr>
+              <tr><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Why most teams standardize on LEFT OUTER JOIN</summary>
+          <div class="disclosure-body">
+            <p>
+              Any <code>RIGHT OUTER JOIN</code> can be rewritten as a <code>LEFT OUTER JOIN</code> by swapping the table order. Sticking to <code>LEFT OUTER JOIN</code> keeps reading order consistent from left (preserved base table) to right (optional lookup tables) across multi-join queries.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Keep ON for Matching, WHERE for Final Removal</span>
+          <p>
+            After writing a <code>LEFT OUTER JOIN</code>, scan your <code>WHERE</code> clause. Any condition on a right-side column other than <code>IS NULL</code> (for anti-joins) belongs inside <code>ON</code> when you want to preserve unmatched left-side rows.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Outer joins preserve unmatched rows and fill missing columns with <code>NULL</code>: <code>LEFT</code> keeps the left table, <code>RIGHT</code> keeps the right, and <code>FULL</code> keeps both. <code>CROSS JOIN</code> creates every possible pair (<code>M x N</code>). Because <code>WHERE</code> runs after NULL extension, non-null filters on the non-preserved side belong in <code>ON</code>.
+          </p>
+          <p>
+            Outer joins prevent losing unmatched rows, but joins can also go wrong in the opposite direction by multiplying rows. Lesson 6.3 covers cardinality fan-out and how to prevent double-counted totals.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Preserved table</strong>: In an outer join, the side whose rows are guaranteed to appear at least once in the output.</li>
+                <li><strong>NULL extension</strong>: Filling columns from the non-preserved side with <code>NULL</code> when no matching row exists.</li>
+                <li><strong>Anti-join</strong>: A <code>LEFT OUTER JOIN</code> followed by <code>WHERE right_key IS NULL</code> to return only unmatched rows.</li>
+                <li><strong>CROSS JOIN</strong>: A join without an <code>ON</code> condition that returns the Cartesian product (<code>M x N</code> rows) of both tables.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-6-2">
+          <div class="quick-check-head">
+            <h2 id="qc-6-2">Quick Check · 6.2</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="WHERE p.status = 'Open' runs after the LEFT OUTER JOIN, dropping Bolt (Closed) and Dash (NULL) because neither evaluates TRUE. Only Acme and Core remain (2 rows).">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">How many rows does this query return against <code>dbo.Vendors</code> and <code>dbo.PurchaseLogs</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.Vendors</caption>
+                <thead><tr><th>vendor_id</th><th>vendor_name</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>Acme</td></tr>
+                  <tr><td>2</td><td>Bolt</td></tr>
+                  <tr><td>3</td><td>Core</td></tr>
+                  <tr><td>4</td><td>Dash</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.PurchaseLogs</caption>
+                <thead><tr><th>log_id</th><th>vendor_id</th><th>status</th></tr></thead>
+                <tbody>
+                  <tr><td>10</td><td>1</td><td>Open</td></tr>
+                  <tr><td>11</td><td>1</td><td>Closed</td></tr>
+                  <tr><td>12</td><td>2</td><td>Closed</td></tr>
+                  <tr><td>13</td><td>3</td><td>Open</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+              <pre><code class="lang-tsql">SELECT v.vendor_name, p.status
+FROM dbo.Vendors AS v
+LEFT OUTER JOIN dbo.PurchaseLogs AS p
+  ON v.vendor_id = p.vendor_id
+WHERE p.status = 'Open';</code></pre>
+            </figure>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 6.2 Question 1</legend>
+              <label class="quiz-option"><input type="radio" name="m62-q1" value="a"> 2 rows (Acme and Core only)</label>
+              <label class="quiz-option" data-feedback="3 rows misses that Dash is also dropped by the post-join WHERE filter."><input type="radio" name="m62-q1" value="b"> 3 rows (Acme, Core, and Dash)</label>
+              <label class="quiz-option" data-feedback="4 rows only occurs if p.status = 'Open' moves into the ON clause."><input type="radio" name="m62-q1" value="c"> 4 rows (every vendor preserved)</label>
+              <label class="quiz-option" data-feedback="Acme has both Open and Closed rows, but WHERE discards the Closed one."><input type="radio" name="m62-q1" value="d"> 5 rows (all pairs plus Dash)</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Use LEFT OUTER JOIN to preserve all warehouses and IS NULL on the right-side primary key to isolate those with zero alerts."
+            data-wrong-hint="Preserve the left table first, then test the right-side primary key for missingness.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Complete the anti-join to list warehouses that have zero rows in <code>dbo.StockAlerts</code>.</p>
+            <div class="fill-code">SELECT w.warehouse_id, w.city
+FROM dbo.Warehouses AS w
+<button type="button" class="fill-slot" data-blank="0" data-answer="LEFT OUTER JOIN"></button> dbo.StockAlerts AS sa
+  ON w.warehouse_id = sa.warehouse_id
+WHERE sa.alert_id <button type="button" class="fill-slot" data-blank="1" data-answer="IS NULL"></button>;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="INNER JOIN">INNER JOIN</button>
+              <button type="button" class="fill-chip" data-token="= NULL">= NULL</button>
+              <button type="button" class="fill-chip" data-token="LEFT OUTER JOIN">LEFT OUTER JOIN</button>
+              <button type="button" class="fill-chip" data-token="IS NULL">IS NULL</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="01-keys-and-inner-join.html"><span class="pager-dir">Previous</span><span class="pager-title">6.1 Keys, Relationships, and INNER JOIN</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-6-2" href="03-cardinality-and-fanout.html"><span class="pager-dir">Next</span><span class="pager-title">6.3 Cardinality and Preventing Fan-Out</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

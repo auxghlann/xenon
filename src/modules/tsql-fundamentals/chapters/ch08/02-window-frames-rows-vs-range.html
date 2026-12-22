@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>8.2 Window Frames: ROWS vs. RANGE | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch08" data-unit="unit-8-2" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-8-2">
+        <div class="unit-meta-line"><span>~13 min read</span></div>
+        <h1 id="h-unit-8-2">Window Frames: <code>ROWS</code> vs. <code>RANGE</code></h1>
+
+        <p class="lede">
+          Building on Lesson 8.1, this lesson covers window frame boundary keywords and the default frame created by window <code>ORDER BY</code>. It compares <code>ROWS</code> and <code>RANGE</code> side by side on tied dates, then applies <code>ROWS</code> frames to moving averages and centered sums.
+        </p>
+
+        <h2 class="unit-subhead">1. Frame Boundary Keywords</h2>
+        <p>
+          A frame clause always follows <code>ORDER BY</code> inside <code>OVER (...)</code> and uses the shape <code>ROWS|RANGE BETWEEN &lt;start&gt; AND &lt;end&gt;</code>. You choose the start and end positions relative to the current row using five boundary keywords:
+        </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Boundary Keyword</th><th>Meaning Relative to Current Row</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>UNBOUNDED PRECEDING</code></td><td>First row of the current partition (start only).</td></tr>
+              <tr><td><code>N PRECEDING</code></td><td><code>N</code> rows before the current row (for <code>ROWS</code>).</td></tr>
+              <tr><td><code>CURRENT ROW</code></td><td>The row currently being evaluated (or its tied peer boundary under <code>RANGE</code>).</td></tr>
+              <tr><td><code>N FOLLOWING</code></td><td><code>N</code> rows after the current row (for <code>ROWS</code>).</td></tr>
+              <tr><td><code>UNBOUNDED FOLLOWING</code></td><td>Last row of the current partition (end only).</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          A frame can never move backwards: the start boundary must come before or equal the end boundary. For example, <code>ROWS BETWEEN 2 PRECEDING AND CURRENT ROW</code> looks at the current row plus up to two rows immediately before it.
+        </p>
+
+        <h2 class="unit-subhead">2. Running Totals and Moving Averages</h2>
+        <p>
+          Two everyday analytics patterns rely directly on <code>ROWS</code> frames: running totals and moving averages. Both run cleanly against the <code>North</code> partition of <code>dbo.DailyMetrics</code> (5 rows ordered by <code>metric_date, metric_id</code>).
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Running Total, 3-Row Moving Average, and Centered Sum</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT metric_id, metric_date, revenue,
+       ROUND(AVG(revenue * 1.0) OVER (
+         ORDER BY metric_date, metric_id
+         ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+       ), 2) AS mov_avg_3,
+       SUM(revenue) OVER (
+         ORDER BY metric_date, metric_id
+         ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING
+       ) AS centered_sum
+FROM dbo.DailyMetrics
+WHERE region = 'North'
+ORDER BY metric_date, metric_id;</code></pre>
+        </figure>
+
+        <p>Exact output for the 5 <code>North</code> rows (note <code>* 1.0</code> avoids integer truncation inside <code>AVG</code>):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>metric_id</th><th>metric_date</th><th>revenue</th><th>rows in mov_avg_3</th><th>mov_avg_3</th><th>rows in centered_sum</th><th>centered_sum</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>2026-04-01</td><td>100</td><td>{1}</td><td>100.00</td><td>{1, 2}</td><td>250</td></tr>
+              <tr><td>2</td><td>2026-04-02</td><td>150</td><td>{1, 2}</td><td>125.00</td><td>{1, 2, 3}</td><td>450</td></tr>
+              <tr><td>3</td><td>2026-04-02</td><td>200</td><td>{1, 2, 3}</td><td>150.00</td><td>{2, 3, 4}</td><td>400</td></tr>
+              <tr><td>4</td><td>2026-04-03</td><td>50</td><td>{2, 3, 4}</td><td>133.33</td><td>{3, 4, 5}</td><td>550</td></tr>
+              <tr><td>5</td><td>2026-04-04</td><td>300</td><td>{3, 4, 5}</td><td>183.33</td><td>{4, 5}</td><td>350</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          At row <code>1</code>, there are no preceding rows, so <code>mov_avg_3</code> averages just <code>100</code> and <code>centered_sum</code> sums rows <code>1</code> and <code>2</code> (<code>100 + 150 = 250</code>). At row <code>4</code>, <code>mov_avg_3</code> averages rows <code>2, 3, 4</code> (<code>(150 + 200 + 50) / 3 = 133.33</code>).
+        </p>
+
+        <h2 class="unit-subhead">3. The Default Frame Trap: ROWS vs. RANGE on Tied Values</h2>
+        <p>
+          Whenever you write <code>ORDER BY</code> inside <code>OVER (...)</code> <strong>without</strong> specifying a frame clause, SQL automatically inserts this hidden default:
+        </p>
+        <pre><code class="lang-tsql">RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code></pre>
+        <p>
+          Notice the word is <strong><code>RANGE</code></strong>, not <code>ROWS</code>. Here is the difference:
+        </p>
+        <ul>
+          <li><strong><code>ROWS</code></strong> counts physical row positions. One row at a time advances strictly by row count, ignoring whether adjacent rows share the same <code>ORDER BY</code> value.</li>
+          <li><strong><code>RANGE</code></strong> operates on logical <strong>peer values</strong> in the <code>ORDER BY</code> column. Every row that ties on the <code>ORDER BY</code> key is included together in the frame.</li>
+        </ul>
+        <p>
+          Compare both frames side by side on the <code>North</code> rows of <code>dbo.DailyMetrics</code>, where <code>metric_id = 2</code> and <code>metric_id = 3</code> share <code>metric_date = '2026-04-02'</code>:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Side-by-Side Comparison: ROWS vs. RANGE</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT metric_id, metric_date, channel, revenue,
+       SUM(revenue) OVER (
+         PARTITION BY region ORDER BY metric_date
+         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+       ) AS rows_total,
+       SUM(revenue) OVER (
+         PARTITION BY region ORDER BY metric_date
+         RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+       ) AS range_total
+FROM dbo.DailyMetrics
+WHERE region = 'North'
+ORDER BY metric_date, metric_id;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>metric_id</th><th>metric_date</th><th>channel</th><th>revenue</th><th>ROWS frame</th><th>rows_total</th><th>RANGE frame (default)</th><th>range_total</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>2026-04-01</td><td>Web</td><td>100</td><td>{1}</td><td>100</td><td>{1}</td><td>100</td></tr>
+              <tr><td>2</td><td>2026-04-02</td><td>Web</td><td>150</td><td>{1, 2}</td><td><strong>250</strong></td><td>{1, 2, 3}</td><td><strong>450</strong></td></tr>
+              <tr><td>3</td><td>2026-04-02</td><td>Store</td><td>200</td><td>{1, 2, 3}</td><td>450</td><td>{1, 2, 3}</td><td>450</td></tr>
+              <tr><td>4</td><td>2026-04-03</td><td>Web</td><td>50</td><td>{1, 2, 3, 4}</td><td>500</td><td>{1, 2, 3, 4}</td><td>500</td></tr>
+              <tr><td>5</td><td>2026-04-04</td><td>Store</td><td>300</td><td>{1, 2, 3, 4, 5}</td><td>800</td><td>{1, 2, 3, 4, 5}</td><td>800</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 8.2 · Frame Evaluation at Row 2 (2026-04-02): ROWS vs. RANGE</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 225" role="img" aria-labelledby="svg-t-82 svg-d-82">
+              <title id="svg-t-82">Sliding frame difference between ROWS and RANGE on tied dates</title>
+              <desc id="svg-d-82">Two horizontal stacks showing the 5 North rows; at row 2 (2026-04-02), ROWS includes rows 1 and 2 summing to 250, while RANGE includes tied peer row 3 summing to 450.</desc>
+
+              <!-- ROWS Track -->
+              <text x="18" y="28" class="svg-title">ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</text>
+              <text x="742" y="28" text-anchor="end" class="svg-mono svg-text-ok">At row 2: sum = 250</text>
+              <rect x="14" y="38" width="286" height="62" rx="8" class="svg-box-ok"/>
+
+              <rect x="22" y="46" width="132" height="46" rx="5" class="svg-seq-2"/>
+              <text x="88" y="65" text-anchor="middle" class="svg-mono-sm">id 1 · 04-01</text>
+              <text x="88" y="82" text-anchor="middle" class="svg-label">100</text>
+
+              <rect x="162" y="46" width="130" height="46" rx="5" class="svg-seq-4"/>
+              <text x="227" y="65" text-anchor="middle" class="svg-mono-sm">id 2 · 04-02*</text>
+              <text x="227" y="82" text-anchor="middle" class="svg-label">150 (current)</text>
+
+              <rect x="308" y="46" width="132" height="46" rx="5" class="svg-box-subtle"/>
+              <text x="374" y="65" text-anchor="middle" class="svg-muted">id 3 · 04-02 (tie)</text>
+              <text x="374" y="82" text-anchor="middle" class="svg-muted">200 (excluded)</text>
+
+              <rect x="456" y="46" width="132" height="46" rx="5" class="svg-box-subtle"/>
+              <text x="522" y="65" text-anchor="middle" class="svg-muted">id 4 · 04-03</text>
+              <text x="522" y="82" text-anchor="middle" class="svg-muted">50</text>
+
+              <rect x="596" y="46" width="132" height="46" rx="5" class="svg-box-subtle"/>
+              <text x="662" y="65" text-anchor="middle" class="svg-muted">id 5 · 04-04</text>
+              <text x="662" y="82" text-anchor="middle" class="svg-muted">300</text>
+
+              <!-- RANGE Track -->
+              <text x="18" y="130" class="svg-title">RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW (default)</text>
+              <text x="742" y="130" text-anchor="end" class="svg-mono svg-text-warn">At row 2: sum = 450</text>
+              <rect x="14" y="140" width="434" height="62" rx="8" class="svg-box-warn"/>
+
+              <rect x="22" y="148" width="132" height="46" rx="5" class="svg-seq-2"/>
+              <text x="88" y="167" text-anchor="middle" class="svg-mono-sm">id 1 · 04-01</text>
+              <text x="88" y="184" text-anchor="middle" class="svg-label">100</text>
+
+              <rect x="162" y="148" width="130" height="46" rx="5" class="svg-seq-4"/>
+              <text x="227" y="167" text-anchor="middle" class="svg-mono-sm">id 2 · 04-02*</text>
+              <text x="227" y="184" text-anchor="middle" class="svg-label">150 (current)</text>
+
+              <rect x="308" y="148" width="132" height="46" rx="5" class="svg-seq-3"/>
+              <text x="374" y="167" text-anchor="middle" class="svg-mono-sm">id 3 · 04-02 (tie)</text>
+              <text x="374" y="184" text-anchor="middle" class="svg-label">200 (included)</text>
+
+              <rect x="456" y="148" width="132" height="46" rx="5" class="svg-box-subtle"/>
+              <text x="522" y="167" text-anchor="middle" class="svg-muted">id 4 · 04-03</text>
+              <text x="522" y="184" text-anchor="middle" class="svg-muted">50</text>
+
+              <rect x="596" y="148" width="132" height="46" rx="5" class="svg-box-subtle"/>
+              <text x="662" y="167" text-anchor="middle" class="svg-muted">id 5 · 04-04</text>
+              <text x="662" y="184" text-anchor="middle" class="svg-muted">300</text>
+
+              <text x="18" y="218" class="svg-muted">* Current row (id 2). Rows 2 and 3 share 2026-04-02, so RANGE pulls row 3 into row 2's sum.</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Because rows 2 and 3 are tied on <code>metric_date</code>, <code>RANGE</code> treats them as peers and includes both in the sum at row 2 (<code>100 + 150 + 200 = 450</code>), whereas <code>ROWS</code> stops strictly at row 2 (<code>250</code>).
+          </figcaption>
+        </figure>
+
+        <p>
+          Look at what this also means for performance and predictability: <code>ROWS</code> gives you a true row-by-row running total and avoids the extra peer comparison work SQL Server performs for <code>RANGE</code>.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">When you omit the frame clause and write <code>SUM(revenue) OVER (PARTITION BY region ORDER BY metric_date)</code>, what value does <code>metric_id = 2</code> (North, <code>2026-04-02</code>, revenue <code>150</code>) receive?</p>
+          <div class="predict-options" role="group" aria-label="Default window frame prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. The implicit default frame is RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW, so tied peer row 3 (200) is included: 100 + 150 + 200 = 450.">450</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="250 is only returned when you explicitly write ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW.">250</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="800 is the full North partition total, which requires omitting ORDER BY or using UNBOUNDED FOLLOWING.">800</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: SQL Server limitations on RANGE and the on-disk spool</summary>
+          <div class="disclosure-body">
+            <p>
+              As of SQL Server 2022, T-SQL supports <code>UNBOUNDED PRECEDING</code>, <code>CURRENT ROW</code>, and <code>UNBOUNDED FOLLOWING</code> with <code>RANGE</code>, but does <strong>not</strong> support numeric offsets like <code>RANGE BETWEEN 50 PRECEDING AND CURRENT ROW</code> (which PostgreSQL and SQLite allow).
+            </p>
+            <p>
+              In addition, when a frame uses <code>RANGE</code> without an explicit <code>ROWS</code> specification, SQL Server often builds an on-disk worktable spool in <code>tempdb</code> to track peer boundaries. Using <code>ROWS</code> explicitly enables a faster in-memory fast-track spool whenever you do not intentionally want peer grouping.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Always State Your Frame Explicitly</span>
+          <p>
+            Write <code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code> whenever you want a strict row-by-row running total. Leave <code>RANGE</code> only for the rare cases where tied <code>ORDER BY</code> rows genuinely must receive the exact same cumulative total (such as end-of-day balances).
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            A window frame limits each row's calculation to a defined slice of its partition using boundaries like <code>UNBOUNDED PRECEDING</code>, <code>N PRECEDING</code>, <code>CURRENT ROW</code>, <code>N FOLLOWING</code>, and <code>UNBOUNDED FOLLOWING</code>. Whenever <code>ORDER BY</code> appears inside <code>OVER</code> without a frame clause, SQL defaults to <code>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code>, which groups tied peers together and can inflate row-level running totals.
+          </p>
+          <p>
+            Now that you control both partitions and sliding frames, Lesson 8.3 applies window ordering to the four ranking functions: <code>ROW_NUMBER</code>, <code>RANK</code>, <code>DENSE_RANK</code>, and <code>NTILE</code>.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Window frame</strong>: The subset of rows inside the current partition used to compute a window function for the current row.</li>
+                <li><strong>ROWS</strong>: Frame mode that bounds the window strictly by physical row counts before and after the current row.</li>
+                <li><strong>RANGE</strong>: Frame mode that bounds the window by logical peer values in the <code>ORDER BY</code> column, pulling all tied rows together.</li>
+                <li><strong>Default frame</strong>: <code>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code>, automatically applied whenever window <code>ORDER BY</code> is present without an explicit frame clause.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-8-2">
+          <div class="quick-check-head">
+            <h2 id="qc-8-2">Quick Check · 8.2</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="Without a frame clause, SQL uses RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW. Both 2026-05-02 rows tie, so row 2 receives 10 + 20 + 30 = 60.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">On <code>dbo.SensorReadings</code>, what value does <code>run_kwh</code> return for <code>reading_id = 2</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.SensorReadings</caption>
+                <thead><tr><th>reading_id</th><th>zone</th><th>read_date</th><th>kwh</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>A</td><td>2026-05-01</td><td>10</td></tr>
+                  <tr><td>2</td><td>A</td><td>2026-05-02</td><td>20</td></tr>
+                  <tr><td>3</td><td>A</td><td>2026-05-02</td><td>30</td></tr>
+                  <tr><td>4</td><td>A</td><td>2026-05-03</td><td>15</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+              <pre><code class="lang-tsql">SELECT reading_id, read_date, kwh,
+       SUM(kwh) OVER (ORDER BY read_date) AS run_kwh
+FROM dbo.SensorReadings;</code></pre>
+            </figure>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 8.2 Question 1</legend>
+              <label class="quiz-option" data-feedback="30 is returned only if you specify ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW."><input type="radio" name="m82-q1" value="a"> <code>30</code> (rows 1 and 2 only)</label>
+              <label class="quiz-option"><input type="radio" name="m82-q1" value="b"> <code>60</code> (includes tied row 3)</label>
+              <label class="quiz-option" data-feedback="75 includes row 4 (2026-05-03), which is after the current row's peer value."><input type="radio" name="m82-q1" value="c"> <code>75</code> (all four rows)</label>
+              <label class="quiz-option" data-feedback="Row 1 (kwh = 10) is earlier than row 2 and is always included."><input type="radio" name="m82-q1" value="d"> <code>50</code> (tied date rows only)</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="ROWS BETWEEN 2 PRECEDING AND CURRENT ROW creates a strict 3-row rolling window (two prior rows plus the current row)."
+            data-wrong-hint="Use ROWS to count physical rows, 2 PRECEDING to look two rows back, and CURRENT ROW to stop at the current row.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Build a 3-row moving average of <code>gallons</code> in <code>dbo.FleetFuel</code> (current row plus the 2 prior rows).</p>
+            <div class="fill-code">SELECT fill_id, fill_date,
+       AVG(gallons * 1.0) OVER (
+         ORDER BY fill_date, fill_id
+         <button type="button" class="fill-slot" data-blank="0" data-answer="ROWS"></button> BETWEEN 2 <button type="button" class="fill-slot" data-blank="1" data-answer="PRECEDING"></button> AND <button type="button" class="fill-slot" data-blank="2" data-answer="CURRENT"></button> ROW
+       ) AS mov_avg_3
+FROM dbo.FleetFuel;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="RANGE">RANGE</button>
+              <button type="button" class="fill-chip" data-token="FOLLOWING">FOLLOWING</button>
+              <button type="button" class="fill-chip" data-token="ROWS">ROWS</button>
+              <button type="button" class="fill-chip" data-token="CURRENT">CURRENT</button>
+              <button type="button" class="fill-chip" data-token="PRECEDING">PRECEDING</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="01-over-partition-and-order.html"><span class="pager-dir">Previous</span><span class="pager-title">8.1 Understanding OVER, PARTITION BY, and ORDER BY</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-8-2" href="03-ranking-functions.html"><span class="pager-dir">Next</span><span class="pager-title">8.3 Ranking Functions</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

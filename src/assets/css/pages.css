@@ -180,22 +180,45 @@
 }
 
 .chapter-index {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--sp-4);
 }
 
 .chapter-row {
   position: relative;
-  display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
-  gap: var(--sp-4);
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
   padding: var(--sp-5);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background-color: var(--bg-elevated);
+  box-shadow: var(--shadow-xs);
   transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.chapter-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.chapter-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.chapter-card-foot {
+  margin-block-start: auto;
+  padding-block-start: var(--sp-3);
+  border-block-start: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
 }
 
 .chapter-row[data-status="ready"] {
@@ -205,7 +228,7 @@
 .chapter-row[data-status="ready"]:hover,
 .chapter-row[data-status="ready"]:has(a:focus-visible) {
   border-color: var(--accent);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
 }
 
 .chapter-row[data-status="ready"] .chapter-title-link::after {
@@ -265,20 +288,15 @@
 
 .chapter-summary {
   font-size: 0.875rem;
+  line-height: 1.5;
   color: var(--text-secondary);
-  margin: 0 0 0.45rem;
+  margin: 0;
 }
 
 .chapter-meta-line {
   font-size: 0.8rem;
+  font-weight: 500;
   color: var(--text-muted);
-}
-
-.chapter-action-col {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  flex-shrink: 0;
 }
 
 .chapter-ring-wrap {
@@ -502,16 +520,6 @@
 
   a.topbar-nav-link[aria-current="page"]::after {
     inset-inline: var(--sp-2);
-  }
-
-  .chapter-row {
-    grid-template-columns: 2.35rem minmax(0, 1fr) auto;
-    gap: var(--sp-3);
-    padding: var(--sp-4);
-  }
-
-  .chapter-action-col {
-    gap: var(--sp-2);
   }
 
   .subtopic-row {

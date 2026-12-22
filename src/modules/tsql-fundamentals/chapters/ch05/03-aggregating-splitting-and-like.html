@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>5.3 Aggregating, Splitting, and Pattern Matching | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch05" data-unit="unit-5-3" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-5-3">
+        <div class="unit-meta-line"><span>~9 min read</span></div>
+        <h1 id="h-unit-5-3">Aggregating, Splitting, and Pattern Matching</h1>
+
+        <p class="lede">
+          This lesson covers <code>STRING_AGG</code> for combining values across rows, <code>STRING_SPLIT</code> for turning delimited strings back into rows, and <code>LIKE</code> wildcards with <code>ESCAPE</code> for flexible text matching on <code>dbo.SupportContacts</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. Combining Rows into One String with STRING_AGG</h2>
+        <p>
+          <code>STRING_AGG(expr, separator)</code> concatenates non-<code>NULL</code> values from multiple rows inside each group into a single delimited string. Always pair it with <code>WITHIN GROUP (ORDER BY ...)</code> when output order matters.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Grouping Ticket Codes with STRING_AGG</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  LEFT(region_code, 2) AS region_group,
+  STRING_AGG(TRIM(ticket_code), ', ')
+    WITHIN GROUP (ORDER BY contact_id) AS ticket_list
+FROM dbo.SupportContacts
+GROUP BY LEFT(region_code, 2)
+ORDER BY region_group;</code></pre>
+        </figure>
+
+        <p>Exact result (SQL Server places the <code>NULL</code> group first in ascending order):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>region_group</th><th>ticket_list</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><em>NULL</em></td><td>TK-108</td></tr>
+              <tr><td>AP</td><td>TK-104</td></tr>
+              <tr><td>EU</td><td>TK-9, TK-112</td></tr>
+              <tr><td>US</td><td>TK-101, TK-105</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Splitting Delimited Text with STRING_SPLIT</h2>
+        <p>
+          <code>STRING_SPLIT(string, separator [, enable_ordinal])</code> is a table-valued function that reverses <code>STRING_AGG</code>, turning one delimited string into separate rows. Because it returns a table, you call it inside the <code>FROM</code> clause.
+        </p>
+        <p>
+          In SQL Server 2022 and later, passing <code>1</code> as the third argument adds a 1-based <code>ordinal</code> column so you can sort tokens back into their original sequence.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Splitting a Delimited Tag List with Ordinal Order</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT ordinal, value AS tag
+FROM STRING_SPLIT('vip,billing,urgent', ',', 1)
+ORDER BY ordinal;</code></pre>
+        </figure>
+
+        <p>Exact result:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>ordinal</th><th>tag</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>vip</td></tr>
+              <tr><td>2</td><td>billing</td></tr>
+              <tr><td>3</td><td>urgent</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          To split a column across every row of a table (such as <code>note_tags</code> in <code>dbo.SupportContacts</code>), SQL Server pairs <code>STRING_SPLIT</code> with <code>CROSS APPLY</code>, which is introduced in Module 7.
+        </p>
+
+        <h2 class="unit-subhead">3. Pattern Matching with LIKE Wildcards</h2>
+        <p>
+          <code>LIKE</code> compares text against a pattern instead of requiring an exact match. SQL Server provides four wildcard tokens:
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Wildcard</th><th>Meaning</th><th>Example Pattern</th><th>Matching Values in SupportContacts</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>%</code></td><td>Zero or more characters</td><td><code>'TK-1%'</code></td><td><code>TK-101</code>, <code>TK-104</code>, <code>TK-105</code>, <code>TK-108</code>, <code>TK-112</code></td></tr>
+              <tr><td><code>_</code></td><td>Exactly one character</td><td><code>'US-_'</code></td><td><code>US-E</code>, <code>US-W</code></td></tr>
+              <tr><td><code>[abc]</code> / <code>[a-f]</code></td><td>One character in the set</td><td><code>'EU-[DF]%'</code></td><td><code>EU-DE</code>, <code>EU-FR</code></td></tr>
+              <tr><td><code>[^abc]</code></td><td>One character not in the set</td><td><code>'TK-[^9]%'</code></td><td>All tickets except <code>TK-9</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">4. Matching Literal Wildcards with ESCAPE</h2>
+        <p>
+          Row <code>504</code> holds <code>note_tags = '100%_sla,vip'</code>, which contains literal <code>%</code> and <code>_</code> characters. Searching with <code>LIKE '%100%%'</code> treats the second <code>%</code> as a wildcard, matching any string containing <code>100</code>.
+        </p>
+        <p>
+          Adding <code>ESCAPE '!'</code> tells SQL Server to treat the character immediately following <code>!</code> as a literal character rather than a wildcard.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Escaping Literal % and _ Inside LIKE</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT contact_id, ticket_code, note_tags
+FROM dbo.SupportContacts
+WHERE note_tags LIKE '%100!%!_%' ESCAPE '!';</code></pre>
+        </figure>
+
+        <p>Row-by-row evaluation across all 6 rows of <code>dbo.SupportContacts</code>:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>contact_id</th><th>ticket_code</th><th>note_tags</th><th><code>LIKE 'TK-1%'</code></th><th><code>LIKE '%100!%!_%' ESCAPE '!'</code></th></tr>
+            </thead>
+            <tbody>
+              <tr><td>501</td><td>TK-101</td><td>vip,billing</td><td>Match</td><td>No match</td></tr>
+              <tr><td>502</td><td>TK-9</td><td>urgent,auth</td><td>No match</td><td>No match</td></tr>
+              <tr><td>503</td><td>TK-104</td><td>vip,api</td><td>Match</td><td>No match</td></tr>
+              <tr><td>504</td><td>TK-105</td><td>100%_sla,vip</td><td>Match</td><td><strong>Match</strong></td></tr>
+              <tr><td>505</td><td>TK-108</td><td>billing</td><td>Match</td><td>No match</td></tr>
+              <tr><td>506</td><td>TK-112</td><td>auth,onboarding</td><td>Match</td><td>No match</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Exact query output for the escaped <code>LIKE</code> query:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>contact_id</th><th>ticket_code</th><th>note_tags</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>504</td><td>TK-105</td><td>100%_sla,vip</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">How many rows does <code>SELECT contact_id FROM dbo.SupportContacts WHERE region_code LIKE 'EU-%';</code> return, and what happens to row <code>505</code> (<code>region_code IS NULL</code>)?</p>
+          <div class="predict-options" role="group" aria-label="LIKE with NULL prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Rows 502 ('EU-DE') and 506 ('EU-FR') match. Row 505 evaluates NULL LIKE 'EU-%' to UNKNOWN, so WHERE drops it.">2 rows (502 and 506); row 505 is dropped</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="NULL never matches LIKE; it evaluates to UNKNOWN rather than acting as a wildcard.">3 rows (502, 505, and 506)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="The % wildcard matches zero or more characters, so 'EU-DE' and 'EU-FR' both match.">0 rows because % only matches 1 character</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Leading Wildcards and Index Seeks</summary>
+          <div class="disclosure-body">
+            <p>
+              Patterns with a fixed prefix such as <code>region_code LIKE 'EU-%'</code> can seek directly into an index on <code>region_code</code>. Leading-wildcard patterns such as <code>note_tags LIKE '%vip%'</code> must scan every row because the matching substring can begin anywhere.
+            </p>
+            <p>
+              For heavy substring search across large text columns, Full-Text Search is designed for inverted word indexing rather than repeated <code>'%...%'</code> scans.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Order STRING_AGG Explicitly and Escape Wildcards</span>
+          <p>
+            Always include <code>WITHIN GROUP (ORDER BY ...)</code> on <code>STRING_AGG</code> so output stays reproducible, and use <code>ESCAPE '!'</code> (or bracket notation such as <code>[%]</code> and <code>[_]</code>) whenever user input contains literal wildcard characters.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            <code>STRING_AGG</code> rolls rows into an ordered delimited string, while <code>STRING_SPLIT</code> breaks a delimited string back into rows (optionally preserving order via <code>ordinal</code>). <code>LIKE</code> supports flexible wildcards (<code>%</code>, <code>_</code>, <code>[]</code>, <code>[^]</code>), and <code>ESCAPE</code> lets patterns match literal wildcard characters accurately.
+          </p>
+          <p>
+            This completes string handling in Module 5. Lesson 5.4 switches to <code>dbo.ServiceEvents</code> to examine SQL Server date and time types and unambiguous literals.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>STRING_AGG</strong>: Aggregate function combining non-<code>NULL</code> text values across rows into one delimited string.</li>
+                <li><strong>STRING_SPLIT</strong>: Table-valued function splitting one delimited string into separate rows, with optional 1-based <code>ordinal</code> output in SQL Server 2022+.</li>
+                <li><strong>LIKE</strong>: Pattern-matching operator supporting <code>%</code>, <code>_</code>, <code>[...]</code>, and <code>[^...]</code> wildcards.</li>
+                <li><strong>ESCAPE clause</strong>: Declares an escape character inside <code>LIKE</code> so wildcard symbols match literally.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-5-3">
+          <div class="quick-check-head">
+            <h2 id="qc-5-3">Quick Check · 5.3</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="ESCAPE '!' makes the second % literal, so only rows containing exact text '25%' match: BK-1 and BK-3 (2 rows).">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">How many rows does <code>SELECT sku FROM dbo.CatalogItems WHERE discount_note LIKE '%25!%%' ESCAPE '!';</code> return?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.CatalogItems</caption>
+                <thead><tr><th>item_id</th><th>sku</th><th>discount_note</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>BK-1</td><td>25% off cover</td></tr>
+                  <tr><td>2</td><td>BK-2</td><td>250 units left</td></tr>
+                  <tr><td>3</td><td>BK-3</td><td>Save 25% today</td></tr>
+                  <tr><td>4</td><td>BK-4</td><td>25_pack bundle</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 5.3 Question 1</legend>
+              <label class="quiz-option" data-feedback="The leading % allows text before '25%', so BK-3 matches too."><input type="radio" name="m53-q1" value="a"> 1 row (BK-1 only)</label>
+              <label class="quiz-option" data-feedback="4 rows would happen only without ESCAPE, when % acts as a wildcard matching anything after 25."><input type="radio" name="m53-q1" value="b"> All 4 rows</label>
+              <label class="quiz-option"><input type="radio" name="m53-q1" value="c"> 2 rows (BK-1 and BK-3)</label>
+              <label class="quiz-option" data-feedback="BK-2 and BK-4 do not contain a literal percent sign after 25."><input type="radio" name="m53-q1" value="d"> 3 rows (BK-1, BK-2, and BK-3)</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="STRING_AGG combines values across rows using a delimiter, and WITHIN GROUP (ORDER BY ...) guarantees deterministic sorting."
+            data-wrong-hint="Pick the row-aggregating string function and the ordering clause it pairs with.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">List all <code>tag_name</code> values from <code>dbo.ProductTags</code> in alphabetical order, separated by <code>'; '</code>.</p>
+            <div class="fill-code">SELECT <button type="button" class="fill-slot" data-blank="0" data-answer="STRING_AGG"></button>(tag_name, '; ')
+  <button type="button" class="fill-slot" data-blank="1" data-answer="WITHIN GROUP"></button> (ORDER BY tag_name) AS tags_list
+FROM dbo.ProductTags;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="STRING_SPLIT">STRING_SPLIT</button>
+              <button type="button" class="fill-chip" data-token="WITHIN GROUP">WITHIN GROUP</button>
+              <button type="button" class="fill-chip" data-token="STRING_AGG">STRING_AGG</button>
+              <button type="button" class="fill-chip" data-token="GROUP BY">GROUP BY</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="02-core-string-functions.html"><span class="pager-dir">Previous</span><span class="pager-title">5.2 Core String Functions</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-5-3" href="04-date-types-and-safe-literals.html"><span class="pager-dir">Next</span><span class="pager-title">5.4 Date and Time Types and Safe Literals</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

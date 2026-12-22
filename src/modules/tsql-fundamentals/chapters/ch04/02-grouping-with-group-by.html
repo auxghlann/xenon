@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>4.2 Grouping Rows with GROUP BY | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch04" data-unit="unit-4-2" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-4-2">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-4-2">Grouping Rows with <code>GROUP BY</code></h1>
+
+        <p class="lede">
+          Building on Lesson 4.1, this lesson covers how <code>GROUP BY</code> partitions rows into separate buckets before running aggregate functions. It walks through single- and multi-column grouping, <code>NULL</code> bucket behavior, and SQL's select-list grouping rule.
+        </p>
+
+        <h2 class="unit-subhead">1. How GROUP BY Buckets Rows</h2>
+        <p>
+          Think of <code>GROUP BY region</code> as a two-step transformation. First, SQL collects every row sharing the same <code>region</code> into one bucket. Second, each bucket produces exactly <strong>one summary row</strong> containing its group key and its aggregated calculations.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 4.1 · GROUP BY Buckets Detail Rows Into One Output Row per Group</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 220" role="img" aria-labelledby="svg-t-41 svg-d-41">
+              <title id="svg-t-41">GROUP BY bucketing and aggregation</title>
+              <desc id="svg-d-41">Twelve detail rows from dbo.StoreSales are grouped into four region buckets (East, West, North, NULL) and collapsed into four summary rows with counts and sums.</desc>
+
+              <rect x="14" y="20" width="168" height="180" rx="8" class="svg-seq-1"/>
+              <text x="98" y="44" text-anchor="middle" class="svg-title svg-text-seq-1">1. Input Table</text>
+              <text x="98" y="62" text-anchor="middle" class="svg-muted">dbo.StoreSales (12 rows)</text>
+              <line x1="28" y1="74" x2="168" y2="74" class="svg-line-subtle"/>
+              <text x="98" y="96" text-anchor="middle" class="svg-mono-sm">101  East   120</text>
+              <text x="98" y="114" text-anchor="middle" class="svg-mono-sm">102  East   180</text>
+              <text x="98" y="132" text-anchor="middle" class="svg-mono-sm">105  West   140</text>
+              <text x="98" y="150" text-anchor="middle" class="svg-mono-sm">109  North  210</text>
+              <text x="98" y="168" text-anchor="middle" class="svg-mono-sm">112  NULL   180</text>
+              <text x="98" y="186" text-anchor="middle" class="svg-muted">... (7 more rows)</text>
+
+              <line x1="184" y1="110" x2="218" y2="110" class="svg-line-accent"/>
+              <polygon points="218,105 228,110 218,115" class="svg-arrow-accent"/>
+
+              <rect x="232" y="14" width="224" height="40" rx="6" class="svg-seq-2"/>
+              <text x="246" y="39" class="svg-mono">East</text>
+              <text x="442" y="39" text-anchor="end" class="svg-muted">101, 102, 103, 104</text>
+
+              <rect x="232" y="64" width="224" height="40" rx="6" class="svg-seq-2"/>
+              <text x="246" y="89" class="svg-mono">West</text>
+              <text x="442" y="89" text-anchor="end" class="svg-muted">105, 106, 107, 108</text>
+
+              <rect x="232" y="114" width="224" height="40" rx="6" class="svg-seq-2"/>
+              <text x="246" y="139" class="svg-mono">North</text>
+              <text x="442" y="139" text-anchor="end" class="svg-muted">109, 110, 111</text>
+
+              <rect x="232" y="164" width="224" height="40" rx="6" class="svg-seq-2"/>
+              <text x="246" y="189" class="svg-mono">NULL</text>
+              <text x="442" y="189" text-anchor="end" class="svg-muted">112</text>
+
+              <line x1="458" y1="34" x2="494" y2="34" class="svg-line-accent"/>
+              <polygon points="494,29 504,34 494,39" class="svg-arrow-accent"/>
+              <line x1="458" y1="84" x2="494" y2="84" class="svg-line-accent"/>
+              <polygon points="494,79 504,84 494,89" class="svg-arrow-accent"/>
+              <line x1="458" y1="134" x2="494" y2="134" class="svg-line-accent"/>
+              <polygon points="494,129 504,134 494,139" class="svg-arrow-accent"/>
+              <line x1="458" y1="184" x2="494" y2="184" class="svg-line-accent"/>
+              <polygon points="494,179 504,184 494,189" class="svg-arrow-accent"/>
+
+              <rect x="508" y="14" width="238" height="40" rx="6" class="svg-seq-4"/>
+              <text x="522" y="39" class="svg-mono">East   | 4 rows</text>
+              <text x="732" y="39" text-anchor="end" class="svg-mono">630.00</text>
+
+              <rect x="508" y="64" width="238" height="40" rx="6" class="svg-seq-4"/>
+              <text x="522" y="89" class="svg-mono">West   | 4 rows</text>
+              <text x="732" y="89" text-anchor="end" class="svg-mono">730.00</text>
+
+              <rect x="508" y="114" width="238" height="40" rx="6" class="svg-seq-4"/>
+              <text x="522" y="139" class="svg-mono">North  | 3 rows</text>
+              <text x="732" y="139" text-anchor="end" class="svg-mono">430.00</text>
+
+              <rect x="508" y="164" width="238" height="40" rx="6" class="svg-seq-4"/>
+              <text x="522" y="189" class="svg-mono">NULL   | 1 row</text>
+              <text x="732" y="189" text-anchor="end" class="svg-mono">180.00</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Because <code>GROUP BY</code> uses distinctness rather than <code>=</code> equality, any rows whose grouping key is <code>NULL</code> are collected into a single <code>NULL</code> bucket alongside the named regions.
+          </figcaption>
+        </figure>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · One-Column Grouping</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  region,
+  COUNT(*)      AS sales_cnt,
+  SUM(units)    AS total_units,
+  SUM(sale_amt) AS total_sales
+FROM dbo.StoreSales
+GROUP BY region
+ORDER BY region;</code></pre>
+        </figure>
+
+        <p>Exact result (4 groups):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>region</th><th>sales_cnt</th><th>total_units</th><th>total_sales</th></tr></thead>
+            <tbody>
+              <tr><td><em>NULL</em></td><td>1</td><td>3</td><td>180.00</td></tr>
+              <tr><td>East</td><td>4</td><td>10</td><td>630.00</td></tr>
+              <tr><td>North</td><td>3</td><td>6</td><td>430.00</td></tr>
+              <tr><td>West</td><td>4</td><td>10</td><td>730.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Note that <code>GROUP BY</code> does not guarantee output order. Always add an explicit <code>ORDER BY</code> when you care how the groups sort (in SQL Server, <code>NULL</code> sorts first under <code>ASC</code>).
+        </p>
+
+        <h2 class="unit-subhead">2. Grouping by Multiple Columns</h2>
+        <p>
+          Listing more than one column in <code>GROUP BY</code> creates a bucket for every unique <strong>combination</strong> of values across those columns. Grouping by <code>region, category</code> breaks each region into <code>Audio</code> and <code>Lighting</code> sub-buckets.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Multi-Column Grouping</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  region,
+  category,
+  COUNT(*)      AS sales_cnt,
+  SUM(sale_amt) AS total_sales
+FROM dbo.StoreSales
+GROUP BY region, category
+ORDER BY region, category;</code></pre>
+        </figure>
+
+        <p>
+          Trace the 12 rows of <code>dbo.StoreSales</code> into their assigned <code>(region, category)</code> buckets before aggregation collapses them:
+        </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Assigned Bucket (region, category)</th><th>sale_id</th><th>sale_amt</th><th>Bucket Sum After Collapse</th></tr></thead>
+            <tbody>
+              <tr><td>(<em>NULL</em>, Lighting)</td><td>112</td><td>180.00</td><td>180.00 (1 row)</td></tr>
+              <tr><td>(East, Audio)</td><td>101, 102</td><td>120.00 + 180.00</td><td>300.00 (2 rows)</td></tr>
+              <tr><td>(East, Lighting)</td><td>103, 104</td><td>90.00 + 240.00</td><td>330.00 (2 rows)</td></tr>
+              <tr><td>(North, Audio)</td><td>109, 111</td><td>210.00 + 70.00</td><td>280.00 (2 rows)</td></tr>
+              <tr><td>(North, Lighting)</td><td>110</td><td>150.00</td><td>150.00 (1 row)</td></tr>
+              <tr><td>(West, Audio)</td><td>105, 106</td><td>140.00 + 350.00</td><td>490.00 (2 rows)</td></tr>
+              <tr><td>(West, Lighting)</td><td>107, 108</td><td>80.00 + 160.00</td><td>240.00 (2 rows)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Exact result (7 unique combinations; the <code>NULL</code> region only has <code>Lighting</code>):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>region</th><th>category</th><th>sales_cnt</th><th>total_sales</th></tr></thead>
+            <tbody>
+              <tr><td><em>NULL</em></td><td>Lighting</td><td>1</td><td>180.00</td></tr>
+              <tr><td>East</td><td>Audio</td><td>2</td><td>300.00</td></tr>
+              <tr><td>East</td><td>Lighting</td><td>2</td><td>330.00</td></tr>
+              <tr><td>North</td><td>Audio</td><td>2</td><td>280.00</td></tr>
+              <tr><td>North</td><td>Lighting</td><td>1</td><td>150.00</td></tr>
+              <tr><td>West</td><td>Audio</td><td>2</td><td>490.00</td></tr>
+              <tr><td>West</td><td>Lighting</td><td>2</td><td>240.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. The Select-List Grouping Rule</h2>
+        <p>
+          Once <code>GROUP BY</code> collapses multiple rows into one bucket, individual row values are gone. Inside the <code>East</code> bucket, there are two categories (<code>Audio</code> and <code>Lighting</code>) and four different <code>sale_id</code> values. Asking SQL for an ungrouped <code>category</code> alongside <code>GROUP BY region</code> is ambiguous: which of the four rows should represent the bucket?
+        </p>
+        <p>
+          SQL Server prevents that ambiguity with one strict rule: <strong>every expression in the <code>SELECT</code> list of a grouped query must either appear in <code>GROUP BY</code> or be wrapped inside an aggregate function</strong> (like <code>SUM</code>, <code>COUNT</code>, <code>MIN</code>, or <code>MAX</code>).
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Invalid Unaggregated Column</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Fails in SQL Server: sales_rep is neither grouped nor aggregated
+SELECT region, sales_rep, SUM(sale_amt) AS total_sales
+FROM dbo.StoreSales
+GROUP BY region;</code></pre>
+        </figure>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">You want total sales per <code>region</code> plus the highest single <code>sale_amt</code> in that region. Which <code>SELECT</code> clause satisfies SQL Server's grouping rule?</p>
+          <div class="predict-options" role="group" aria-label="Grouping rule prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="region matches GROUP BY, and both sale_amt references are wrapped in aggregate functions (SUM and MAX)."><code>SELECT region, SUM(sale_amt), MAX(sale_amt)</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="The bare sale_amt column is neither in GROUP BY nor inside an aggregate function, so SQL Server raises an error."><code>SELECT region, sale_amt, SUM(sale_amt)</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="category is not in GROUP BY region and is not aggregated, so the query fails."><code>SELECT region, category, MAX(sale_amt)</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Grouping by an expression or CASE bucket</summary>
+          <div class="disclosure-body">
+            <p>
+              You can group by any row-level expression, not just raw column names. For instance, you can group orders into size tiers with a <code>CASE</code> expression such as <code>CASE WHEN sale_amt &gt;= 200 THEN 'Large' ELSE 'Standard' END</code>. Repeat that exact expression in both <code>GROUP BY</code> and <code>SELECT</code> (remember: aliases created in <code>SELECT</code> are not yet visible inside <code>GROUP BY</code>).
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Check Grouping Keys Against Business Grain</span>
+          <p>
+            Before adding a column to <code>GROUP BY</code> just to silence a SQL error, ask whether it belongs in the summary grain. Adding <code>sale_id</code> removes the error, but splits every row into its own bucket and destroys the summary.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            <code>GROUP BY</code> partitions rows into buckets based on one or more grouping expressions, collapses all <code>NULL</code> keys into a single <code>NULL</code> bucket, and returns one row per bucket. Every column in <code>SELECT</code> must either be part of <code>GROUP BY</code> or live inside an aggregate function.
+          </p>
+          <p>
+            Next, you will learn how to filter those results at the right stage: removing unwanted rows <em>before</em> grouping with <code>WHERE</code> versus removing unwanted groups <em>after</em> grouping with <code>HAVING</code>, plus pivoting metrics side by side with conditional aggregation.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>GROUP BY</strong>: A clause that combines rows sharing identical values across one or more grouping expressions into single summary rows.</li>
+                <li><strong>Group key</strong>: The column or expression listed in <code>GROUP BY</code> that defines each bucket.</li>
+                <li><strong>Grain</strong>: What one output row represents (for example, one row per region, or one row per region and category pair).</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-4-2">
+          <div class="quick-check-head">
+            <h2 id="qc-4-2">Quick Check · 4.2</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="GROUP BY places Dental, Vision, and both NULL rows together into one NULL bucket, yielding 3 groups total.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">How many rows does <code>SELECT dept, COUNT(*), SUM(fee) FROM dbo.ClinicVisits GROUP BY dept;</code> return?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.ClinicVisits</caption>
+                <thead><tr><th>visit_id</th><th>dept</th><th>fee</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>Dental</td><td>80</td></tr>
+                  <tr><td>2</td><td><em>NULL</em></td><td>60</td></tr>
+                  <tr><td>3</td><td>Vision</td><td>90</td></tr>
+                  <tr><td>4</td><td>Dental</td><td>100</td></tr>
+                  <tr><td>5</td><td><em>NULL</em></td><td>50</td></tr>
+                  <tr><td>6</td><td>Vision</td><td>70</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 4.2 Question 1</legend>
+              <label class="quiz-option" data-feedback="GROUP BY does not drop rows where the grouping column is NULL."><input type="radio" name="m42-q1" value="a"> 2 rows (NULL rows dropped first)</label>
+              <label class="quiz-option" data-feedback="GROUP BY groups rows by distinct values, so the two NULL rows share one group."><input type="radio" name="m42-q1" value="b"> 4 rows (each NULL gets a row)</label>
+              <label class="quiz-option"><input type="radio" name="m42-q1" value="c"> 3 rows (one shared NULL group)</label>
+              <label class="quiz-option" data-feedback="GROUP BY collapses repeated values instead of returning every input row."><input type="radio" name="m42-q1" value="d"> 6 rows (one row per visit)</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Every non-aggregated column in SELECT (venue and tier) must appear in GROUP BY."
+            data-wrong-hint="List both non-aggregated columns from the SELECT clause after GROUP BY.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Complete the <code>GROUP BY</code> clause on <code>dbo.TicketSales</code> so the query obeys SQL Server's grouping rule.</p>
+            <div class="fill-code">SELECT venue, tier, SUM(price) AS revenue
+FROM dbo.TicketSales
+GROUP BY <button type="button" class="fill-slot" data-blank="0" data-answer="venue"></button>, <button type="button" class="fill-slot" data-blank="1" data-answer="tier"></button>;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="price">price</button>
+              <button type="button" class="fill-chip" data-token="tier">tier</button>
+              <button type="button" class="fill-chip" data-token="revenue">revenue</button>
+              <button type="button" class="fill-chip" data-token="venue">venue</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="01-aggregate-functions.html"><span class="pager-dir">Previous</span><span class="pager-title">4.1 Aggregate Functions</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-4-2" href="03-having-and-conditional-aggregation.html"><span class="pager-dir">Next</span><span class="pager-title">4.3 HAVING and Conditional Aggregation</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

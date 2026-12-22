@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>4.5 Logical Query Processing Order | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch04" data-unit="unit-4-5" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-4-5">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-4-5">Logical Query Processing Order</h1>
+
+        <p class="lede">
+          This lesson covers the logical query processing order for single-table SQL queries from <code>FROM</code> through <code>TOP</code> / <code>OFFSET-FETCH</code>. It explains why column aliases work in <code>ORDER BY</code> but fail in earlier clauses, how <code>SELECT</code> evaluates expressions all at once, and how logical order differs from physical execution plans.
+        </p>
+
+        <h2 class="unit-subhead">1. Written Order vs. Logical Order</h2>
+        <p>
+          When you write a query, you list the columns you want at the top. When SQL interprets what that query <em>means</em>, it starts from the table in <code>FROM</code> and passes virtual tables through each clause in a strict logical sequence:
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 4.3 · Single-Table Logical Query Processing Pipeline</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 210" role="img" aria-labelledby="svg-t-43 svg-d-43">
+              <title id="svg-t-43">Logical query processing pipeline</title>
+              <desc id="svg-d-43">Two-row pipeline diagram showing all eight logical evaluation steps: 1 FROM, 2 WHERE, 3 GROUP BY, 4 HAVING, 5 SELECT, 6 DISTINCT, 7 ORDER BY, and 8 TOP or OFFSET-FETCH, highlighting that column aliases are created at step 5.</desc>
+
+              <rect x="16" y="18" width="166" height="66" rx="8" class="svg-seq-1"/>
+              <text x="99" y="44" text-anchor="middle" class="svg-title svg-text-seq-1">1. FROM</text>
+              <text x="99" y="66" text-anchor="middle" class="svg-muted">Pick source table</text>
+
+              <line x1="184" y1="51" x2="202" y2="51" class="svg-line-accent"/>
+              <polygon points="202,46 210,51 202,56" class="svg-arrow-accent"/>
+
+              <rect x="212" y="18" width="162" height="66" rx="8" class="svg-seq-2"/>
+              <text x="293" y="44" text-anchor="middle" class="svg-title svg-text-seq-2">2. WHERE</text>
+              <text x="293" y="66" text-anchor="middle" class="svg-muted">Keep TRUE rows</text>
+
+              <line x1="376" y1="51" x2="394" y2="51" class="svg-line-accent"/>
+              <polygon points="394,46 402,51 394,56" class="svg-arrow-accent"/>
+
+              <rect x="404" y="18" width="162" height="66" rx="8" class="svg-seq-3"/>
+              <text x="485" y="44" text-anchor="middle" class="svg-title svg-text-seq-3">3. GROUP BY</text>
+              <text x="485" y="66" text-anchor="middle" class="svg-muted">Build row buckets</text>
+
+              <line x1="568" y1="51" x2="586" y2="51" class="svg-line-accent"/>
+              <polygon points="586,46 594,51 586,56" class="svg-arrow-accent"/>
+
+              <rect x="596" y="18" width="148" height="66" rx="8" class="svg-seq-4"/>
+              <text x="670" y="44" text-anchor="middle" class="svg-title svg-text-seq-4">4. HAVING</text>
+              <text x="670" y="66" text-anchor="middle" class="svg-muted">Keep TRUE groups</text>
+
+              <path d="M 670 86 L 670 104 L 99 104 L 99 116" class="svg-line-accent"/>
+              <polygon points="94,116 99,124 104,116" class="svg-arrow-accent"/>
+
+              <rect x="16" y="126" width="166" height="68" rx="8" class="svg-box-accent"/>
+              <text x="99" y="152" text-anchor="middle" class="svg-title svg-text-accent">5. SELECT</text>
+              <text x="99" y="174" text-anchor="middle" class="svg-muted">Create aliases here</text>
+
+              <line x1="184" y1="160" x2="202" y2="160" class="svg-line-accent"/>
+              <polygon points="202,155 210,160 202,165" class="svg-arrow-accent"/>
+
+              <rect x="212" y="126" width="162" height="68" rx="8" class="svg-seq-2"/>
+              <text x="293" y="152" text-anchor="middle" class="svg-title svg-text-seq-2">6. DISTINCT</text>
+              <text x="293" y="174" text-anchor="middle" class="svg-muted">Drop duplicate rows</text>
+
+              <line x1="376" y1="160" x2="394" y2="160" class="svg-line-accent"/>
+              <polygon points="394,155 402,160 394,165" class="svg-arrow-accent"/>
+
+              <rect x="404" y="126" width="162" height="68" rx="8" class="svg-seq-4"/>
+              <text x="485" y="152" text-anchor="middle" class="svg-title svg-text-seq-4">7. ORDER BY</text>
+              <text x="485" y="174" text-anchor="middle" class="svg-muted">Sort (sees aliases)</text>
+
+              <line x1="568" y1="160" x2="586" y2="160" class="svg-line-accent"/>
+              <polygon points="586,155 594,160 586,165" class="svg-arrow-accent"/>
+
+              <rect x="596" y="126" width="148" height="68" rx="8" class="svg-seq-5"/>
+              <text x="670" y="152" text-anchor="middle" class="svg-title svg-text-seq-5">8. TOP / OFFSET</text>
+              <text x="670" y="174" text-anchor="middle" class="svg-muted">Slice final rows</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Each step feeds a virtual result into the next. Because column aliases are defined in Step 5 (<code>SELECT</code>), Steps 1 through 4 cannot see them, whereas Steps 7 and 8 can.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">2. Tracing One Complete Query Step by Step</h2>
+        <p>
+          Follow how this capstone query runs conceptually against our 12-row <code>dbo.StoreSales</code> table:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Full Single-Table Query</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT DISTINCT
+  region,
+  COUNT(*)      AS order_cnt,
+  SUM(sale_amt) AS total_sales
+FROM dbo.StoreSales
+WHERE region IS NOT NULL
+GROUP BY region
+HAVING SUM(sale_amt) &gt;= 500
+ORDER BY total_sales DESC
+OFFSET 0 ROWS FETCH NEXT 2 ROWS ONLY;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Step</th><th>Clause</th><th>What Happens on dbo.StoreSales</th><th>Rows / Groups</th><th>Names in Scope</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td><code>FROM</code></td><td>Loads <code>dbo.StoreSales</code>.</td><td>12 rows</td><td>Base columns (<code>sale_id</code>, <code>region</code>, ...)</td></tr>
+              <tr><td>2</td><td><code>WHERE</code></td><td>Drops row <code>112</code> (<code>region IS NULL</code>).</td><td>11 rows</td><td>Base columns only (no aliases)</td></tr>
+              <tr><td>3</td><td><code>GROUP BY</code></td><td>Creates buckets for <code>East</code>, <code>North</code>, and <code>West</code>.</td><td>3 groups</td><td><code>region</code> + aggregate expressions</td></tr>
+              <tr><td>4</td><td><code>HAVING</code></td><td>Drops <code>North</code> (<code>430.00 &lt; 500</code>).</td><td>2 groups</td><td><code>region</code> + aggregate expressions</td></tr>
+              <tr><td>5</td><td><code>SELECT</code></td><td>Evaluates expressions and creates aliases.</td><td>2 rows</td><td><code>region</code>, <code>order_cnt</code>, <code>total_sales</code></td></tr>
+              <tr><td>6</td><td><code>DISTINCT</code></td><td>Removes duplicate rows (none exist here).</td><td>2 rows</td><td><code>region</code>, <code>order_cnt</code>, <code>total_sales</code></td></tr>
+              <tr><td>7</td><td><code>ORDER BY</code></td><td>Sorts <code>West</code> above <code>East</code> by <code>total_sales</code>.</td><td>2 rows</td><td><code>region</code>, <code>order_cnt</code>, <code>total_sales</code></td></tr>
+              <tr><td>8</td><td><code>OFFSET-FETCH</code></td><td>Skips 0 rows, returns up to 2 rows.</td><td>2 rows</td><td>Final output columns</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Exact final output (2 rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>region</th><th>order_cnt</th><th>total_sales</th></tr></thead>
+            <tbody>
+              <tr><td>West</td><td>4</td><td>730.00</td></tr>
+              <tr><td>East</td><td>4</td><td>630.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Alias Scoping and All-at-Once SELECT</h2>
+        <p>
+          Two frequent SQL errors fall straight out of Step 5:
+        </p>
+        <ul>
+          <li><strong>Why aliases fail in <code>WHERE</code>, <code>GROUP BY</code>, and <code>HAVING</code></strong>: Those clauses execute in Steps 2, 3, and 4, <em>before</em> Step 5 assigns the alias. Writing <code>HAVING total_sales &gt;= 500</code> fails with an invalid column name error; you must repeat <code>SUM(sale_amt) &gt;= 500</code>.</li>
+          <li><strong>Why aliases work in <code>ORDER BY</code></strong>: Step 7 executes <em>after</em> Step 5, so <code>ORDER BY total_sales DESC</code> works cleanly.</li>
+          <li><strong>All-at-once evaluation inside <code>SELECT</code></strong>: Expressions in the same <code>SELECT</code> list are evaluated conceptually at the same instant, not top to bottom. Writing <code>SUM(sale_amt) AS total_sales, total_sales * 1.1 AS with_tax</code> fails because <code>total_sales</code> does not exist yet on the same line.</li>
+        </ul>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">You write <code>SELECT region, SUM(sale_amt) AS rev FROM dbo.StoreSales GROUP BY region HAVING rev &gt;= 500 ORDER BY rev DESC;</code>. What happens?</p>
+          <div class="predict-options" role="group" aria-label="Alias scoping prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="HAVING runs at Step 4, before SELECT creates the alias rev at Step 5. SQL Server throws an invalid column name error for rev.">Error in <code>HAVING</code> because <code>rev</code> is not defined yet</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="ORDER BY runs at Step 7 (after SELECT), so ORDER BY rev DESC is completely valid.">Error in <code>ORDER BY</code> because aliases cannot sort results</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server evaluates logical clauses strictly, so HAVING cannot reference an alias created in SELECT.">It succeeds and returns West and East</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">4. Logical Order vs. Physical Execution</h2>
+        <p>
+          Logical query processing defines the <strong>correctness contract</strong>: the exact result your query must return. It is <em>not</em> a rigid step-by-step recipe for how SQL Server moves bytes on disk or in memory.
+        </p>
+        <p>
+          SQL Server's query optimizer builds a <strong>physical execution plan</strong> that is free to reorder operations, push filters into index seeks, or combine aggregation and sorting as long as the final result matches the logical contract.
+        </p>
+        <p>
+          Likewise, <code>ORDER BY</code> defines the <strong>presentation order</strong> of the rows returned to your client application (and tells <code>TOP</code> or <code>OFFSET-FETCH</code> which rows to keep). It does not turn a relational table into a sorted object or create a procedural cursor.
+        </p>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: DISTINCT plus ORDER BY</summary>
+          <div class="disclosure-body">
+            <p>
+              When you combine <code>SELECT DISTINCT</code> with <code>ORDER BY</code>, SQL Server requires every expression in <code>ORDER BY</code> to appear in the <code>SELECT</code> list. Because Step 6 (<code>DISTINCT</code>) collapses duplicate rows before Step 7 sorts them, sorting by an unprojected column would be ambiguous.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Debug Queries in Logical Order</span>
+          <p>
+            When a query errors on an alias, returns unexpected rows, or drops <code>NULL</code>s, read it in order from <code>FROM</code> to <code>TOP/OFFSET</code> rather than top to bottom. Nine times out of ten, the bug sits in the boundary between two neighboring steps.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            SQL evaluates queries logically as <code>FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> DISTINCT -> ORDER BY -> TOP/OFFSET-FETCH</code>. That single pipeline explains alias scoping, all-at-once <code>SELECT</code> evaluation, and why <code>WHERE</code> and <code>HAVING</code> stay separate. Keep logical order distinct from physical execution plans, where the optimizer is free to rearrange work behind the scenes.
+          </p>
+          <p>
+            Next is the Module 4 Knowledge Check (Lesson 4.6), covering aggregates, grouping, <code>HAVING</code>, conditional aggregation, <code>ROLLUP</code> / <code>GROUPING SETS</code>, and logical processing order.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Logical query processing order</strong>: The conceptual step-by-step sequence (<code>FROM</code> through <code>TOP/OFFSET-FETCH</code>) that defines what a query means and where aliases are visible.</li>
+                <li><strong>All-at-once evaluation</strong>: The rule that expressions inside the same <code>SELECT</code> clause cannot reference aliases defined by sibling expressions in that same <code>SELECT</code>.</li>
+                <li><strong>Physical execution plan</strong>: The actual operator strategy chosen by SQL Server's optimizer to produce the logically defined result as efficiently as possible.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-4-5">
+          <div class="quick-check-head">
+            <h2 id="qc-4-5">Quick Check · 4.5</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="reorder"
+            data-explanation="Logical query processing flows FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY."
+            data-wrong-hint="Start with FROM, filter rows before GROUP BY, apply HAVING before SELECT, and finish with ORDER BY.">
+            <div class="quiz-q-num">1 · Drag to Reorder</div>
+            <p class="quiz-prompt">Drag the clauses into the <strong>logical processing order</strong> (first evaluated to last evaluated) for a grouped query on <code>dbo.ParcelLogs</code>.</p>
+            <ol class="reorder-list" data-reorder-list>
+              <li class="reorder-item" data-order="5"><code>SELECT carrier, COUNT(*) AS pkg_cnt</code></li>
+              <li class="reorder-item" data-order="2"><code>WHERE status = 'Delivered'</code></li>
+              <li class="reorder-item" data-order="6"><code>ORDER BY pkg_cnt DESC</code></li>
+              <li class="reorder-item" data-order="1"><code>FROM dbo.ParcelLogs</code></li>
+              <li class="reorder-item" data-order="4"><code>HAVING COUNT(*) &gt;= 10</code></li>
+              <li class="reorder-item" data-order="3"><code>GROUP BY carrier</code></li>
+            </ol>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="Column aliases are created during Step 5 (SELECT), so only steps after SELECT (such as ORDER BY at Step 7) may reference them.">
+            <div class="quiz-q-num">2 · Predict Output</div>
+            <p class="quiz-prompt">In a query on <code>dbo.CourseEnrollments</code> that defines <code>SUM(tuition) AS total_fee</code> inside <code>SELECT</code>, which clause may legally reference the alias <code>total_fee</code>?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 4.5 Question 2</legend>
+              <label class="quiz-option" data-feedback="WHERE runs at Step 2, long before SELECT assigns column aliases at Step 5."><input type="radio" name="m45-q2" value="a"> <code>WHERE total_fee &gt; 500</code></label>
+              <label class="quiz-option" data-feedback="HAVING runs at Step 4, before SELECT creates the alias total_fee at Step 5."><input type="radio" name="m45-q2" value="b"> <code>HAVING total_fee &gt; 500</code></label>
+              <label class="quiz-option"><input type="radio" name="m45-q2" value="c"> <code>ORDER BY total_fee DESC</code></label>
+              <label class="quiz-option" data-feedback="Sibling expressions in SELECT evaluate all at once, so another SELECT column cannot read total_fee."><input type="radio" name="m45-q2" value="d"> Another column in the same <code>SELECT</code> list</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="04-grouping-sets-rollup-cube.html"><span class="pager-dir">Previous</span><span class="pager-title">4.4 Subtotals with GROUPING SETS, ROLLUP, and CUBE</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-4-5" href="06-quiz-and-practice.html"><span class="pager-dir">Next</span><span class="pager-title">4.6 Knowledge Check</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

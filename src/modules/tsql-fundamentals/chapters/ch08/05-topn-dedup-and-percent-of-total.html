@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>8.5 Top-N, Deduplication, and Percent-of-Total | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch08" data-unit="unit-8-5" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-8-5">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-8-5">Top-N, Deduplication, and Percent-of-Total</h1>
+
+        <p class="lede">
+          This lesson covers three common window-function reporting patterns: top-N per group, deduplication, and percent-of-total. Each section traces the intermediate CTE or window output before showing the final query result.
+        </p>
+
+        <h2 class="unit-subhead">1. Top-N Per Group with CTE + Ranking</h2>
+        <p>
+          Because window functions are evaluated during <code>SELECT</code>, you cannot filter directly with <code>WHERE ROW_NUMBER() OVER (...) &lt;= 2</code>. Instead, compute the rank inside a CTE and filter in the outer query.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Top 2 Agents per Team (ROW_NUMBER vs. DENSE_RANK)</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">WITH Ranked AS (
+  SELECT team, agent_name, score,
+         ROW_NUMBER() OVER (
+           PARTITION BY team
+           ORDER BY score DESC, score_id ASC
+         ) AS rn,
+         DENSE_RANK() OVER (
+           PARTITION BY team
+           ORDER BY score DESC
+         ) AS drnk
+  FROM dbo.AgentScores
+)
+SELECT team, agent_name, score, rn
+FROM Ranked
+WHERE rn &lt;= 2
+ORDER BY team, rn;</code></pre>
+        </figure>
+
+        <p>First, inspect the intermediate <code>Ranked</code> CTE (all 9 rows with both <code>rn</code> and <code>drnk</code>):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>team</th><th>agent_name</th><th>score</th><th>rn</th><th>drnk</th><th>Kept by rn &lt;= 2?</th><th>Kept by drnk &lt;= 2?</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Alpha</td><td>Maya</td><td>95</td><td>1</td><td>1</td><td>Keep</td><td>Keep</td></tr>
+              <tr><td>Alpha</td><td>Liam</td><td>88</td><td>2</td><td>2</td><td>Keep</td><td>Keep</td></tr>
+              <tr><td>Alpha</td><td>Noah</td><td>88</td><td>3</td><td>2</td><td>Drop</td><td>Keep (tie)</td></tr>
+              <tr><td>Alpha</td><td>Zoe</td><td>76</td><td>4</td><td>3</td><td>Drop</td><td>Drop</td></tr>
+              <tr><td>Alpha</td><td>Omar</td><td>76</td><td>5</td><td>3</td><td>Drop</td><td>Drop</td></tr>
+              <tr><td>Beta</td><td>Priya</td><td>92</td><td>1</td><td>1</td><td>Keep</td><td>Keep</td></tr>
+              <tr><td>Beta</td><td>Devon</td><td>92</td><td>2</td><td>1</td><td>Keep</td><td>Keep</td></tr>
+              <tr><td>Beta</td><td>Elena</td><td>81</td><td>3</td><td>2</td><td>Drop</td><td>Keep (2nd score)</td></tr>
+              <tr><td>Beta</td><td>Caleb</td><td>70</td><td>4</td><td>3</td><td>Drop</td><td>Drop</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Final outer result when filtering <code>WHERE rn &lt;= 2</code> (strictly 2 rows per team):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>team</th><th>agent_name</th><th>score</th><th>rn</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Alpha</td><td>Maya</td><td>95</td><td>1</td></tr>
+              <tr><td>Alpha</td><td>Liam</td><td>88</td><td>2</td></tr>
+              <tr><td>Beta</td><td>Priya</td><td>92</td><td>1</td></tr>
+              <tr><td>Beta</td><td>Devon</td><td>92</td><td>2</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Changing the filter to <code>WHERE drnk &lt;= 2</code> would keep 6 rows instead (adding Noah in <code>Alpha</code> and Elena in <code>Beta</code>).
+        </p>
+
+        <h2 class="unit-subhead">2. Deduplication (Keeping One Row Per Key)</h2>
+        <p>
+          <strong>Deduplication</strong> applies the exact same pattern with <code>rn = 1</code>. Put the duplicate-defining columns in <code>PARTITION BY</code> and place the winning criterion first in <code>ORDER BY</code>.
+        </p>
+        <p>
+          In <code>dbo.DailyMetrics</code>, two dates contain two rows for the same region (<code>North</code> on <code>2026-04-02</code> and <code>South</code> on <code>2026-04-03</code>). The query below keeps the highest-revenue row per <code>(region, metric_date)</code>:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Keep Highest-Revenue Row per (region, metric_date)</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">WITH Dedup AS (
+  SELECT metric_id, region, metric_date, channel, revenue,
+         ROW_NUMBER() OVER (
+           PARTITION BY region, metric_date
+           ORDER BY revenue DESC, metric_id DESC
+         ) AS rn
+  FROM dbo.DailyMetrics
+)
+SELECT metric_id, region, metric_date, channel, revenue
+FROM Dedup
+WHERE rn = 1
+ORDER BY region, metric_date;</code></pre>
+        </figure>
+
+        <p>Intermediate <code>Dedup</code> rows (all 10 rows; bold rows mark the duplicate keys dropped by <code>WHERE rn = 1</code>):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>metric_id</th><th>region</th><th>metric_date</th><th>channel</th><th>revenue</th><th>rn</th><th>Outcome</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>North</td><td>2026-04-01</td><td>Web</td><td>100</td><td>1</td><td>Keep</td></tr>
+              <tr><td>3</td><td>North</td><td>2026-04-02</td><td>Store</td><td>200</td><td>1</td><td>Keep (winner)</td></tr>
+              <tr><td><strong>2</strong></td><td>North</td><td>2026-04-02</td><td>Web</td><td>150</td><td><strong>2</strong></td><td>Drop</td></tr>
+              <tr><td>4</td><td>North</td><td>2026-04-03</td><td>Web</td><td>50</td><td>1</td><td>Keep</td></tr>
+              <tr><td>5</td><td>North</td><td>2026-04-04</td><td>Store</td><td>300</td><td>1</td><td>Keep</td></tr>
+              <tr><td>6</td><td>South</td><td>2026-04-01</td><td>Web</td><td>120</td><td>1</td><td>Keep</td></tr>
+              <tr><td>7</td><td>South</td><td>2026-04-02</td><td>Store</td><td>80</td><td>1</td><td>Keep</td></tr>
+              <tr><td>8</td><td>South</td><td>2026-04-03</td><td>Web</td><td>200</td><td>1</td><td>Keep (winner)</td></tr>
+              <tr><td><strong>9</strong></td><td>South</td><td>2026-04-03</td><td>Store</td><td>100</td><td><strong>2</strong></td><td>Drop</td></tr>
+              <tr><td>10</td><td>South</td><td>2026-04-04</td><td>Web</td><td>250</td><td>1</td><td>Keep</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The final output returns the 8 rows marked <code>Keep</code>. In SQL Server, replacing the outer <code>SELECT</code> with <code>DELETE FROM Dedup WHERE rn &gt; 1;</code> deletes rows <code>2</code> and <code>9</code> directly from the base table.
+        </p>
+
+        <h2 class="unit-subhead">3. Percent-of-Total and Integer Division</h2>
+        <p>
+          Dividing a row's value by <code>SUM(col) OVER (PARTITION BY ...)</code> calculates each row's percentage share in one pass without a self-join. Both <code>revenue</code> and <code>SUM(revenue)</code> are integers, so multiplying by <code>100.0</code> (decimal) prevents SQL Server from truncating decimals.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Share of Regional Revenue (Integer Truncation vs. Decimal)</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT metric_id, revenue,
+       SUM(revenue) OVER (PARTITION BY region) AS reg_total,
+       revenue * 100 / SUM(revenue) OVER (PARTITION BY region) AS int_pct,
+       CAST(revenue * 100.0 / SUM(revenue) OVER (PARTITION BY region)
+            AS DECIMAL(5,2)) AS dec_pct
+FROM dbo.DailyMetrics
+WHERE region = 'North'
+ORDER BY metric_id;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>metric_id</th><th>revenue</th><th>reg_total</th><th>int_pct (truncated)</th><th>dec_pct (exact)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>100</td><td>800</td><td>12</td><td>12.50</td></tr>
+              <tr><td>2</td><td>150</td><td>800</td><td>18</td><td>18.75</td></tr>
+              <tr><td>3</td><td>200</td><td>800</td><td>25</td><td>25.00</td></tr>
+              <tr><td>4</td><td>50</td><td>800</td><td>6</td><td>6.25</td></tr>
+              <tr><td>5</td><td>300</td><td>800</td><td>37</td><td>37.50</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Without <code>.0</code>, the truncated integers sum to only <code>98</code> instead of <code>100</code> (losing <code>2%</code> across rows 1, 2, 4, and 5). Multiplying by <code>100.0</code> preserves the exact fractional shares summing to <code>100.00</code>.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">In the <code>Ranked</code> CTE above, how many rows are returned if you change <code>WHERE rn &lt;= 2</code> to <code>WHERE drnk &lt;= 2</code>?</p>
+          <div class="predict-options" role="group" aria-label="DENSE_RANK top-2 prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. Alpha keeps Maya (1), Liam (2), and Noah (2); Beta keeps Priya (1), Devon (1), and Elena (2), totaling 6 rows.">6 rows (3 in Alpha, 3 in Beta)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="4 rows is returned by ROW_NUMBER() (rn <= 2), which drops Noah and Elena.">4 rows (2 in Alpha, 2 in Beta)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="DENSE_RANK does not exclude Beta's Elena, who holds the second distinct score (81).">5 rows (3 in Alpha, 2 in Beta)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Guarding percent-of-total against division by zero</summary>
+          <div class="disclosure-body">
+            <p>
+              If a partition can contain all zeros (so <code>SUM(revenue) OVER (...)</code> evaluates to <code>0</code>), wrap the denominator in <code>NULLIF(..., 0)</code>:
+            </p>
+            <pre><code class="lang-tsql">CAST(revenue * 100.0 / NULLIF(SUM(revenue) OVER (PARTITION BY region), 0)
+     AS DECIMAL(5,2))</code></pre>
+            <p>
+              That returns <code>NULL</code> cleanly instead of aborting the query with a divide-by-zero error.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Always Check Tie Policy and Denominator Types</span>
+          <p>
+            Use <code>ROW_NUMBER()</code> with a unique tie-breaker when you must return an exact row count or remove duplicates; use <code>DENSE_RANK()</code> when ties belong together. For percentages, always promote the numerator with <code>100.0</code> and guard denominators with <code>NULLIF(..., 0)</code>.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            A CTE combined with <code>ROW_NUMBER()</code> or <code>DENSE_RANK()</code> solves both top-N per group and deduplication while letting you choose how ties behave. For percent-of-total, dividing by a partitioned <code>SUM() OVER</code> computes group shares in one pass, using <code>100.0</code> to prevent integer truncation.
+          </p>
+          <p>
+            Lesson 8.6 completes the module with two more reporting patterns: keyset pagination and pivoting rows into columns.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Top-N per group</strong>: Computing a partitioned ranking function in a CTE and filtering <code>&lt;= N</code> in the outer query.</li>
+                <li><strong>Deduplication</strong>: Special case of top-1 per group (<code>rn = 1</code>) retaining one canonical row per duplicate key.</li>
+                <li><strong>Integer truncation</strong>: Discarding the fractional remainder when both numerator and denominator of <code>/</code> are integer types.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-8-5">
+          <div class="quick-check-head">
+            <h2 id="qc-8-5">Quick Check · 8.5</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="In H1, Mina and Leo tie for rank 1 (48 sec), giving Kai rank 2 (50 sec). In H2, Owen is 1 (49 sec) and Nina is 2 (52 sec). All 5 rows have drnk <= 2.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">How many rows are returned when <code>DENSE_RANK() OVER (PARTITION BY heat ORDER BY sec ASC) &lt;= 2</code> runs on <code>dbo.RaceSplits</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.RaceSplits</caption>
+                <thead><tr><th>split_id</th><th>heat</th><th>runner</th><th>sec</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>H1</td><td>Kai</td><td>50</td></tr>
+                  <tr><td>2</td><td>H1</td><td>Mina</td><td>48</td></tr>
+                  <tr><td>3</td><td>H1</td><td>Leo</td><td>48</td></tr>
+                  <tr><td>4</td><td>H2</td><td>Nina</td><td>52</td></tr>
+                  <tr><td>5</td><td>H2</td><td>Owen</td><td>49</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+              <pre><code class="lang-tsql">WITH Ranked AS (
+  SELECT heat, runner, sec,
+         DENSE_RANK() OVER (PARTITION BY heat ORDER BY sec ASC) AS drnk
+  FROM dbo.RaceSplits
+)
+SELECT heat, runner, sec FROM Ranked WHERE drnk &lt;= 2;</code></pre>
+            </figure>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 8.5 Question 1</legend>
+              <label class="quiz-option" data-feedback="3 rows would omit tied runners or H2 runners; DENSE_RANK keeps ties together."><input type="radio" name="m85-q1" value="a"> 3 rows</label>
+              <label class="quiz-option" data-feedback="4 rows is returned by ROW_NUMBER() or RANK(), which drop Kai (rank 3 under RANK)."><input type="radio" name="m85-q1" value="b"> 4 rows</label>
+              <label class="quiz-option"><input type="radio" name="m85-q1" value="c"> 5 rows</label>
+              <label class="quiz-option" data-feedback="Both heats have valid runners at drnk 1 and 2, so the query never returns 2 rows."><input type="radio" name="m85-q1" value="d"> 2 rows</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="reorder"
+            data-explanation="Define the CTE with ROW_NUMBER() first, then write the outer SELECT, FROM, WHERE rn = 1, and ORDER BY."
+            data-wrong-hint="Start with WITH Ranked AS (...), then close the CTE before the outer SELECT and WHERE rn = 1.">
+            <div class="quiz-q-num">2 · Drag to Reorder</div>
+            <p class="quiz-prompt">Drag the SQL lines into valid order to return the latest row per queue from <code>dbo.TicketVolume</code>.</p>
+            <ol class="reorder-list" data-reorder-list>
+              <li class="reorder-item" data-order="4"><code>WHERE rn = 1</code></li>
+              <li class="reorder-item" data-order="1"><code>WITH Ranked AS (SELECT queue, logged_on, open_cnt, ROW_NUMBER() OVER (PARTITION BY queue ORDER BY logged_on DESC) AS rn FROM dbo.TicketVolume)</code></li>
+              <li class="reorder-item" data-order="5"><code>ORDER BY queue;</code></li>
+              <li class="reorder-item" data-order="3"><code>FROM Ranked</code></li>
+              <li class="reorder-item" data-order="2"><code>SELECT queue, logged_on, open_cnt</code></li>
+            </ol>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="04-offset-functions.html"><span class="pager-dir">Previous</span><span class="pager-title">8.4 Offset and Value Functions</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-8-5" href="06-keyset-pagination-and-pivoting.html"><span class="pager-dir">Next</span><span class="pager-title">8.6 Keyset Pagination and Pivoting</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

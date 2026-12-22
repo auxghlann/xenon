@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>7.6 Set Operators | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch07" data-unit="unit-7-6" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-7-6">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-7-6">Set Operators</h1>
+
+        <p class="lede">
+          This lesson covers <code>UNION</code>, <code>UNION ALL</code>, <code>INTERSECT</code>, and <code>EXCEPT</code> for combining query results vertically, along with column compatibility, <code>NULL</code> distinctness, operator precedence, and sorting rules.
+        </p>
+
+        <h2 class="unit-subhead">1. Comparing Credit and Debit Accounts</h2>
+        <p>
+          While joins place columns from two tables side by side, <strong>set operators</strong> compare or stack two query results vertically as whole rows. Trace the <code>account_id</code> values from <code>dbo.AccountEntries</code> split by <code>entry_type</code>:
+        </p>
+        <ul>
+          <li><strong>Set A (Credit rows)</strong>: <code>101, 102, 103, 104</code> (4 rows total).</li>
+          <li><strong>Set B (Debit rows)</strong>: <code>101, 101, 101, 102, 104, 105</code> (6 rows total; distinct values <code>101, 102, 104, 105</code>).</li>
+        </ul>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 7.4 · Set Operators on Credit (A) vs. Debit (B) Account IDs</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 190" role="img" aria-labelledby="svg-t-74 svg-d-74">
+              <title id="svg-t-74">Venn diagram comparing UNION, INTERSECT, and EXCEPT</title>
+              <desc id="svg-d-74">Three Venn pairs showing Credit accounts {103} left-only, overlap {101, 102, 104}, and Debit accounts {105} right-only. UNION highlights all three regions, INTERSECT highlights the overlap, and A EXCEPT B highlights only 103.</desc>
+
+              <!-- Card 1: UNION -->
+              <rect x="14" y="14" width="234" height="162" rx="8" class="svg-box"/>
+              <text x="131" y="38" text-anchor="middle" class="svg-title">UNION (DISTINCT)</text>
+              <circle cx="104" cy="96" r="42" class="svg-box-accent" fill-opacity="0.72"/>
+              <circle cx="158" cy="96" r="42" class="svg-box-accent" fill-opacity="0.72"/>
+              <text x="82" y="100" text-anchor="middle" class="svg-mono-sm">103</text>
+              <text x="131" y="88" text-anchor="middle" class="svg-mono-sm">101</text>
+              <text x="131" y="103" text-anchor="middle" class="svg-mono-sm">102</text>
+              <text x="131" y="118" text-anchor="middle" class="svg-mono-sm">104</text>
+              <text x="180" y="100" text-anchor="middle" class="svg-mono-sm">105</text>
+              <text x="131" y="159" text-anchor="middle" class="svg-sub">5 rows (all distinct IDs)</text>
+
+              <!-- Card 2: INTERSECT -->
+              <rect x="263" y="14" width="234" height="162" rx="8" class="svg-box"/>
+              <text x="380" y="38" text-anchor="middle" class="svg-title">INTERSECT</text>
+              <circle cx="353" cy="96" r="42" class="svg-box-subtle"/>
+              <circle cx="407" cy="96" r="42" class="svg-box-subtle"/>
+              <rect x="360" y="68" width="40" height="56" rx="18" class="svg-box-accent"/>
+              <text x="331" y="100" text-anchor="middle" class="svg-muted">103</text>
+              <text x="380" y="88" text-anchor="middle" class="svg-mono-sm">101</text>
+              <text x="380" y="103" text-anchor="middle" class="svg-mono-sm">102</text>
+              <text x="380" y="118" text-anchor="middle" class="svg-mono-sm">104</text>
+              <text x="429" y="100" text-anchor="middle" class="svg-muted">105</text>
+              <text x="380" y="159" text-anchor="middle" class="svg-sub">3 rows (in both A and B)</text>
+
+              <!-- Card 3: A EXCEPT B -->
+              <rect x="512" y="14" width="234" height="162" rx="8" class="svg-box"/>
+              <text x="629" y="38" text-anchor="middle" class="svg-title">A EXCEPT B</text>
+              <circle cx="602" cy="96" r="42" class="svg-box-accent"/>
+              <circle cx="656" cy="96" r="42" class="svg-box-subtle"/>
+              <text x="580" y="100" text-anchor="middle" class="svg-mono-sm">103</text>
+              <text x="629" y="88" text-anchor="middle" class="svg-muted">101</text>
+              <text x="629" y="103" text-anchor="middle" class="svg-muted">102</text>
+              <text x="629" y="118" text-anchor="middle" class="svg-muted">104</text>
+              <text x="678" y="100" text-anchor="middle" class="svg-muted">105</text>
+              <text x="629" y="159" text-anchor="middle" class="svg-sub">1 row (Credit only; order matters)</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Notice that <code>EXCEPT</code> is not symmetric: <code>Credit EXCEPT Debit</code> returns <code>103</code>, whereas <code>Debit EXCEPT Credit</code> returns <code>105</code>. Account <code>106</code> never appears because it has zero entries.
+          </figcaption>
+        </figure>
+
+        <p>Per-account membership across all four operators:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>account_id</th><th>Credit (A) Count</th><th>Debit (B) Count</th><th>UNION ALL</th><th>UNION</th><th>INTERSECT</th><th>A EXCEPT B</th><th>B EXCEPT A</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>101</td><td>1</td><td>3</td><td>4 copies</td><td>1 row</td><td>1 row</td><td>No</td><td>No</td></tr>
+              <tr><td>102</td><td>1</td><td>1</td><td>2 copies</td><td>1 row</td><td>1 row</td><td>No</td><td>No</td></tr>
+              <tr><td>103</td><td>1</td><td>0</td><td>1 copy</td><td>1 row</td><td>No</td><td>1 row</td><td>No</td></tr>
+              <tr><td>104</td><td>1</td><td>1</td><td>2 copies</td><td>1 row</td><td>1 row</td><td>No</td><td>No</td></tr>
+              <tr><td>105</td><td>0</td><td>1</td><td>1 copy</td><td>1 row</td><td>No</td><td>No</td><td>1 row</td></tr>
+              <tr><td>106</td><td>0</td><td>0</td><td>0 rows</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Working Queries and Output Tables</h2>
+        <p>
+          <strong><code>UNION</code></strong> stacks both inputs and removes duplicates. <strong><code>UNION ALL</code></strong> keeps every row without deduplicating, making it faster when duplicates are impossible or desired. <strong><code>INTERSECT</code></strong> keeps rows present in both sets, and <strong><code>EXCEPT</code></strong> returns rows present in the first set but absent from the second.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · UNION, UNION ALL, INTERSECT, and EXCEPT</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- UNION: 5 distinct rows
+SELECT account_id FROM dbo.AccountEntries WHERE entry_type = 'Credit'
+UNION
+SELECT account_id FROM dbo.AccountEntries WHERE entry_type = 'Debit'
+ORDER BY account_id;
+
+-- UNION ALL: 10 rows (preserves duplicates)
+SELECT account_id FROM dbo.AccountEntries WHERE entry_type = 'Credit'
+UNION ALL
+SELECT account_id FROM dbo.AccountEntries WHERE entry_type = 'Debit'
+ORDER BY account_id;
+
+-- INTERSECT: 3 rows
+SELECT account_id FROM dbo.AccountEntries WHERE entry_type = 'Credit'
+INTERSECT
+SELECT account_id FROM dbo.AccountEntries WHERE entry_type = 'Debit'
+ORDER BY account_id;
+
+-- EXCEPT: 1 row (Credit only)
+SELECT account_id FROM dbo.AccountEntries WHERE entry_type = 'Credit'
+EXCEPT
+SELECT account_id FROM dbo.AccountEntries WHERE entry_type = 'Debit';</code></pre>
+        </figure>
+
+        <p>Compact output summary (showing all distinct rows for <code>UNION</code>, <code>INTERSECT</code>, and <code>EXCEPT</code>, and total count for <code>UNION ALL</code>):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Query</th><th>Row Count</th><th>Returned account_id Values</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>A UNION B</code></td><td>5</td><td><code>101, 102, 103, 104, 105</code></td></tr>
+              <tr><td><code>A UNION ALL B</code></td><td>10</td><td><code>101, 101, 101, 101, 102, 102, 103, 104, 104, 105</code></td></tr>
+              <tr><td><code>A INTERSECT B</code></td><td>3</td><td><code>101, 102, 104</code></td></tr>
+              <tr><td><code>A EXCEPT B</code></td><td>1</td><td><code>103</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Structural Rules and Sorting</h2>
+        <p>
+          Every set operator enforces four contract rules across its input queries:
+        </p>
+        <ol>
+          <li><strong>Same column count</strong>: Both queries must return the exact same number of columns.</li>
+          <li><strong>Compatible data types</strong>: Corresponding columns by position must be implicitly convertible (for example, <code>INT</code> with <code>BIGINT</code> succeeds; <code>INT</code> with <code>DATE</code> fails).</li>
+          <li><strong>Column names come from the first query</strong>: If the top query aliases <code>account_id AS acct</code> and the bottom query uses <code>account_id AS id</code>, the output column is named <code>acct</code>.</li>
+          <li><strong>One trailing <code>ORDER BY</code> only</strong>: Individual inputs cannot carry their own <code>ORDER BY</code> (unless paired with <code>TOP</code> or <code>OFFSET-FETCH</code>). Put a single <code>ORDER BY</code> at the end referencing the first query's column names or aliases.</li>
+        </ol>
+
+        <h2 class="unit-subhead">4. NULLs Are Treated as Equal (Distinctness)</h2>
+        <p>
+          Unlike <code>WHERE</code> equality (where <code>NULL = NULL</code> evaluates to <code>UNKNOWN</code>), set operators use <strong>distinctness semantics</strong>, matching <code>DISTINCT</code> and <code>GROUP BY</code> from Module 3. Two rows holding <code>NULL</code> in the same position are treated as equal.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · NULL Distinctness Across UNION, INTERSECT, and EXCEPT</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Account 101 categories: {10, 21, 22, NULL}
+-- Second set: {NULL, 21}
+SELECT category_id FROM dbo.AccountEntries WHERE account_id = 101
+INTERSECT
+SELECT category_id FROM (VALUES (NULL), (21)) AS v(category_id)
+ORDER BY category_id;</code></pre>
+        </figure>
+
+        <p>Trace how <code>NULL</code> behaves across all three distinct set operators for <code>{10, 21, 22, NULL}</code> vs. <code>{NULL, 21}</code>:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Operator</th><th>Returned category_id Values</th><th>How NULL Was Handled</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>UNION</code></td><td><code>NULL, 10, 21, 22</code> (4 rows)</td><td>Collapsed both <code>NULL</code>s into one <code>NULL</code> row</td></tr>
+              <tr><td><code>INTERSECT</code></td><td><code>NULL, 21</code> (2 rows)</td><td>Matched <code>NULL</code> with <code>NULL</code> and emitted it</td></tr>
+              <tr><td><code>EXCEPT</code></td><td><code>10, 22</code> (2 rows)</td><td>Removed <code>NULL</code> because it also appeared in the second set</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">5. Operator Precedence</h2>
+        <p>
+          In ANSI SQL and SQL Server, <strong><code>INTERSECT</code> binds tighter than <code>UNION</code> and <code>EXCEPT</code></strong>, just like multiplication binds tighter than addition. (Note that SQLite evaluates all set operators strictly left to right, so test mixed precedence in SQL Server or wrap queries with explicit parentheses.)
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Expression (SQL Server)</th><th>Evaluation Order</th><th>Returned Rows</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>SELECT 101 UNION SELECT 102 INTERSECT SELECT 102</code></td><td><code>{101} UNION ({102} INTERSECT {102})</code></td><td><code>101, 102</code> (2 rows)</td></tr>
+              <tr><td><code>(SELECT 101 UNION SELECT 102) INTERSECT SELECT 102</code></td><td><code>({101, 102}) INTERSECT {102}</code></td><td><code>102</code> (1 row)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">In SQL Server, you run <code>SELECT 1 UNION SELECT 2 INTERSECT SELECT 2;</code> without parentheses. What rows return?</p>
+          <div class="predict-options" role="group" aria-label="Set operator precedence">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="INTERSECT runs first: {2} INTERSECT {2} = {2}. Then {1} UNION {2} returns both 1 and 2.">2 rows: 1 and 2</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Only {2} returns if you force left-to-right evaluation with parentheses: (SELECT 1 UNION SELECT 2) INTERSECT SELECT 2.">1 row: 2 only</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server accepts mixed set operators without requiring parentheses and follows ANSI precedence.">Syntax error</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: EXCEPT and INTERSECT vs. NOT EXISTS and EXISTS</summary>
+          <div class="disclosure-body">
+            <p>
+              <code>EXCEPT</code> and <code>INTERSECT</code> compare <em>entire projected rows</em> using distinctness, so duplicate rows collapse and two <code>NULL</code>s match automatically. By contrast, <code>EXISTS</code> and <code>NOT EXISTS</code> preserve duplicates from the outer table and let you return extra columns without adding them to the comparison key. Choose set operators when comparing two whole lists cleanly, and choose <code>EXISTS</code>/<code>NOT EXISTS</code> when you need row-level preservation or extra display columns.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Default to UNION ALL and Parenthesize Mixed Sets</span>
+          <p>
+            Reach for <code>UNION ALL</code> whenever duplicates are impossible or desired so the engine skips unnecessary deduplication. When combining <code>INTERSECT</code> with <code>UNION</code> or <code>EXCEPT</code>, wrap your intended grouping in parentheses (using CTEs or derived tables in SQL Server) so every reader and engine agrees.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Set operators combine compatible query results vertically: <code>UNION ALL</code> stacks rows as-is, <code>UNION</code> deduplicates, <code>INTERSECT</code> keeps rows present in both, and <code>EXCEPT</code> returns rows exclusive to the first query. All distinct set operators treat <code>NULL</code> as equal to <code>NULL</code>, pull column names from the first query, allow only a single trailing <code>ORDER BY</code>, and give <code>INTERSECT</code> higher precedence than <code>UNION</code> and <code>EXCEPT</code>.
+          </p>
+          <p>
+            You now have the full toolkit for writing multi-step SQL queries and reusable views or functions. Next, apply these concepts in the Module 7 Knowledge Check.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>UNION / UNION ALL</strong>: Combines two result sets vertically; <code>UNION</code> removes duplicates while <code>UNION ALL</code> preserves every row.</li>
+                <li><strong>INTERSECT</strong>: Returns distinct rows appearing in both input queries.</li>
+                <li><strong>EXCEPT</strong>: Returns distinct rows appearing in the first query that do not appear in the second query.</li>
+                <li><strong>Distinctness semantics</strong>: Comparison rule treating two <code>NULL</code> markers as equal for deduplication and set matching.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-7-6">
+          <div class="quick-check-head">
+            <h2 id="qc-7-6">Quick Check · 7.6</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="UNION deduplicates both 'b@x.com' and the two NULL markers (treating NULL as equal to NULL), returning 4 rows: a@x.com, b@x.com, c@x.com, and one NULL.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">How many rows does <code>UNION</code> (not <code>UNION ALL</code>) return across <code>dbo.WebSignups</code> and <code>dbo.StoreSignups</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.WebSignups / dbo.StoreSignups</caption>
+                <thead><tr><th>email (WebSignups)</th><th>email (StoreSignups)</th></tr></thead>
+                <tbody>
+                  <tr><td>a@x.com</td><td>b@x.com</td></tr>
+                  <tr><td>b@x.com</td><td>c@x.com</td></tr>
+                  <tr><td><em>NULL</em></td><td><em>NULL</em></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 7.6 Question 1</legend>
+              <label class="quiz-option" data-feedback="3 rows would ignore NULL entirely, but UNION retains one NULL row."><input type="radio" name="m76-q1" value="a"> 3 rows (NULLs dropped)</label>
+              <label class="quiz-option"><input type="radio" name="m76-q1" value="b"> 4 rows (a, b, c, and one NULL)</label>
+              <label class="quiz-option" data-feedback="UNION treats two NULLs as equal and collapses them to one row."><input type="radio" name="m76-q1" value="c"> 5 rows (a, b, c, and two NULLs)</label>
+              <label class="quiz-option" data-feedback="6 rows is the output of UNION ALL, which skips deduplication."><input type="radio" name="m76-q1" value="d"> 6 rows (all rows stacked)</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="reorder"
+            data-explanation="Put the first query with its column alias at the top, then INTERSECT, then the second query, and place the single ORDER BY at the very end referencing the first query's alias."
+            data-wrong-hint="Start with the aliased SpringRoster query, place INTERSECT in the middle, and finish with the single ORDER BY.">
+            <div class="quiz-q-num">2 · Drag to Reorder</div>
+            <p class="quiz-prompt">Drag the SQL lines to list students enrolled in both <code>dbo.SpringRoster</code> and <code>dbo.FallRoster</code>, sorted by the output column name <code>member_id</code>.</p>
+            <ol class="reorder-list" data-reorder-list>
+              <li class="reorder-item" data-order="3"><code>SELECT student_id FROM dbo.FallRoster</code></li>
+              <li class="reorder-item" data-order="1"><code>SELECT student_id AS member_id FROM dbo.SpringRoster</code></li>
+              <li class="reorder-item" data-order="4"><code>ORDER BY member_id ASC;</code></li>
+              <li class="reorder-item" data-order="2"><code>INTERSECT</code></li>
+            </ol>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="05-views-and-inline-tvfs.html"><span class="pager-dir">Previous</span><span class="pager-title">7.5 Views and Inline Table-Valued Functions</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-7-6" href="07-quiz-and-practice.html"><span class="pager-dir">Next</span><span class="pager-title">7.7 Knowledge Check</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

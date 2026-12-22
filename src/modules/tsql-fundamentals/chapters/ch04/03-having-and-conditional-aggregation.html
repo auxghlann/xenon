@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>4.3 Filtering Groups with HAVING and Conditional Aggregation | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch04" data-unit="unit-4-3" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-4-3">
+        <div class="unit-meta-line"><span>~12 min read</span></div>
+        <h1 id="h-unit-4-3">Filtering Groups with <code>HAVING</code> and Conditional Aggregation</h1>
+
+        <p class="lede">
+          Building on Lesson 4.2, this lesson covers how to filter individual rows before grouping with <code>WHERE</code> versus filtering collapsed groups after grouping with <code>HAVING</code>. It also introduces conditional aggregation using <code>CASE</code> inside <code>SUM</code> and <code>COUNT</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. WHERE vs. HAVING: When Each Filter Runs</h2>
+        <p>
+          <strong><code>WHERE</code></strong> filters individual rows before buckets exist, so it cannot reference aggregate functions like <code>SUM(sale_amt)</code>. <strong><code>HAVING</code></strong> runs right after <code>GROUP BY</code>, filtering whole groups based on their aggregated results.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 4.2 · WHERE Filters Rows Before Grouping; HAVING Filters Groups After Grouping</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 164" role="img" aria-labelledby="svg-t-42 svg-d-42">
+              <title id="svg-t-42">WHERE versus HAVING pipeline timing</title>
+              <desc id="svg-d-42">Four-stage horizontal pipeline: StoreSales (12 rows) passes through WHERE category = 'Audio' (6 rows), then GROUP BY region (3 groups), then HAVING SUM(sale_amt) >= 300 (2 groups: West and East).</desc>
+
+              <rect x="12" y="24" width="160" height="104" rx="8" class="svg-seq-1"/>
+              <text x="92" y="50" text-anchor="middle" class="svg-title svg-text-seq-1">FROM</text>
+              <text x="92" y="74" text-anchor="middle" class="svg-mono-sm">dbo.StoreSales</text>
+              <text x="92" y="106" text-anchor="middle" class="svg-label">12 raw rows</text>
+
+              <line x1="174" y1="76" x2="196" y2="76" class="svg-line-accent"/>
+              <polygon points="196,71 206,76 196,81" class="svg-arrow-accent"/>
+
+              <rect x="208" y="24" width="168" height="104" rx="8" class="svg-seq-2"/>
+              <text x="292" y="50" text-anchor="middle" class="svg-title svg-text-seq-2">WHERE</text>
+              <text x="292" y="68" text-anchor="middle" class="svg-muted">Pre-group filter</text>
+              <text x="292" y="88" text-anchor="middle" class="svg-mono-sm">category = 'Audio'</text>
+              <text x="292" y="112" text-anchor="middle" class="svg-label">6 rows kept</text>
+
+              <line x1="378" y1="76" x2="400" y2="76" class="svg-line-accent"/>
+              <polygon points="400,71 410,76 400,81" class="svg-arrow-accent"/>
+
+              <rect x="412" y="24" width="152" height="104" rx="8" class="svg-seq-3"/>
+              <text x="488" y="50" text-anchor="middle" class="svg-title svg-text-seq-3">GROUP BY</text>
+              <text x="488" y="68" text-anchor="middle" class="svg-muted">Build buckets</text>
+              <text x="488" y="88" text-anchor="middle" class="svg-mono-sm">region</text>
+              <text x="488" y="112" text-anchor="middle" class="svg-label">3 region groups</text>
+
+              <line x1="566" y1="76" x2="588" y2="76" class="svg-line-accent"/>
+              <polygon points="588,71 598,76 588,81" class="svg-arrow-accent"/>
+
+              <rect x="600" y="24" width="148" height="104" rx="8" class="svg-seq-4"/>
+              <text x="674" y="50" text-anchor="middle" class="svg-title svg-text-seq-4">HAVING</text>
+              <text x="674" y="68" text-anchor="middle" class="svg-muted">Post-group filter</text>
+              <text x="674" y="88" text-anchor="middle" class="svg-mono-sm">SUM &gt;= 300</text>
+              <text x="674" y="112" text-anchor="middle" class="svg-label">2 groups kept</text>
+
+              <text x="292" y="148" text-anchor="middle" class="svg-muted">Drops 6 Lighting rows (incl. NULL region)</text>
+              <text x="674" y="148" text-anchor="middle" class="svg-muted">Drops North (280.00)</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Filtering with <code>WHERE</code> first shrinks the input before buckets are built; filtering with <code>HAVING</code> discards whole buckets whose aggregate misses the threshold.
+          </figcaption>
+        </figure>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Combining WHERE and HAVING</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  region,
+  COUNT(*)      AS sales_cnt,
+  SUM(sale_amt) AS total_sales
+FROM dbo.StoreSales
+WHERE category = 'Audio'
+GROUP BY region
+HAVING SUM(sale_amt) &gt;= 300
+ORDER BY total_sales DESC;</code></pre>
+        </figure>
+
+        <p>Stage-by-stage row and group counts for that query:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Stage</th><th>Operation</th><th>Count Entering</th><th>Count Leaving</th><th>What Was Removed</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td><code>FROM dbo.StoreSales</code></td><td>12 rows</td><td>12 rows</td><td>Nothing</td></tr>
+              <tr><td>2</td><td><code>WHERE category = 'Audio'</code></td><td>12 rows</td><td>6 rows</td><td>6 <code>Lighting</code> rows (incl. row 112)</td></tr>
+              <tr><td>3</td><td><code>GROUP BY region</code></td><td>6 rows</td><td>3 groups</td><td>Rows collapsed into East, North, West</td></tr>
+              <tr><td>4</td><td><code>HAVING SUM(sale_amt) &gt;= 300</code></td><td>3 groups</td><td>2 groups</td><td><code>North</code> group (<code>280.00</code>)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Intermediate group totals right before <code>HAVING</code> executes:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>region</th><th>sales_cnt</th><th>total_sales</th><th>SUM(sale_amt) &gt;= 300</th></tr></thead>
+            <tbody>
+              <tr><td>West</td><td>2</td><td>490.00</td><td>Kept</td></tr>
+              <tr><td>East</td><td>2</td><td>300.00</td><td>Kept</td></tr>
+              <tr><td>North</td><td>2</td><td>280.00</td><td>Dropped</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Exact final output (2 rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>region</th><th>sales_cnt</th><th>total_sales</th></tr></thead>
+            <tbody>
+              <tr><td>West</td><td>2</td><td>490.00</td></tr>
+              <tr><td>East</td><td>2</td><td>300.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Common Mistakes With WHERE and HAVING</h2>
+        <p>
+          Two mistakes show up regularly when writing grouped queries:
+        </p>
+        <ul>
+          <li><strong>Putting an aggregate in <code>WHERE</code></strong>: <code>WHERE SUM(sale_amt) &gt;= 300</code> fails with an error because no group sums exist yet when <code>WHERE</code> evaluates individual rows.</li>
+          <li><strong>Putting a row filter in <code>HAVING</code></strong>: Writing <code>HAVING category = 'Audio'</code> fails unless <code>category</code> is in <code>GROUP BY</code>, and even for a grouped column like <code>region = 'East'</code>, putting it in <code>WHERE</code> removes unneeded rows earlier and lets indexes help.</li>
+        </ul>
+
+        <h2 class="unit-subhead">3. Conditional Aggregation With CASE</h2>
+        <p>
+          Suppose you want <code>Audio</code> revenue and <code>Lighting</code> revenue <strong>side by side</strong> on one row per region, plus how many sales had a discount. A single <code>WHERE category = 'Audio'</code> would wipe out the <code>Lighting</code> rows.
+        </p>
+        <p>
+          Instead, place a <code>CASE</code> expression <em>inside</em> the aggregate function. This pattern is called <strong>conditional aggregation</strong>: each row still enters the region bucket, and the <code>CASE</code> expression controls which rows contribute to each column's sum or count.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Side-by-Side Metrics in One Pass</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  region,
+  SUM(CASE WHEN category = 'Audio'    THEN sale_amt ELSE 0 END) AS audio_sales,
+  SUM(CASE WHEN category = 'Lighting' THEN sale_amt ELSE 0 END) AS lighting_sales,
+  COUNT(CASE WHEN discount_amt IS NOT NULL THEN 1 END)          AS discounted_cnt,
+  COUNT(*)                                                      AS total_cnt
+FROM dbo.StoreSales
+GROUP BY region
+ORDER BY region;</code></pre>
+        </figure>
+
+        <p>Trace how each <code>CASE</code> expression evaluates row by row for the <code>East</code> region and the <code>NULL</code> region before <code>SUM</code> and <code>COUNT</code> run:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>sale_id</th><th>region</th><th>category</th><th>discount_amt</th><th>Audio SUM term (ELSE 0)</th><th>Discount COUNT term (no ELSE)</th><th>Broken COUNT term (ELSE 0)</th></tr></thead>
+            <tbody>
+              <tr><td>112</td><td><em>NULL</em></td><td>Lighting</td><td>10.00</td><td>0.00</td><td>1</td><td>0 (counted!)</td></tr>
+              <tr><td>101</td><td>East</td><td>Audio</td><td>10.00</td><td>120.00</td><td>1</td><td>1</td></tr>
+              <tr><td>102</td><td>East</td><td>Audio</td><td><em>NULL</em></td><td>180.00</td><td><em>NULL</em> (skipped)</td><td>1</td></tr>
+              <tr><td>103</td><td>East</td><td>Lighting</td><td>5.00</td><td>0.00</td><td>1</td><td>0 (counted!)</td></tr>
+              <tr><td>104</td><td>East</td><td>Lighting</td><td>20.00</td><td>0.00</td><td>1</td><td>0 (counted!)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Exact result across all 4 regions:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>region</th><th>audio_sales</th><th>lighting_sales</th><th>discounted_cnt</th><th>total_cnt</th></tr></thead>
+            <tbody>
+              <tr><td><em>NULL</em></td><td>0.00</td><td>180.00</td><td>1</td><td>1</td></tr>
+              <tr><td>East</td><td>300.00</td><td>330.00</td><td>3</td><td>4</td></tr>
+              <tr><td>North</td><td>280.00</td><td>150.00</td><td>2</td><td>3</td></tr>
+              <tr><td>West</td><td>490.00</td><td>240.00</td><td>2</td><td>4</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Notice the subtle difference between <code>SUM</code> and <code>COUNT</code> here:
+        </p>
+        <ul>
+          <li>With <code>SUM(CASE ... THEN sale_amt ELSE 0 END)</code>, <code>ELSE 0</code> ensures a bucket with no matching rows displays <code>0.00</code> rather than <code>NULL</code> (look at the <code>NULL</code> region's <code>audio_sales</code>).</li>
+          <li>With <code>COUNT(CASE ... THEN 1 END)</code>, <strong>omit <code>ELSE 0</code></strong>. Unmatched rows implicitly return <code>NULL</code>, which <code>COUNT</code> ignores. Adding <code>ELSE 0</code> makes <code>COUNT</code> count <code>0</code> as a non-<code>NULL</code> value and return the full row count by mistake.</li>
+        </ul>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">What does <code>COUNT(CASE WHEN category = 'Audio' THEN 1 ELSE 0 END)</code> return for the <code>East</code> region (2 Audio, 2 Lighting rows)?</p>
+          <div class="predict-options" role="group" aria-label="Conditional COUNT ELSE 0 prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Both 1 and 0 are non-NULL values, so COUNT counts all 4 rows in East instead of only the 2 Audio rows."><code>4</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="2 is returned only if you omit ELSE 0 (so non-matching rows evaluate NULL) or switch from COUNT to SUM."><code>2</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="0 is not NULL; COUNT treats 0 as a real value and increments the counter for every row."><code>0</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: HAVING without GROUP BY</summary>
+          <div class="disclosure-body">
+            <p>
+              SQL allows <code>HAVING</code> even without a <code>GROUP BY</code> clause: it treats the entire table as a single group. For example, <code>SELECT SUM(sale_amt) FROM dbo.StoreSales HAVING COUNT(*) &gt; 10;</code> returns 1 row because <code>12 &gt; 10</code>, or 0 rows if the condition fails (unlike an empty <code>WHERE</code>, which still returns 1 row for ungrouped aggregates).
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Filter Early, Aggregate Conditionally</span>
+          <p>
+            Put row-level predicates in <code>WHERE</code> so fewer rows enter grouping. Keep <code>HAVING</code> strictly for aggregate thresholds, and use <code>SUM(CASE WHEN ... ELSE 0 END)</code> or <code>COUNT(CASE WHEN ... THEN 1 END)</code> (with no <code>ELSE 0</code>) when you need multiple filtered metrics from the same scan.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            <code>WHERE</code> filters individual rows before grouping; <code>HAVING</code> filters collapsed buckets after grouping. When one query needs several filtered totals side by side, conditional aggregation nests a <code>CASE</code> expression directly inside <code>SUM</code> or <code>COUNT</code>.
+          </p>
+          <p>
+            You can now summarize any single grouping level. Reports often need detail rows, subtotals, and a grand total stacked together in one result set, which is exactly what Lesson 4.4 delivers with <code>GROUPING SETS</code>, <code>ROLLUP</code>, and <code>CUBE</code>.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>HAVING</strong>: A post-group filter clause that discards groups whose aggregate values fail a condition.</li>
+                <li><strong>Conditional aggregation</strong>: Nesting a <code>CASE</code> expression inside an aggregate function so each column summarizes only a matching subset of rows.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-4-3">
+          <div class="quick-check-head">
+            <h2 id="qc-4-3">Quick Check · 4.3</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="WHERE keeps Pro rows (Central 60+45=105, Harbor 40, Metro 80). HAVING SUM(minutes) >= 80 drops Harbor and returns Central (105) and Metro (80).">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">Which rows does this query return against <code>dbo.GymCheckins</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.GymCheckins</caption>
+                <thead><tr><th>id</th><th>branch</th><th>plan_type</th><th>minutes</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>Central</td><td>Pro</td><td>60</td></tr>
+                  <tr><td>2</td><td>Central</td><td>Basic</td><td>30</td></tr>
+                  <tr><td>3</td><td>Central</td><td>Pro</td><td>45</td></tr>
+                  <tr><td>4</td><td>Harbor</td><td>Pro</td><td>40</td></tr>
+                  <tr><td>5</td><td>Harbor</td><td>Basic</td><td>50</td></tr>
+                  <tr><td>6</td><td>Metro</td><td>Pro</td><td>80</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+              <pre><code class="lang-tsql">SELECT branch, SUM(minutes) AS total_mins
+FROM dbo.GymCheckins
+WHERE plan_type = 'Pro'
+GROUP BY branch
+HAVING SUM(minutes) &gt;= 80
+ORDER BY branch;</code></pre>
+            </figure>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 4.3 Question 1</legend>
+              <label class="quiz-option"><input type="radio" name="m43-q1" value="a"> Central (105) and Metro (80)</label>
+              <label class="quiz-option" data-feedback="Harbor's Basic row (50) is removed by WHERE before grouping, leaving Harbor at 40."><input type="radio" name="m43-q1" value="b"> Central (105), Harbor (90), and Metro (80)</label>
+              <label class="quiz-option" data-feedback="HAVING uses >= 80, so Metro's exact 80 is included."><input type="radio" name="m43-q1" value="c"> Central (105) only</label>
+              <label class="quiz-option" data-feedback="Central's Basic row (30) is excluded by WHERE plan_type = 'Pro'."><input type="radio" name="m43-q1" value="d"> Central (135) and Metro (80)</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Wrap CASE WHEN ... THEN 1 END inside COUNT without ELSE 0 so open tickets return NULL and are skipped."
+            data-wrong-hint="Use COUNT with CASE to count only rows matching status = 'Closed'.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Count only <code>'Closed'</code> tickets per queue in <code>dbo.SupportTickets</code> using conditional aggregation.</p>
+            <div class="fill-code">SELECT queue_name,
+  <button type="button" class="fill-slot" data-blank="0" data-answer="COUNT"></button>(<button type="button" class="fill-slot" data-blank="1" data-answer="CASE"></button> WHEN status = 'Closed' THEN 1 END) AS closed_cnt
+FROM dbo.SupportTickets
+GROUP BY queue_name;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="CASE">CASE</button>
+              <button type="button" class="fill-chip" data-token="AVG">AVG</button>
+              <button type="button" class="fill-chip" data-token="WHERE">WHERE</button>
+              <button type="button" class="fill-chip" data-token="COUNT">COUNT</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="02-grouping-with-group-by.html"><span class="pager-dir">Previous</span><span class="pager-title">4.2 Grouping Rows with GROUP BY</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-4-3" href="04-grouping-sets-rollup-cube.html"><span class="pager-dir">Next</span><span class="pager-title">4.4 Subtotals with GROUPING SETS, ROLLUP, and CUBE</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

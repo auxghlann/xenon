@@ -19,11 +19,12 @@ Apply these rules across every web surface in this platform (Dashboard, Course S
 - On course syllabus headers, show **modules left** and **estimated time remaining** beside the ring (not raw total/unit math).
 - On lesson pages, anchor the hairline `.read-progress` bar directly beneath the sticky `.breadcrumb-bar`.
 
-## 4. Left-Aligned Syllabus Headers
-Stack the course syllabus header cleanly left-aligned:
-1. Title (`<h1>`) + short 1 to 2 sentence overview.
-2. Circular course progress ring + modules remaining + estimated time remaining + quiet icon-only reset button (`i-reset`).
-3. Primary `Start` / `Resume` button (`i-play` icon) placed left-aligned **below** the progress row.
+## 4. Hub Banners and Single-Line Syllabus Headers
+- Render top-level hub pages (`Courses`, `Practice`, `Projects`, and course syllabi) with the rounded deep Xenon-blue `.hub-hero` banner (`--hero-*` tokens in `base.css`, `0.9rem` radius, subtle radial glow).
+- **Do not** add pill badges beside banner titles, decorative right-side cycle graphics, or redundant `<footer class="colophon"><p>xenon</p></footer>` dividers.
+- Keep banner subtext catalog-agnostic (1 short evergreen line; no XP/gamification fluff and no tight inventory of current topics).
+- Keep standalone section titles plain: `<title>Practice</title>` and `<title>Projects</title>` (no `· xenon` or em-dash suffix).
+- Inside course syllabus headers (`.hub-hero-stack`), place the title and concise overview above **one horizontal `.hub-progress-row`**: circular `%` ring, modules left, `i-clock` time remaining, icon-only `i-reset`, and high-contrast white `Start`/`Resume` CTA pushed right (`margin-inline-start: auto`). At `<= 40rem`, stack the meta beside the ring and expand the CTA full-width below.
 
 ## 5. Action-Priority Icon and Label Pairing
 Reuse monochrome inline SVG symbols from `ICON_SPRITE` (`src/assets/js/app.js`) across every page (zero emojis, zero external icon CDNs). Pair icons with labels based on how immediately the user needs the action:
@@ -48,3 +49,10 @@ Reuse monochrome inline SVG symbols from `ICON_SPRITE` (`src/assets/js/app.js`) 
 ## 6. Lesson Focus Chrome
 - Auto-hide `.topbar` when scrolling down on lesson pages; reveal immediately on scroll up, top of page, or `:focus-within`.
 - Limit `.rail-footer-links` inside the sidebar to clickable Previous / Next module cards with icons (no `All Chapters` or `All Courses` links).
+
+## 7. Palette, Breadcrumbs, CSS, and Mobile Invariants
+- **Primary accent**: Use the deep Xenon blue (`--accent: #0b3d6d` light / `#6ca6d9` dark) aligned with the `.hub-hero` banner gradient rather than pale light blue.
+- **Distinct in-lesson card colors**: Keep card types visually distinct instead of reusing one blue everywhere: `.predict-box` (warm amber `--card-amber*`), `details.is-go-deeper` (deep teal `--card-teal*`), `.callout-take` (forest green `--card-green*`), `details.is-key-terms` (slate `--card-slate*`), and `.quick-check` / `.anim-stage` (deep Xenon blue `--accent`).
+- **1:1 breadcrumbs**: Render the exact unit label (`activeItem.label` in `app.js`), never shortened `crumb` nicknames.
+- Keep `[hidden]:not([hidden="until-found"]) { display: none !important; }` in `src/assets/css/base.css` so `el.hidden = true` overrides `display: grid` on filterable cards without breaking `hidden="until-found"` tab panels.
+- At `<= 40rem` (`375px` mobile), hide `.brand-wordmark` and tighten `.topbar-nav-link` horizontal padding so nav links never overlap the theme toggle. Keep compact `.filter-group` controls on a single balanced row where space permits.

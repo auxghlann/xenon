@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>6.5 How SQL Executes Joins Physically | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch06" data-unit="unit-6-5" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-6-5">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-6-5">How SQL Executes Joins Physically</h1>
+
+        <p class="lede">
+          This lesson covers the difference between logical join types and the three physical operators SQL Server uses to execute them: Nested Loops, Merge Join, and Hash Match.
+        </p>
+
+        <h2 class="unit-subhead">1. Logical Joins vs. Physical Operators</h2>
+        <p>
+          Keywords such as <code>INNER JOIN</code> and <code>LEFT OUTER JOIN</code> define the <strong>logical</strong> contract: which rows must appear in the result. SQL Server's query optimizer estimates row counts, inspects indexes and sort order, and selects a <strong>physical</strong> operator to produce that exact result efficiently.
+        </p>
+        <p>
+          Any of the three operators can return the exact same logical rows. Understanding them helps you read execution plans and see why adding an index speeds up one query while leaving another unchanged.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 6.5 · SQL Server's Three Physical Join Algorithms</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 222" role="img" aria-labelledby="svg-t-65 svg-d-65">
+              <title id="svg-t-65">Comparison of Nested Loops, Merge Join, and Hash Match</title>
+              <desc id="svg-d-65">Three side-by-side panels illustrating Nested Loops (small outer probing indexed inner), Merge Join (two sorted streams advancing together), and Hash Match (build hash table from smaller input then probe with larger input).</desc>
+
+              <rect x="14" y="14" width="234" height="194" rx="8" class="svg-box"/>
+              <rect x="14" y="14" width="234" height="32" rx="8" class="svg-box-accent"/>
+              <text x="131" y="35" text-anchor="middle" class="svg-title svg-text-accent">Nested Loops</text>
+
+              <rect x="28" y="60" width="84" height="54" rx="5" class="svg-seq-1"/>
+              <text x="70" y="81" text-anchor="middle" class="svg-label svg-text-seq-1">Outer</text>
+              <text x="70" y="99" text-anchor="middle" class="svg-muted">small set</text>
+
+              <line x1="112" y1="87" x2="146" y2="87" class="svg-line-accent"/>
+              <polygon points="142,82 150,87 142,92" class="svg-arrow-accent"/>
+
+              <rect x="150" y="60" width="84" height="54" rx="5" class="svg-seq-2"/>
+              <text x="192" y="81" text-anchor="middle" class="svg-label svg-text-seq-2">Inner</text>
+              <text x="192" y="99" text-anchor="middle" class="svg-muted">index seek</text>
+
+              <text x="131" y="138" text-anchor="middle" class="svg-mono-sm">for each outer row:</text>
+              <text x="131" y="155" text-anchor="middle" class="svg-mono-sm">probe inner index</text>
+              <line x1="28" y1="168" x2="234" y2="168" class="svg-line-subtle"/>
+              <text x="131" y="185" text-anchor="middle" class="svg-muted">Low memory · non-equi OK</text>
+              <text x="131" y="199" text-anchor="middle" class="svg-muted">Cost ~ O(N x log M)</text>
+
+              <rect x="263" y="14" width="234" height="194" rx="8" class="svg-box"/>
+              <rect x="263" y="14" width="234" height="32" rx="8" class="svg-box-accent"/>
+              <text x="380" y="35" text-anchor="middle" class="svg-title svg-text-accent">Merge Join</text>
+
+              <rect x="277" y="60" width="206" height="28" rx="5" class="svg-seq-2"/>
+              <text x="380" y="78" text-anchor="middle" class="svg-mono-sm">Sorted A: 10, 20, 30, 40 ...</text>
+
+              <rect x="277" y="96" width="206" height="28" rx="5" class="svg-seq-3"/>
+              <text x="380" y="114" text-anchor="middle" class="svg-mono-sm">Sorted B: 10, 10, 20, 30 ...</text>
+
+              <text x="380" y="142" text-anchor="middle" class="svg-mono-sm">two pointers advance</text>
+              <text x="380" y="158" text-anchor="middle" class="svg-mono-sm">once in lockstep</text>
+              <line x1="277" y1="168" x2="483" y2="168" class="svg-line-subtle"/>
+              <text x="380" y="185" text-anchor="middle" class="svg-muted">Needs sorted inputs + =</text>
+              <text x="380" y="199" text-anchor="middle" class="svg-muted">Cost ~ O(N + M)</text>
+
+              <rect x="512" y="14" width="234" height="194" rx="8" class="svg-box"/>
+              <rect x="512" y="14" width="234" height="32" rx="8" class="svg-box-accent"/>
+              <text x="629" y="35" text-anchor="middle" class="svg-title svg-text-accent">Hash Match</text>
+
+              <rect x="526" y="60" width="90" height="54" rx="5" class="svg-seq-4"/>
+              <text x="571" y="81" text-anchor="middle" class="svg-label svg-text-seq-4">1. Build</text>
+              <text x="571" y="99" text-anchor="middle" class="svg-muted">hash smaller</text>
+
+              <line x1="616" y1="87" x2="638" y2="87" class="svg-line-accent"/>
+              <polygon points="634,82 642,87 634,92" class="svg-arrow-accent"/>
+
+              <rect x="642" y="60" width="90" height="54" rx="5" class="svg-seq-5"/>
+              <text x="687" y="81" text-anchor="middle" class="svg-label svg-text-seq-5">2. Probe</text>
+              <text x="687" y="99" text-anchor="middle" class="svg-muted">scan larger</text>
+
+              <text x="629" y="138" text-anchor="middle" class="svg-mono-sm">memory grant holds buckets</text>
+              <text x="629" y="155" text-anchor="middle" class="svg-mono-sm">(spills to tempdb if tight)</text>
+              <line x1="526" y1="168" x2="732" y2="168" class="svg-line-subtle"/>
+              <text x="629" y="185" text-anchor="middle" class="svg-muted">Unsorted large tables + =</text>
+              <text x="629" y="199" text-anchor="middle" class="svg-muted">Cost ~ O(N + M) + RAM</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Each algorithm shines under different data sizes, sort orders, and indexes. All three can produce the exact same logical result.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">2. Nested Loops</h2>
+        <p>
+          <strong>Nested Loops</strong> reads rows from the <em>outer</em> (top) input one by one. For each outer row, it searches the <em>inner</em> (bottom) input for matches.
+        </p>
+        <p>
+          When the outer set is small (for example, 10 rows after a <code>WHERE</code> filter) and the inner table has an index on the join key, Nested Loops performs just 10 index seeks and uses minimal memory. It is also the only physical operator that can evaluate pure <strong>non-equi</strong> joins (like the salary-band range join from Lesson 6.4).
+        </p>
+
+        <h2 class="unit-subhead">3. Merge Join</h2>
+        <p>
+          <strong>Merge Join</strong> requires at least one equality predicate (<code>=</code>) and expects both inputs to arrive <strong>already sorted</strong> on the join key. Imagine holding two alphabetized stacks of paper and moving one finger down both stacks simultaneously.
+        </p>
+        <p>
+          Because each input is read in a single linear pass, Merge Join uses almost no extra memory when supporting indexes already maintain sort order. If SQL Server has to add expensive Sort operators first, it often prefers Hash Match.
+        </p>
+
+        <h2 class="unit-subhead">4. Hash Match</h2>
+        <p>
+          <strong>Hash Match</strong> excels at large, unsorted, unindexed equality joins (<code>=</code>). It executes in two phases:
+        </p>
+        <ol>
+          <li><strong>Build phase:</strong> Read the smaller input, hash each row's join key, and store rows in an in-memory hash table of buckets.</li>
+          <li><strong>Probe phase:</strong> Stream the larger input row by row, hash its join key, and inspect the matching bucket for matches.</li>
+        </ol>
+        <p>
+          Because Hash Match must read the entire build input before returning rows, it requests a <strong>memory grant</strong> upfront. If SQL Server underestimates build row counts, the hash table spills onto disk in <code>tempdb</code>, slowing execution noticeably.
+        </p>
+
+        <h2 class="unit-subhead">5. Side-by-Side Decision Matrix</h2>
+        <p>Compare how the optimizer matches common workloads to a physical operator:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Workload Scenario</th><th>Likely Operator</th><th>Passes / Work</th><th>Memory Grant</th><th>Index / Sort Need</th></tr></thead>
+            <tbody>
+              <tr><td>12 outer rows + 10M indexed inner rows</td><td><strong>Nested Loops</strong></td><td>12 index seeks</td><td>Minimal</td><td>Inner index on join key</td></tr>
+              <tr><td>500K rows + 500K rows, both sorted on key</td><td><strong>Merge Join</strong></td><td>1 linear pass each</td><td>Minimal</td><td>Both inputs pre-sorted</td></tr>
+              <tr><td>2M unsorted rows + 2M unsorted rows (<code>=</code>)</td><td><strong>Hash Match</strong></td><td>Build smaller + probe larger</td><td>High (tempdb risk)</td><td>No index or sort needed</td></tr>
+              <tr><td>Range join (<code>BETWEEN</code>, no <code>=</code> predicate)</td><td><strong>Nested Loops</strong></td><td>Outer row probes inner range</td><td>Minimal</td><td>Optional range index</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">A query joins a 500,000-row table to a 400,000-row table on an unindexed <code>account_code</code> column using <code>=</code>. Which physical operator will SQL Server most likely choose?</p>
+          <div class="predict-options" role="group" aria-label="Physical join operator prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Without an index on the inner input, Nested Loops would scan 400,000 rows half a million times.">Nested Loops</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Merge Join requires both inputs sorted on account_code; sorting 900,000 unsorted rows first is usually costlier than hashing.">Merge Join</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Hash Match excels at large, unsorted, unindexed equality joins by building a hash table on the smaller input and probing with the larger.">Hash Match</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Why join order in SQL rarely forces execution order</summary>
+          <div class="disclosure-body">
+            <p>
+              For <code>INNER JOIN</code> (and associative outer join sequences), SQL Server's optimizer can reorder tables so the smallest filtered set drives the join. Avoid manual hints such as <code>OPTION (HASH JOIN)</code> unless you have measured a specific plan problem, because stale hints can lock in a slow plan as tables grow.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Feed the Optimizer Clean Predicates and Indexes</span>
+          <p>
+            Join performance comes from accurate row estimates, indexes on foreign-key columns, and clean <code>ON</code> conditions (avoiding functions wrapped around join keys) rather than forcing join algorithms manually.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Logical join keywords describe what rows you want, while physical operators determine how SQL Server reads and matches them. <strong>Nested Loops</strong> fits small outer sets probing indexed inner tables (and pure non-equi joins), <strong>Merge Join</strong> fits pre-sorted equality inputs, and <strong>Hash Match</strong> fits large unsorted equality joins using a memory grant.
+          </p>
+          <p>
+            In Lesson 6.6, apply everything from keys, outer joins, fan-out safety, and join patterns across six scenario-based challenges.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Nested Loops</strong>: Physical join that iterates through each outer row and searches the inner input for matches.</li>
+                <li><strong>Merge Join</strong>: Physical join that scans two inputs already sorted on the join key simultaneously in a single pass.</li>
+                <li><strong>Hash Match</strong>: Physical join that builds an in-memory hash table on the smaller input (build phase) and probes it with the larger input (probe phase).</li>
+                <li><strong>Memory grant</strong>: Workspace RAM reserved before query execution to hold hash tables or sort buffers; insufficient grants spill to <code>tempdb</code>.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-6-5">
+          <div class="quick-check-head">
+            <h2 id="qc-6-5">Quick Check · 6.5</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="Hash Match requires no pre-sorting or indexes and scales linearly with a memory grant, making it the optimizer's top choice for two large unsorted tables.">
+            <div class="quiz-q-num">1 · Choose the Operator</div>
+            <p class="quiz-prompt">Two staging tables each hold 2 million unsorted rows with no indexes on <code>sku_code</code>. Which physical operator best fits an equality join between them?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 6.5 Question 1</legend>
+              <label class="quiz-option" data-feedback="Nested Loops without an index would repeatedly scan 2 million rows."><input type="radio" name="m65-q1" value="a"> Nested Loops with table scan</label>
+              <label class="quiz-option" data-feedback="Merge Join requires both inputs sorted first, adding two large sort operations."><input type="radio" name="m65-q1" value="b"> Merge Join without sorting</label>
+              <label class="quiz-option"><input type="radio" name="m65-q1" value="c"> Hash Match (build and probe)</label>
+              <label class="quiz-option" data-feedback="CROSS JOIN is a logical join type, not one of the three physical equality-join operators."><input type="radio" name="m65-q1" value="d"> Cross Match operator</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="With only 12 outer rows and a covering B-tree index on the inner join key, Nested Loops performs 12 fast index seeks with negligible memory overhead.">
+            <div class="quiz-q-num">2 · Choose the Operator</div>
+            <p class="quiz-prompt">After filtering, the outer input has just <strong>12 rows</strong>. The inner table has 10 million rows with a covering index on the join key. Which operator is cheapest?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 6.5 Question 2</legend>
+              <label class="quiz-option"><input type="radio" name="m65-q2" value="a"> Nested Loops with index seek</label>
+              <label class="quiz-option" data-feedback="Scanning all 10 million inner rows to build or probe a hash table wastes huge I/O for only 12 matches."><input type="radio" name="m65-q2" value="b"> Hash Match on full 10M scan</label>
+              <label class="quiz-option" data-feedback="Merge Join would also need to scan through a vast sorted range rather than seeking 12 exact keys."><input type="radio" name="m65-q2" value="c"> Merge Join across both tables</label>
+              <label class="quiz-option" data-feedback="A tempdb spill slows queries down; it is not an optimization strategy."><input type="radio" name="m65-q2" value="d"> Forced tempdb spill join</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="04-self-composite-and-range-joins.html"><span class="pager-dir">Previous</span><span class="pager-title">6.4 Self, Composite, and Range Joins</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-6-5" href="06-quiz-and-practice.html"><span class="pager-dir">Next</span><span class="pager-title">6.6 Knowledge Check</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

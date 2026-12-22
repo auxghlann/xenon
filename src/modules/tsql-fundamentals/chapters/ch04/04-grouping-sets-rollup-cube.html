@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>4.4 Subtotals with GROUPING SETS, ROLLUP, and CUBE | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch04" data-unit="unit-4-4" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-4-4">
+        <div class="unit-meta-line"><span>~12 min read</span></div>
+        <h1 id="h-unit-4-4">Subtotals with <code>GROUPING SETS</code>, <code>ROLLUP</code>, and <code>CUBE</code></h1>
+
+        <p class="lede">
+          Building on Lessons 4.2 and 4.3, this lesson introduces <code>GROUPING SETS</code>, <code>ROLLUP</code>, and <code>CUBE</code> for producing detail rows, subtotals, and grand totals in a single query. It also covers <code>GROUPING()</code> and <code>GROUPING_ID()</code> for distinguishing real <code>NULL</code> values from subtotal placeholders.
+        </p>
+
+        <h2 class="unit-subhead">1. From One-Level GROUP BY to GROUPING SETS</h2>
+        <p>
+          In Lesson 4.2, <code>GROUP BY region, category</code> returned 7 detail rows without any region subtotals or grand total. To stack totals for <code>(region, category)</code>, <code>(region)</code>, and overall without writing three separate queries joined by <code>UNION ALL</code>, use <strong><code>GROUPING SETS</code></strong>.
+        </p>
+        <p>
+          List each grouping level inside parentheses. An empty pair of parentheses <code>()</code> represents the grand total across all rows.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Three Grouping Levels in One Query</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  region,
+  category,
+  SUM(sale_amt) AS total_sales
+FROM dbo.StoreSales
+GROUP BY GROUPING SETS (
+  (region, category),
+  (region),
+  ()
+)
+ORDER BY region, category;</code></pre>
+        </figure>
+        <p>
+          Any column omitted from a grouping set displays as <code>NULL</code> on that summary row. Exact result (12 rows: 7 detail rows + 4 region subtotals + 1 grand total):
+        </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>region</th><th>category</th><th>total_sales</th><th>Grouping Set</th></tr></thead>
+            <tbody>
+              <tr><td><em>NULL</em></td><td><em>NULL</em></td><td>180.00</td><td><code>(region)</code> subtotal for real <code>NULL</code></td></tr>
+              <tr><td><em>NULL</em></td><td><em>NULL</em></td><td>1970.00</td><td><code>()</code> grand total</td></tr>
+              <tr><td><em>NULL</em></td><td>Lighting</td><td>180.00</td><td><code>(region, category)</code> detail</td></tr>
+              <tr><td>East</td><td><em>NULL</em></td><td>630.00</td><td><code>(region)</code> subtotal</td></tr>
+              <tr><td>East</td><td>Audio</td><td>300.00</td><td><code>(region, category)</code> detail</td></tr>
+              <tr><td>East</td><td>Lighting</td><td>330.00</td><td><code>(region, category)</code> detail</td></tr>
+              <tr><td>North</td><td><em>NULL</em></td><td>430.00</td><td><code>(region)</code> subtotal</td></tr>
+              <tr><td>North</td><td>Audio</td><td>280.00</td><td><code>(region, category)</code> detail</td></tr>
+              <tr><td>North</td><td>Lighting</td><td>150.00</td><td><code>(region, category)</code> detail</td></tr>
+              <tr><td>West</td><td><em>NULL</em></td><td>730.00</td><td><code>(region)</code> subtotal</td></tr>
+              <tr><td>West</td><td>Audio</td><td>490.00</td><td><code>(region, category)</code> detail</td></tr>
+              <tr><td>West</td><td>Lighting</td><td>240.00</td><td><code>(region, category)</code> detail</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Look at the first two rows: both display <code>(NULL, NULL)</code>, even though row 1 is the subtotal for unassigned-region sales (<code>180.00</code>) and row 2 is the grand total (<code>1970.00</code>). Without a flag function, you cannot tell those rows apart safely.
+        </p>
+
+        <h2 class="unit-subhead">2. Hierarchical Subtotals With ROLLUP</h2>
+        <p>
+          <strong><code>ROLLUP</code></strong> is shorthand for a hierarchy of grouping sets that drops columns from right to left. Writing <code>ROLLUP(region, category)</code> is identical to writing <code>GROUPING SETS ((region, category), (region), ())</code>: it produces detail rows, region subtotals, and the grand total.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · ROLLUP With GROUPING() Flags</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  region,
+  category,
+  SUM(sale_amt)       AS total_sales,
+  GROUPING(region)    AS g_reg,
+  GROUPING(category)  AS g_cat
+FROM dbo.StoreSales
+GROUP BY ROLLUP(region, category)
+ORDER BY g_reg, region, g_cat, category;</code></pre>
+        </figure>
+
+        <p>Exact result (12 rows: 7 detail rows + 4 region subtotals + 1 grand total):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>region</th><th>category</th><th>total_sales</th><th>g_reg</th><th>g_cat</th></tr></thead>
+            <tbody>
+              <tr><td><em>NULL</em></td><td>Lighting</td><td>180.00</td><td>0</td><td>0</td></tr>
+              <tr><td><em>NULL</em></td><td><em>NULL</em></td><td>180.00</td><td>0</td><td>1</td></tr>
+              <tr><td>East</td><td>Audio</td><td>300.00</td><td>0</td><td>0</td></tr>
+              <tr><td>East</td><td>Lighting</td><td>330.00</td><td>0</td><td>0</td></tr>
+              <tr><td>East</td><td><em>NULL</em></td><td>630.00</td><td>0</td><td>1</td></tr>
+              <tr><td>North</td><td>Audio</td><td>280.00</td><td>0</td><td>0</td></tr>
+              <tr><td>North</td><td>Lighting</td><td>150.00</td><td>0</td><td>0</td></tr>
+              <tr><td>North</td><td><em>NULL</em></td><td>430.00</td><td>0</td><td>1</td></tr>
+              <tr><td>West</td><td>Audio</td><td>490.00</td><td>0</td><td>0</td></tr>
+              <tr><td>West</td><td>Lighting</td><td>240.00</td><td>0</td><td>0</td></tr>
+              <tr><td>West</td><td><em>NULL</em></td><td>730.00</td><td>0</td><td>1</td></tr>
+              <tr><td><em>NULL</em></td><td><em>NULL</em></td><td>1970.00</td><td>1</td><td>1</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Look closely at the two <code>(NULL, NULL)</code> rows! Row 2 (<code>180.00</code>) is the subtotal for the real unassigned-region sale (<code>g_reg = 0, g_cat = 1</code>). Row 12 (<code>1970.00</code>) is the grand total across the entire table (<code>g_reg = 1, g_cat = 1</code>).
+        </p>
+
+        <h2 class="unit-subhead">3. All Combinations With CUBE</h2>
+        <p>
+          <strong><code>CUBE</code></strong> generates every possible subset of the listed columns. For two columns, <code>CUBE(region, category)</code> produces four grouping sets: <code>(region, category)</code>, <code>(region)</code>, <code>(category)</code>, and <code>()</code>.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · CUBE Filtered to East and West</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  region,
+  category,
+  SUM(sale_amt)             AS total_sales,
+  GROUPING_ID(region, category) AS grp_id
+FROM dbo.StoreSales
+WHERE region IN ('East', 'West')
+GROUP BY CUBE(region, category)
+ORDER BY grp_id, region, category;</code></pre>
+        </figure>
+
+        <p>Exact result (9 rows: 4 detail + 2 region subtotals + 2 category subtotals + 1 grand total):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>region</th><th>category</th><th>total_sales</th><th>grp_id</th></tr></thead>
+            <tbody>
+              <tr><td>East</td><td>Audio</td><td>300.00</td><td>0</td></tr>
+              <tr><td>East</td><td>Lighting</td><td>330.00</td><td>0</td></tr>
+              <tr><td>West</td><td>Audio</td><td>490.00</td><td>0</td></tr>
+              <tr><td>West</td><td>Lighting</td><td>240.00</td><td>0</td></tr>
+              <tr><td>East</td><td><em>NULL</em></td><td>630.00</td><td>1</td></tr>
+              <tr><td>West</td><td><em>NULL</em></td><td>730.00</td><td>1</td></tr>
+              <tr><td><em>NULL</em></td><td>Audio</td><td>790.00</td><td>2</td></tr>
+              <tr><td><em>NULL</em></td><td>Lighting</td><td>570.00</td><td>2</td></tr>
+              <tr><td><em>NULL</em></td><td><em>NULL</em></td><td>1360.00</td><td>3</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">4. How GROUPING() and GROUPING_ID() Work</h2>
+        <p>
+          <strong><code>GROUPING(col)</code></strong> returns <code>1</code> when the <code>NULL</code> in that column was generated because SQL aggregated the column away, and <code>0</code> when the column belongs to the row's grouping set (including a real <code>NULL</code> from the table).
+        </p>
+        <p>
+          <strong><code>GROUPING_ID(col1, col2, ...)</code></strong> packs multiple <code>GROUPING()</code> flags into a single binary integer, reading left to right:
+        </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Grouping Set</th><th>GROUPING(region)</th><th>GROUPING(category)</th><th>Binary</th><th>GROUPING_ID</th></tr></thead>
+            <tbody>
+              <tr><td><code>(region, category)</code></td><td>0</td><td>0</td><td><code>00</code></td><td><code>0</code></td></tr>
+              <tr><td><code>(region)</code> subtotal</td><td>0</td><td>1</td><td><code>01</code></td><td><code>1</code></td></tr>
+              <tr><td><code>(category)</code> subtotal</td><td>1</td><td>0</td><td><code>10</code></td><td><code>2</code></td></tr>
+              <tr><td><code>()</code> grand total</td><td>1</td><td>1</td><td><code>11</code></td><td><code>3</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Trace <code>GROUPING_ID(region, category)</code> on four concrete summary rows (including the real <code>NULL</code> region from <code>dbo.StoreSales</code>):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Sample Row (region, category, total_sales)</th><th>g_reg</th><th>g_cat</th><th>Binary</th><th>GROUPING_ID</th><th>Row Meaning</th></tr></thead>
+            <tbody>
+              <tr><td>(East, Audio, 300.00)</td><td>0</td><td>0</td><td><code>00</code></td><td><code>0</code></td><td>Detail row</td></tr>
+              <tr><td>(<em>NULL</em>, <em>NULL</em>, 180.00)</td><td>0</td><td>1</td><td><code>01</code></td><td><code>1</code></td><td>Real <code>NULL</code> region subtotal</td></tr>
+              <tr><td>(<em>NULL</em>, Audio, 790.00)*</td><td>1</td><td>0</td><td><code>10</code></td><td><code>2</code></td><td>Category subtotal (East+West)</td></tr>
+              <tr><td>(<em>NULL</em>, <em>NULL</em>, 1970.00)</td><td>1</td><td>1</td><td><code>11</code></td><td><code>3</code></td><td>Grand total across table</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="unit-note" style="font-size:0.84rem;color:var(--text-muted);margin-top:calc(-1 * var(--sp-3))">*From the filtered <code>East</code>/<code>West</code> <code>CUBE</code> query above.</p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">How many grouping sets does <code>CUBE(a, b, c)</code> generate for three columns?</p>
+          <div class="predict-options" role="group" aria-label="CUBE grouping set count prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="CUBE generates every subset of columns: 2^3 = 8 grouping sets (1 three-col, 3 two-col, 3 one-col, and 1 grand total).">8 grouping sets</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="4 grouping sets is ROLLUP(a, b, c), which only drops columns right to left.">4 grouping sets</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="CUBE counts subsets (2^n), not just single columns plus pairs (3 + 3 = 6).">6 grouping sets</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Readable labels and CUBE row explosion</summary>
+          <div class="disclosure-body">
+            <p>
+              Replace subtotal <code>NULL</code>s cleanly for end users with: <code>CASE WHEN GROUPING(region) = 1 THEN 'All Regions' ELSE COALESCE(region, 'Unassigned') END</code>. Also be careful with <code>CUBE</code> on many columns: <code>n</code> columns produce <code>2^n</code> grouping sets, so prefer <code>GROUPING SETS</code> whenever you only need a few specific subtotals.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Never Guess Whether a NULL Is a Subtotal</span>
+          <p>
+            Whenever you use <code>GROUPING SETS</code>, <code>ROLLUP</code>, or <code>CUBE</code> on a nullable column, include <code>GROUPING()</code> or <code>GROUPING_ID()</code> so real missing values and super-aggregate rows never blur together.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            <code>GROUPING SETS</code> lets you specify exact summary levels, <code>ROLLUP</code> creates hierarchical right-to-left subtotals, and <code>CUBE</code> generates every subset combination. Pairing them with <code>GROUPING()</code> and <code>GROUPING_ID()</code> makes every subtotal row unambiguous, even when real data contains <code>NULL</code>.
+          </p>
+          <p>
+            You have now learned every core single-table clause in SQL. Lesson 4.5 connects them into one unified mental model: SQL's logical query processing order.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>GROUPING SETS</strong>: A <code>GROUP BY</code> extension that computes multiple explicit grouping combinations in one query.</li>
+                <li><strong>ROLLUP</strong>: Shorthand for hierarchical subtotals built by removing columns from right to left down to <code>()</code>.</li>
+                <li><strong>CUBE</strong>: Shorthand generating all <code>2^n</code> combinations of the listed grouping columns.</li>
+                <li><strong>GROUPING(col) / GROUPING_ID(...)</strong>: Metadata functions returning <code>1</code> (or a combined bitmask) for columns aggregated away into subtotal rows, and <code>0</code> for real values including real <code>NULL</code>s.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-4-4">
+          <div class="quick-check-head">
+            <h2 id="qc-4-4">Quick Check · 4.4</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
+            data-explanation="The real NULL zone subtotal keeps zone in its grouping set (GROUPING(zone) = 0) and rolls up bin_type (GROUPING(bin_type) = 1), giving GROUPING_ID = 1. The grand total rolls up both, giving GROUPING_ID = 3.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">When running <code>GROUP BY ROLLUP(zone, bin_type)</code> on <code>dbo.WarehouseStock</code>, what does <code>GROUPING_ID(zone, bin_type)</code> return for the <code>(NULL, NULL, 15)</code> subtotal row versus the <code>(NULL, NULL, 70)</code> grand total row?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.WarehouseStock</caption>
+                <thead><tr><th>id</th><th>zone</th><th>bin_type</th><th>qty</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>A</td><td>Cold</td><td>10</td></tr>
+                  <tr><td>2</td><td>A</td><td>Dry</td><td>20</td></tr>
+                  <tr><td>3</td><td><em>NULL</em></td><td>Dry</td><td>15</td></tr>
+                  <tr><td>4</td><td>B</td><td>Cold</td><td>25</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 4.4 Question 1</legend>
+              <label class="quiz-option" data-feedback="0 means neither column was rolled up (detail row). The (NULL, NULL, 15) row rolls up bin_type."><input type="radio" name="m44-q1" value="a"> <code>0</code> and <code>3</code></label>
+              <label class="quiz-option" data-feedback="2 is binary 10 (zone rolled up, bin_type kept), which never occurs in ROLLUP(zone, bin_type)."><input type="radio" name="m44-q1" value="b"> <code>2</code> and <code>3</code></label>
+              <label class="quiz-option" data-feedback="A real NULL zone is NOT aggregated away, so GROUPING(zone) stays 0 for the 15 subtotal."><input type="radio" name="m44-q1" value="c"> <code>3</code> and <code>3</code></label>
+              <label class="quiz-option"><input type="radio" name="m44-q1" value="d"> <code>1</code> and <code>3</code></label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="GROUPING(depot) returns 1 on the grand total row, letting CASE label it 'All Depots' while ROLLUP(depot) creates the subtotal."
+            data-wrong-hint="Use GROUPING to detect the rolled-up row and ROLLUP to include the grand total.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Label the grand total row from <code>dbo.FleetCosts</code> as <code>'All Depots'</code> instead of <code>NULL</code>.</p>
+            <div class="fill-code">SELECT
+  CASE WHEN <button type="button" class="fill-slot" data-blank="0" data-answer="GROUPING"></button>(depot) = 1 THEN 'All Depots' ELSE depot END AS depot_label,
+  SUM(fuel_cost) AS total_fuel
+FROM dbo.FleetCosts
+GROUP BY <button type="button" class="fill-slot" data-blank="1" data-answer="ROLLUP"></button>(depot);</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="COUNT">COUNT</button>
+              <button type="button" class="fill-chip" data-token="ROLLUP">ROLLUP</button>
+              <button type="button" class="fill-chip" data-token="GROUPING">GROUPING</button>
+              <button type="button" class="fill-chip" data-token="HAVING">HAVING</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="03-having-and-conditional-aggregation.html"><span class="pager-dir">Previous</span><span class="pager-title">4.3 HAVING and Conditional Aggregation</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-4-4" href="05-logical-query-processing.html"><span class="pager-dir">Next</span><span class="pager-title">4.5 Logical Query Processing Order</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

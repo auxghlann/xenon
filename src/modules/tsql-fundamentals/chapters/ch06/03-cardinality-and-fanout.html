@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>6.3 Cardinality and Preventing Fan-Out | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch06" data-unit="unit-6-3" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-6-3">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-6-3">Cardinality and Preventing Fan-Out</h1>
+
+        <p class="lede">
+          This lesson explains how one-to-many and many-to-many joins multiply rows (fan-out), why aggregating after a fan-out join inflates totals, and how to prevent double-counting by pre-aggregating child rows before joining.
+        </p>
+
+        <h2 class="unit-subhead">1. How 1:M Joins Multiply Rows</h2>
+        <p>
+          <strong>Fan-out</strong> occurs when one row on the parent side matches <em>multiple</em> rows on the child side. SQL copies every parent column onto each matching child row in the joined result.
+        </p>
+        <p>
+          Look at the intermediate result produced by joining <code>dbo.Employees</code> to <code>dbo.ProjectAssignments</code> before any <code>GROUP BY</code> runs (all 7 rows):
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>emp_id</th><th>emp_name</th><th>e.salary</th><th>project_code</th><th>allocated_hrs</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>Maya Lin</td><td><strong>130000.00</strong> (copy 1)</td><td>ATLAS</td><td>20</td></tr>
+              <tr><td>101</td><td>Maya Lin</td><td><strong>130000.00</strong> (copy 2)</td><td>NOVA</td><td>10</td></tr>
+              <tr><td>102</td><td>Devon Cole</td><td>110000.00</td><td>ATLAS</td><td>35</td></tr>
+              <tr><td>103</td><td>Priya Nair</td><td><strong>125000.00</strong> (copy 1)</td><td>ORION</td><td>25</td></tr>
+              <tr><td>103</td><td>Priya Nair</td><td><strong>125000.00</strong> (copy 2)</td><td>ATLAS</td><td>15</td></tr>
+              <tr><td>103</td><td>Priya Nair</td><td><strong>125000.00</strong> (copy 3)</td><td>NOVA</td><td>10</td></tr>
+              <tr><td>104</td><td>Sam Ortiz</td><td>95000.00</td><td>ORION</td><td>30</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Two separate problems appear right here. Maya's salary repeats twice and Priya's repeats three times, while Tessa Ward (<code>105</code>, Security) and Noah Grant (<code>106</code>) have zero assignments and vanish under <code>INNER JOIN</code>.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 6.3 · Fan-Out Duplicating Salaries in a 1:M Join</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 226" role="img" aria-labelledby="svg-t-63 svg-d-63">
+              <title id="svg-t-63">Fan-out duplicating dollar amounts across 1:M rows</title>
+              <desc id="svg-d-63">Diagram showing Priya Nair (salary 125,000) joining to 3 ProjectAssignments rows so her salary appears 3 times, inflating Data department total from 220,000 to 470,000.</desc>
+
+              <rect x="18" y="64" width="188" height="90" rx="8" class="svg-box-accent"/>
+              <text x="112" y="88" text-anchor="middle" class="svg-title svg-text-accent">Employees (1 row)</text>
+              <line x1="30" y1="98" x2="194" y2="98" class="svg-line-subtle"/>
+              <text x="112" y="120" text-anchor="middle" class="svg-mono-sm">103  Priya Nair</text>
+              <text x="112" y="140" text-anchor="middle" class="svg-mono-sm">salary = 125,000</text>
+
+              <line x1="206" y1="95" x2="274" y2="52" class="svg-line-err"/>
+              <line x1="206" y1="109" x2="274" y2="109" class="svg-line-err"/>
+              <line x1="206" y1="123" x2="274" y2="166" class="svg-line-err"/>
+
+              <rect x="276" y="26" width="234" height="44" rx="6" class="svg-box-err"/>
+              <text x="290" y="45" class="svg-mono-sm">Priya | ORION (25h)</text>
+              <text x="498" y="45" text-anchor="end" class="svg-mono-sm svg-text-err">125,000</text>
+              <text x="290" y="61" class="svg-muted">copy 1 of 3</text>
+
+              <rect x="276" y="87" width="234" height="44" rx="6" class="svg-box-err"/>
+              <text x="290" y="106" class="svg-mono-sm">Priya | ATLAS (15h)</text>
+              <text x="498" y="106" text-anchor="end" class="svg-mono-sm svg-text-err">125,000</text>
+              <text x="290" y="122" class="svg-muted">copy 2 of 3 (duplicate)</text>
+
+              <rect x="276" y="148" width="234" height="44" rx="6" class="svg-box-err"/>
+              <text x="290" y="167" class="svg-mono-sm">Priya | NOVA  (10h)</text>
+              <text x="498" y="167" text-anchor="end" class="svg-mono-sm svg-text-err">125,000</text>
+              <text x="290" y="183" class="svg-muted">copy 3 of 3 (duplicate)</text>
+
+              <rect x="536" y="34" width="206" height="68" rx="8" class="svg-box-err"/>
+              <text x="639" y="57" text-anchor="middle" class="svg-label svg-text-err">SUM(e.salary) Inflated</text>
+              <text x="639" y="77" text-anchor="middle" class="svg-mono-sm">Data: 375k + 95k</text>
+              <text x="639" y="94" text-anchor="middle" class="svg-title svg-text-err">= 470,000</text>
+
+              <rect x="536" y="122" width="206" height="68" rx="8" class="svg-box-ok"/>
+              <text x="639" y="145" text-anchor="middle" class="svg-label svg-text-ok">True Data Payroll</text>
+              <text x="639" y="165" text-anchor="middle" class="svg-mono-sm">Data: 125k + 95k</text>
+              <text x="639" y="182" text-anchor="middle" class="svg-title svg-text-ok">= 220,000</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Because Priya holds 3 rows in <code>dbo.ProjectAssignments</code>, summing <code>e.salary</code> after the join inflates her pay 3x and exaggerates Data payroll by <code>250,000</code>.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">2. Seeing the Double-Counted Query Output</h2>
+        <p>
+          When you group that 7-row joined result by department, SQL faithfully sums the duplicated salary values and omits Security entirely:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Broken Fan-Out Aggregation</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  d.dept_name,
+  SUM(e.salary)         AS inflated_salary,
+  SUM(pa.allocated_hrs) AS total_hrs
+FROM dbo.Departments AS d
+INNER JOIN dbo.Employees AS e
+  ON d.dept_id = e.dept_id
+INNER JOIN dbo.ProjectAssignments AS pa
+  ON e.emp_id = pa.emp_id
+GROUP BY d.dept_id, d.dept_name
+ORDER BY d.dept_id;</code></pre>
+        </figure>
+
+        <p>Exact broken result (2 rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>dept_name</th><th>inflated_salary</th><th>total_hrs</th></tr></thead>
+            <tbody>
+              <tr><td>Engineering</td><td>370000.00</td><td>65</td></tr>
+              <tr><td>Data</td><td>470000.00</td><td>80</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          The hours column (<code>65</code> and <code>80</code>) is accurate because hours live at the assignment grain. The salary column is inflated because salaries live at the employee grain (Engineering should be <code>240000.00</code>, Data should be <code>220000.00</code>, and Security should appear at <code>105000.00</code>).
+        </p>
+
+        <p>
+          <strong>Many-to-many (M:M) joins</strong> amplify this problem even faster. Joining two 1:M child tables straight onto one parent table (for example, 3 assignments x 4 expense receipts for one employee) yields <code>3 x 4 = 12</code> rows per employee and corrupts sums on <em>both</em> child tables.
+        </p>
+
+        <h2 class="unit-subhead">3. Fixing Fan-Out by Pre-Aggregating</h2>
+        <p>
+          To keep employee rows at a 1:1 grain, collapse <code>dbo.ProjectAssignments</code> down to <strong>one row per <code>emp_id</code></strong> before joining it to <code>dbo.Employees</code>. Here, a parenthesized subquery in <code>FROM</code> (called a <em>derived table</em>, covered in full in Module 7) computes these 4 intermediate rows first:
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>emp_id</th><th>total_hrs</th><th>Note</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>30</td><td>ATLAS (20) + NOVA (10) collapsed to 1 row</td></tr>
+              <tr><td>102</td><td>35</td><td>ATLAS (35)</td></tr>
+              <tr><td>103</td><td>50</td><td>ORION (25) + ATLAS (15) + NOVA (10) collapsed to 1 row</td></tr>
+              <tr><td>104</td><td>30</td><td>ORION (30)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Now join that 1-row-per-employee summary using <code>LEFT OUTER JOIN</code> so Tessa Ward (Security, zero assignments) stays in the result:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Pre-Aggregate Child Rows Before Joining</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT
+  d.dept_name,
+  SUM(e.salary)                  AS true_salary,
+  SUM(COALESCE(pa.total_hrs, 0)) AS total_hrs
+FROM dbo.Departments AS d
+INNER JOIN dbo.Employees AS e
+  ON d.dept_id = e.dept_id
+LEFT OUTER JOIN (
+  SELECT emp_id, SUM(allocated_hrs) AS total_hrs
+  FROM dbo.ProjectAssignments
+  GROUP BY emp_id
+) AS pa
+  ON e.emp_id = pa.emp_id
+GROUP BY d.dept_id, d.dept_name
+ORDER BY d.dept_id;</code></pre>
+        </figure>
+
+        <p>Exact fixed result (3 rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>dept_name</th><th>true_salary</th><th>total_hrs</th></tr></thead>
+            <tbody>
+              <tr><td>Engineering</td><td>240000.00</td><td>65</td></tr>
+              <tr><td>Data</td><td>220000.00</td><td>80</td></tr>
+              <tr><td>Security</td><td>105000.00</td><td>0</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">Why does replacing <code>SUM(e.salary)</code> with <code>SUM(DISTINCT e.salary)</code> fail as a general fix for fan-out?</p>
+          <div class="predict-options" role="group" aria-label="SUM DISTINCT fan-out flaw">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="If two different employees in the same department earn the exact same salary (for example, both earn 100000), SUM(DISTINCT) collapses them into a single 100000 and undercounts payroll.">Two distinct employees with the same salary get collapsed into one</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server supports SUM(DISTINCT col) syntactically; the problem is semantic undercounting, not syntax.">SQL Server rejects <code>DISTINCT</code> inside <code>SUM()</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SUM(DISTINCT) does not multiply rows; it drops duplicate values before summing.">It multiplies every salary value by the department size</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Check row counts after every join</summary>
+          <div class="disclosure-body">
+            <p>
+              Before trusting any <code>SUM</code>, <code>AVG</code>, or <code>COUNT(*)</code> in a multi-table query, compare the row count before and after each join. If you expected a lookup join to keep <code>6</code> rows and it returned <code>9</code> rows, the joined table has multiple rows per key and will inflate parent-level totals.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Match the Grain Before You Sum</span>
+          <p>
+            Every table has a <strong>grain</strong> (what one row represents). When joining a coarser table (employees) to a finer table (assignments), aggregate the finer table down to the coarser key first so every parent row joins at most once.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            One-to-many and many-to-many joins repeat parent columns across every matching child row, silently inflating parent-level sums through fan-out. Pre-aggregating child tables to one row per parent key restores a safe 1:1 join and keeps totals accurate.
+          </p>
+          <p>
+            With join safety in place, Lesson 6.4 introduces three join patterns that go beyond a single equality key: self joins, composite-key joins, and non-equi range joins.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Fan-out</strong>: Row multiplication caused when one row on the left matches multiple rows on the right, duplicating parent-table values.</li>
+                <li><strong>Grain</strong>: What a single row in a table or query result represents (for example, one employee vs. one employee-project assignment).</li>
+                <li><strong>Pre-aggregation</strong>: Grouping a child table down to the parent key inside a subquery or CTE before joining it to the parent table.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-6-3">
+          <div class="quick-check-head">
+            <h2 id="qc-6-3">Quick Check · 6.3</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="Nora appears 3 times (retainer 10000 x 3 = 30000) and Omar appears once (8000), so SUM(a.retainer) returns 38000 instead of 18000 (matched) or 24000 (all authors).">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">What value does <code>SUM(a.retainer)</code> return after an <code>INNER JOIN</code> between <code>dbo.Authors</code> and <code>dbo.BookSales</code> on <code>author_id</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.Authors</caption>
+                <thead><tr><th>author_id</th><th>author_name</th><th>retainer</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>Nora</td><td>10000</td></tr>
+                  <tr><td>2</td><td>Omar</td><td>8000</td></tr>
+                  <tr><td>3</td><td>Pia</td><td>6000</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.BookSales</caption>
+                <thead><tr><th>sale_id</th><th>author_id</th><th>copies</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>1</td><td>120</td></tr>
+                  <tr><td>2</td><td>1</td><td>85</td></tr>
+                  <tr><td>3</td><td>1</td><td>40</td></tr>
+                  <tr><td>4</td><td>2</td><td>50</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 6.3 Question 1</legend>
+              <label class="quiz-option" data-feedback="18000 is the true combined retainer of matched authors Nora and Omar without duplication."><input type="radio" name="m63-q1" value="a"> 18000 (Nora and Omar once each)</label>
+              <label class="quiz-option" data-feedback="24000 is the sum of all three authors directly from dbo.Authors without joining."><input type="radio" name="m63-q1" value="b"> 24000 (all three authors once)</label>
+              <label class="quiz-option"><input type="radio" name="m63-q1" value="c"> 38000 (Nora counted 3 times, Omar once)</label>
+              <label class="quiz-option" data-feedback="Pia has zero rows in BookSales, so INNER JOIN drops her 6000 retainer."><input type="radio" name="m63-q1" value="d"> 44000 (inflated total including Pia)</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Pre-aggregating requires grouping dbo.BookSales by author_id and joining back to dbo.Authors with LEFT OUTER JOIN so authors with zero sales stay in the result."
+            data-wrong-hint="Use the outer join that preserves all authors and the clause that collapses sales to one row per author.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Complete the fan-out-safe query returning every author's true retainer and total copies sold.</p>
+            <div class="fill-code">SELECT a.author_name, a.retainer, COALESCE(bs.total_copies, 0) AS copies
+FROM dbo.Authors AS a
+<button type="button" class="fill-slot" data-blank="0" data-answer="LEFT OUTER JOIN"></button> (
+  SELECT author_id, SUM(copies) AS total_copies
+  FROM dbo.BookSales
+  <button type="button" class="fill-slot" data-blank="1" data-answer="GROUP BY"></button> author_id
+) AS bs ON a.author_id = bs.author_id;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="ORDER BY">ORDER BY</button>
+              <button type="button" class="fill-chip" data-token="INNER JOIN">INNER JOIN</button>
+              <button type="button" class="fill-chip" data-token="GROUP BY">GROUP BY</button>
+              <button type="button" class="fill-chip" data-token="LEFT OUTER JOIN">LEFT OUTER JOIN</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="02-outer-and-cross-joins.html"><span class="pager-dir">Previous</span><span class="pager-title">6.2 Outer Joins and CROSS JOIN</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-6-3" href="04-self-composite-and-range-joins.html"><span class="pager-dir">Next</span><span class="pager-title">6.4 Self, Composite, and Range Joins</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

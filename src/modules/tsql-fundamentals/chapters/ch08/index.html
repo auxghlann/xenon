@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Module 8: Window Functions and Analytics | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch08" data-unit="overview" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span>~77 min read</span></div>
+        <h1>Window Functions and Analytics</h1>
+        <p class="lede">
+          This module introduces window functions, which compute totals, ranks, moving averages, and neighboring-row comparisons while keeping every detail row in the result. Across six lessons and a knowledge check, it covers the parts of <code>OVER</code>, <code>ROWS</code> versus <code>RANGE</code> frames, ranking and offset functions, common analytics queries, keyset pagination, and pivoting.
+        </p>
+
+        <div class="objectives-box">
+          <h2>What You Will Be Able to Do</h2>
+          <ul>
+            <li>Separate <code>OVER ()</code>, <code>PARTITION BY</code>, and window <code>ORDER BY</code>, and explain why window functions belong only in <code>SELECT</code> and outer <code>ORDER BY</code>.</li>
+            <li>Define window frames accurately and trace exact row membership differences between <code>ROWS</code> and <code>RANGE</code> on tied ordering values.</li>
+            <li>Apply <code>ROW_NUMBER</code>, <code>RANK</code>, <code>DENSE_RANK</code>, and <code>NTILE</code> for tie-aware ranking and bucket assignment.</li>
+            <li>Use <code>LAG</code>, <code>LEAD</code>, <code>FIRST_VALUE</code>, and <code>LAST_VALUE</code> safely while avoiding the default-frame trap.</li>
+            <li>Implement top-N per group, deduplication, percent-of-total, keyset pagination, and pivoting with conditional aggregation or <code>PIVOT</code>/<code>UNPIVOT</code>.</li>
+          </ul>
+        </div>
+      </header>
+
+      <section aria-labelledby="h-syllabus">
+        <h2 id="h-syllabus">Module 8 Roadmap</h2>
+        <p>Every lesson uses the 10-row <code>dbo.DailyMetrics</code> table introduced in 8.1 and the 9-row <code>dbo.AgentScores</code> table introduced in 8.3. Click Next at the bottom of a lesson to record it as complete.</p>
+
+        <ol class="subtopic-list">
+          <li class="subtopic-row">
+            <span class="subtopic-code">8.1</span>
+            <div>
+              <a class="subtopic-title" href="01-over-partition-and-order.html">Understanding OVER, PARTITION BY, and ORDER BY</a>
+              <p class="subtopic-desc">~12 min · Contrast <code>GROUP BY</code> with <code>OVER ()</code>, isolate <code>PARTITION BY</code> and window <code>ORDER BY</code>, and review logical clause restrictions.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-8-1">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">8.2</span>
+            <div>
+              <a class="subtopic-title" href="02-window-frames-rows-vs-range.html">Window Frames: ROWS vs. RANGE</a>
+              <p class="subtopic-desc">~13 min · Frame boundary keywords, the default frame, row-by-row <code>ROWS</code> vs. <code>RANGE</code> membership, moving averages, and centered sums.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-8-2">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">8.3</span>
+            <div>
+              <a class="subtopic-title" href="03-ranking-functions.html">Ranking Functions</a>
+              <p class="subtopic-desc">~10 min · <code>ROW_NUMBER</code>, <code>RANK</code>, <code>DENSE_RANK</code>, and <code>NTILE</code> with tied scores and multi-team partitions.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-8-3">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">8.4</span>
+            <div>
+              <a class="subtopic-title" href="04-offset-functions.html">Offset and Value Functions</a>
+              <p class="subtopic-desc">~11 min · <code>LAG</code> and <code>LEAD</code> offsets and fallbacks, <code>FIRST_VALUE</code>, and solving the <code>LAST_VALUE</code> default-frame trap.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-8-4">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">8.5</span>
+            <div>
+              <a class="subtopic-title" href="05-topn-dedup-and-percent-of-total.html">Top-N, Deduplication, and Percent-of-Total</a>
+              <p class="subtopic-desc">~11 min · Intermediate CTE outputs and outer filters for top-N per group, deduplication, and decimal-safe share of total.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-8-5">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">8.6</span>
+            <div>
+              <a class="subtopic-title" href="06-keyset-pagination-and-pivoting.html">Keyset Pagination and Pivoting</a>
+              <p class="subtopic-desc">~12 min · Cursor tracing for keyset pagination vs. <code>OFFSET-FETCH</code>, conditional aggregation vs. <code>PIVOT</code>, and unpivoting back to rows.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-8-6">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">8.7</span>
+            <div>
+              <a class="subtopic-title" href="07-quiz-and-practice.html">Knowledge Check</a>
+              <p class="subtopic-desc">~8 min · 6 interactive challenges covering frames, ranking, offsets, CTE filtering, and keyset pagination.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
+          </li>
+        </ol>
+      </section>
+
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">All Modules</span></a>
+        <a class="pager-card is-next" href="01-over-partition-and-order.html"><span class="pager-dir">Next</span><span class="pager-title">8.1 Understanding OVER, PARTITION BY, and ORDER BY</span></a>
+      </nav>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

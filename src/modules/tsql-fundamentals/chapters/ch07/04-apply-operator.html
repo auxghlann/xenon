@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>7.4 Correlated Table Expressions with APPLY | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch07" data-unit="unit-7-4" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-7-4">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-7-4">Correlated Table Expressions with APPLY</h1>
+
+        <p class="lede">
+          Building on Lesson 7.3, this lesson introduces <code>CROSS APPLY</code> and <code>OUTER APPLY</code> for running correlated table expressions per left-side row, and walks through top-N-per-group queries.
+        </p>
+
+        <h2 class="unit-subhead">1. Why Joins Alone Cannot Correlate Table Expressions</h2>
+        <p>
+          In a standard <code>JOIN</code>, both tables are evaluated independently before SQL pairs their rows using the <code>ON</code> clause. That means the right-hand derived table cannot say <code>WHERE e.account_id = a.account_id</code> to pick <code>TOP (2)</code> entries for each specific account.
+        </p>
+        <p>
+          T-SQL solves this with the <strong><code>APPLY</code></strong> operator. It evaluates the left table first, passes each left row's columns into the right-hand table expression, and combines the returned rows. (PostgreSQL calls this same feature <code>LATERAL</code>.)
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Operator</th><th>Right Side References Left?</th><th>When Right Returns 0 Rows</th><th>Join Analogy</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>CROSS APPLY</code></td><td>Yes</td><td>Drops the left row</td><td>Acts like <code>INNER JOIN</code></td></tr>
+              <tr><td><code>OUTER APPLY</code></td><td>Yes</td><td>Keeps left row with <code>NULL</code>s</td><td>Acts like <code>LEFT OUTER JOIN</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Top-N Per Group with CROSS APPLY</h2>
+        <p>
+          To retrieve the two most recent entries for every account that has activity, place a correlated <code>SELECT TOP (2)</code> query on the right side of <code>CROSS APPLY</code>. Adding <code>e.entry_id DESC</code> as a tiebreaker keeps ordering deterministic if two entries share the same date.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Latest 2 Entries per Account with CROSS APPLY</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT a.account_id, a.account_name, x.entry_id, x.entry_date, x.amount
+FROM dbo.Accounts AS a
+CROSS APPLY (
+  SELECT TOP (2) e.entry_id, e.entry_date, e.amount
+  FROM dbo.AccountEntries AS e
+  WHERE e.account_id = a.account_id
+  ORDER BY e.entry_date DESC, e.entry_id DESC
+) AS x
+ORDER BY a.account_id, x.entry_date DESC;</code></pre>
+        </figure>
+
+        <p>Exact result of <code>CROSS APPLY</code> (8 rows; account <code>106 Petty Cash</code> is dropped):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>account_id</th><th>account_name</th><th>entry_id</th><th>entry_date</th><th>amount</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>Core Operating</td><td>507</td><td>2026-03-07</td><td>150.00</td></tr>
+              <tr><td>101</td><td>Core Operating</td><td>503</td><td>2026-03-05</td><td>980.00</td></tr>
+              <tr><td>102</td><td>Payroll Reserve</td><td>505</td><td>2026-03-04</td><td>350.00</td></tr>
+              <tr><td>102</td><td>Payroll Reserve</td><td>504</td><td>2026-03-02</td><td>4800.00</td></tr>
+              <tr><td>103</td><td>Tax Savings</td><td>506</td><td>2026-03-06</td><td>210.00</td></tr>
+              <tr><td>104</td><td>Equipment Fund</td><td>509</td><td>2026-03-09</td><td>95.00</td></tr>
+              <tr><td>104</td><td>Equipment Fund</td><td>508</td><td>2026-03-08</td><td>1200.00</td></tr>
+              <tr><td>105</td><td>Legacy Escrow</td><td>510</td><td>2026-03-10</td><td>300.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Keeping Unmatched Accounts with OUTER APPLY</h2>
+        <p>
+          To keep accounts even when they have zero entries, change <code>CROSS APPLY</code> to <strong><code>OUTER APPLY</code></strong>. Trace every account in <code>dbo.Accounts</code> to see how the two operators differ:
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>account_id</th><th>account_name</th><th>Entries in AccountEntries</th><th>TOP (2) Returned</th><th>CROSS APPLY Rows</th><th>OUTER APPLY Rows</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>101</td><td>Core Operating</td><td>4 entries</td><td><code>507, 503</code></td><td>2 rows</td><td>2 rows</td></tr>
+              <tr><td>102</td><td>Payroll Reserve</td><td>2 entries</td><td><code>505, 504</code></td><td>2 rows</td><td>2 rows</td></tr>
+              <tr><td>103</td><td>Tax Savings</td><td>1 entry</td><td><code>506</code></td><td>1 row</td><td>1 row</td></tr>
+              <tr><td>104</td><td>Equipment Fund</td><td>2 entries</td><td><code>509, 508</code></td><td>2 rows</td><td>2 rows</td></tr>
+              <tr><td>105</td><td>Legacy Escrow</td><td>1 entry</td><td><code>510</code></td><td>1 row</td><td>1 row</td></tr>
+              <tr><td>106</td><td>Petty Cash</td><td>0 entries</td><td>0 rows</td><td>0 rows (dropped)</td><td>1 row (<code>NULL</code>-extended)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Single Latest Entry per Account with OUTER APPLY</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT a.account_id, a.account_name, x.entry_id, x.entry_date, x.amount
+FROM dbo.Accounts AS a
+OUTER APPLY (
+  SELECT TOP (1) e.entry_id, e.entry_date, e.amount
+  FROM dbo.AccountEntries AS e
+  WHERE e.account_id = a.account_id
+  ORDER BY e.entry_date DESC, e.entry_id DESC
+) AS x
+ORDER BY a.account_id;</code></pre>
+        </figure>
+
+        <p>Exact result (6 rows; every account appears exactly once):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>account_id</th><th>account_name</th><th>entry_id</th><th>entry_date</th><th>amount</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>Core Operating</td><td>507</td><td>2026-03-07</td><td>150.00</td></tr>
+              <tr><td>102</td><td>Payroll Reserve</td><td>505</td><td>2026-03-04</td><td>350.00</td></tr>
+              <tr><td>103</td><td>Tax Savings</td><td>506</td><td>2026-03-06</td><td>210.00</td></tr>
+              <tr><td>104</td><td>Equipment Fund</td><td>509</td><td>2026-03-09</td><td>95.00</td></tr>
+              <tr><td>105</td><td>Legacy Escrow</td><td>510</td><td>2026-03-10</td><td>300.00</td></tr>
+              <tr><td>106</td><td>Petty Cash</td><td><em>NULL</em></td><td><em>NULL</em></td><td><em>NULL</em></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Note that SQLite does not support <code>APPLY</code> syntax. In SQLite (and as an alternative in SQL Server), you solve top-N per group using <code>ROW_NUMBER()</code> inside a CTE, which Module 8 covers in detail.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">How many total rows does <code>SELECT ... FROM dbo.Accounts AS a OUTER APPLY (SELECT TOP (2) ... ORDER BY e.entry_date DESC, e.entry_id DESC) AS x;</code> return?</p>
+          <div class="predict-options" role="group" aria-label="OUTER APPLY TOP 2 count">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Accounts 101, 102, and 104 emit 2 rows each (6), accounts 103 and 105 emit 1 row each (2), and OUTER APPLY keeps account 106 with NULLs (1), totaling 9 rows.">9 rows (account 106 kept with NULLs)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="8 rows is returned by CROSS APPLY, which drops account 106 because it has zero entries.">8 rows (account 106 dropped)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Accounts 103 and 105 only have 1 entry each, so they cannot emit 2 rows (6 * 2 = 12 would require at least 2 entries per account).">12 rows (2 rows per account)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Performance note on APPLY vs. ROW_NUMBER()</summary>
+          <div class="disclosure-body">
+            <p>
+              <code>CROSS APPLY (SELECT TOP (N) ...)</code> performs very well when the outer table is small and the inner table has a supporting index on <code>(account_id, entry_date DESC, entry_id DESC)</code>, because SQL Server runs a quick index seek per outer row. When the outer table has millions of rows and the inner table is large without that composite index, a single scan using <code>ROW_NUMBER()</code> (Module 8) is often faster.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Always Include a Tiebreaker in TOP (N)</span>
+          <p>
+            Whenever you write <code>TOP (N) ... ORDER BY date_col DESC</code> inside <code>APPLY</code>, add a unique key column such as <code>entry_id DESC</code> to the <code>ORDER BY</code> list so tied dates return consistent rows across executions.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            <code>CROSS APPLY</code> and <code>OUTER APPLY</code> let a table expression in <code>FROM</code> reference columns from the left-side row. <code>CROSS APPLY</code> drops left rows that return zero matches, while <code>OUTER APPLY</code> preserves them with <code>NULL</code>-extended columns.
+          </p>
+          <p>
+            <code>APPLY</code> expressions are still scoped to a single query. In Lesson 7.5, you will save reusable queries permanently in the database using views and inline table-valued functions (which pair naturally with <code>APPLY</code>).
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>CROSS APPLY</strong>: Evaluates a correlated table expression or function for each left row and drops left rows that yield zero results.</li>
+                <li><strong>OUTER APPLY</strong>: Evaluates a correlated table expression or function for each left row and keeps non-matching left rows with <code>NULL</code>s.</li>
+                <li><strong>Top-N per group</strong>: Query pattern returning the highest or most recent <code>N</code> rows for each parent key.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-7-4">
+          <div class="quick-check-head">
+            <h2 id="qc-7-4">Quick Check · 7.4</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
+            data-explanation="Vendor 1 returns 2 quotes, Vendor 2 returns the cheapest 2 of its 3 quotes, and Vendor 3 (Gamma) has zero quotes but is preserved as 1 NULL-extended row by OUTER APPLY: 2 + 2 + 1 = 5 rows.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">How many rows does <code>OUTER APPLY (SELECT TOP (2) ... ORDER BY price)</code> return on <code>dbo.Vendors</code> and <code>dbo.Quotes</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.Vendors (3 rows) / dbo.Quotes (5 rows)</caption>
+                <thead><tr><th>vendor_id (Vendors)</th><th>vendor_name</th><th>quote_id (Quotes)</th><th>vendor_id (Quotes)</th><th>price</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>Alpha</td><td>1</td><td>1</td><td>50</td></tr>
+                  <tr><td>2</td><td>Beta</td><td>2</td><td>1</td><td>45</td></tr>
+                  <tr><td>3</td><td>Gamma</td><td>3</td><td>2</td><td>60</td></tr>
+                  <tr><td></td><td></td><td>4</td><td>2</td><td>55</td></tr>
+                  <tr><td></td><td></td><td>5</td><td>2</td><td>52</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 7.4 Question 1</legend>
+              <label class="quiz-option" data-feedback="TOP (2) returns 2 quotes per vendor when available, not 1."><input type="radio" name="m74-q1" value="a"> 2 rows total</label>
+              <label class="quiz-option" data-feedback="3 rows would come from TOP (1) with OUTER APPLY."><input type="radio" name="m74-q1" value="b"> 3 rows total</label>
+              <label class="quiz-option" data-feedback="4 rows is what CROSS APPLY returns because it drops Gamma."><input type="radio" name="m74-q1" value="c"> 4 rows total</label>
+              <label class="quiz-option"><input type="radio" name="m74-q1" value="d"> 5 rows total</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Use CROSS APPLY to drop drivers with zero trips, and TOP (1) inside the inner SQL Server query to fetch only the newest trip."
+            data-wrong-hint="Pick the APPLY variant that drops unmatched left rows and the SQL Server row-limiting clause.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Return each driver in <code>dbo.Drivers</code> who has at least one trip in <code>dbo.Trips</code>, showing only their single latest trip.</p>
+            <div class="fill-code">SELECT d.driver_id, t.trip_date, t.miles
+FROM dbo.Drivers AS d
+<button type="button" class="fill-slot" data-blank="0" data-answer="CROSS APPLY"></button> (
+  SELECT <button type="button" class="fill-slot" data-blank="1" data-answer="TOP (1)"></button> tr.trip_date, tr.miles
+  FROM dbo.Trips AS tr
+  WHERE tr.driver_id = d.driver_id
+  ORDER BY tr.trip_date DESC, tr.trip_id DESC
+) AS t;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="OUTER APPLY">OUTER APPLY</button>
+              <button type="button" class="fill-chip" data-token="CROSS APPLY">CROSS APPLY</button>
+              <button type="button" class="fill-chip" data-token="TOP (1)">TOP (1)</button>
+              <button type="button" class="fill-chip" data-token="LIMIT 1">LIMIT 1</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="03-derived-tables-and-ctes.html"><span class="pager-dir">Previous</span><span class="pager-title">7.3 Derived Tables and CTEs</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-7-4" href="05-views-and-inline-tvfs.html"><span class="pager-dir">Next</span><span class="pager-title">7.5 Views and Inline Table-Valued Functions</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>
