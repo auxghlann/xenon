@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>1.4 Ordering Results with ORDER BY | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch01" data-unit="unit-1-4" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-4">
+        <div class="unit-meta-line"><span>~8 min read</span></div>
+        <h1 id="h-unit-1-4">Ordering Results with ORDER BY</h1>
+
+        <p class="lede">
+          This lesson covers sorting rows with <code>ORDER BY</code>, adding unique tiebreakers for deterministic output, sorting by <code>SELECT</code> aliases, and how ordered result sets differ from procedural cursors.
+        </p>
+
+        <h2 class="unit-subhead">1. Deterministic ORDER BY and Tiebreakers</h2>
+        <p>
+          Everything you wrote in Lessons 1.1 through 1.3 returns an unordered result set. <strong><code>ORDER BY</code></strong> is the only clause that guarantees output row order (defaulting to <code>ASC</code>; specify <code>DESC</code> for highest first).
+        </p>
+        <p>
+          Unlike <code>WHERE</code>, <code>ORDER BY</code> accepts <code>SELECT</code> aliases such as <code>line_total</code>. And when your sort column contains ties (orders <code>1002</code> and <code>1003</code> both fall on <code>2025-01-06</code>), adding a unique tiebreaker such as <code>order_id ASC</code> locks the sequence across every run.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 1.1 · Nondeterministic vs. Deterministic ORDER BY on Tied Dates</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 202" role="img" aria-labelledby="svg-t-14 svg-d-14">
+              <title id="svg-t-14">Deterministic versus Nondeterministic ORDER BY</title>
+              <desc id="svg-d-14">Compares sorting only by order_date, where tied rows 1002 and 1003 can swap order between runs, against adding order_id as a tiebreaker to lock the sequence.</desc>
+
+              <rect x="18" y="16" width="352" height="170" rx="8" class="svg-box-subtle"/>
+              <text x="194" y="40" text-anchor="middle" class="svg-title svg-text-err">ORDER BY order_date ASC (Ties Unbroken)</text>
+
+              <rect x="38" y="56" width="312" height="28" rx="4" class="svg-box"/>
+              <text x="194" y="74" text-anchor="middle" class="svg-mono-sm">2025-01-04 | 1001 | Northwind Supply</text>
+              <rect x="38" y="90" width="312" height="28" rx="4" class="svg-box-err"/>
+              <text x="194" y="108" text-anchor="middle" class="svg-mono-sm">2025-01-06 | 1003 or 1002 (can flip)</text>
+              <rect x="38" y="124" width="312" height="28" rx="4" class="svg-box-err"/>
+              <text x="194" y="142" text-anchor="middle" class="svg-mono-sm">2025-01-06 | 1002 or 1003 (can flip)</text>
+              <text x="194" y="172" text-anchor="middle" class="svg-sub">Relative order of ties is not guaranteed</text>
+
+              <rect x="390" y="16" width="352" height="170" rx="8" class="svg-box-subtle"/>
+              <text x="566" y="40" text-anchor="middle" class="svg-title svg-text-ok">ORDER BY order_date ASC, order_id ASC</text>
+
+              <rect x="410" y="56" width="312" height="28" rx="4" class="svg-box-ok"/>
+              <text x="566" y="74" text-anchor="middle" class="svg-mono-sm">2025-01-04 | 1001 | Northwind Supply</text>
+              <rect x="410" y="90" width="312" height="28" rx="4" class="svg-box-ok"/>
+              <text x="566" y="108" text-anchor="middle" class="svg-mono-sm">2025-01-06 | 1002 | Crestline Medical</text>
+              <rect x="410" y="124" width="312" height="28" rx="4" class="svg-box-ok"/>
+              <text x="566" y="142" text-anchor="middle" class="svg-mono-sm">2025-01-06 | 1003 | Harbor Freight Co</text>
+              <text x="566" y="172" text-anchor="middle" class="svg-sub">Unique key locks output across every run</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Adding the primary key (<code>order_id</code>) as the final sort expression eliminates arbitrary reordering when multiple rows share the same date.
+          </figcaption>
+        </figure>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Deterministic Sorting, Alias Sorting, and the DISTINCT Restriction</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- 1. Deterministic: order_id breaks the 2025-01-06 tie (1002 always before 1003)
+SELECT order_id, order_date, customer_name
+FROM dbo.Orders
+ORDER BY order_date ASC, order_id ASC;
+
+-- 2. Valid: alias line_total works inside ORDER BY
+SELECT order_id, qty * unit_price AS line_total
+FROM dbo.Orders
+ORDER BY line_total DESC, order_id ASC;
+
+-- 3. Invalid: DISTINCT collapses rows per region, so order_id is ambiguous (Msg 145)
+SELECT DISTINCT region
+FROM dbo.Orders
+ORDER BY order_id;</code></pre>
+        </figure>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-order-out" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-order-out">Preview of Query 1 Output (showing 4 of 10 rows sorted by order_date ASC, order_id ASC)</caption>
+            <thead>
+              <tr><th>Row #</th><th>order_id</th><th>order_date</th><th>customer_name</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>1</th><td data-label="order_id">1001</td><td data-label="order_date">2025-01-04</td><td data-label="customer_name">Northwind Supply</td></tr>
+              <tr><th>2</th><td data-label="order_id">1002</td><td data-label="order_date">2025-01-06</td><td data-label="customer_name">Crestline Medical</td></tr>
+              <tr><th>3</th><td data-label="order_id">1003</td><td data-label="order_date">2025-01-06</td><td data-label="customer_name">Harbor Freight Co</td></tr>
+              <tr><th>4</th><td data-label="order_id">1004</td><td data-label="order_date">2025-01-09</td><td data-label="customer_name">Redwood Logistics</td></tr>
+              <tr><th>...</th><td colspan="3" style="color: var(--text-muted); font-style: italic;">6 more rows (2025-01-12 through 2025-01-22)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. Ordered Result Set vs. Procedural Cursor</h2>
+        <p>
+          Knowing how <code>ORDER BY</code> behaves helps prevent a common misconception about what SQL returns. Compare the four possible ordering states side by side:
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-order-states" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-order-states">What ORDER BY Does and Does Not Guarantee</caption>
+            <thead>
+              <tr><th>Query Shape</th><th>Output Order</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>No <code>ORDER BY</code></th><td data-label="Output Order">No guaranteed order; may change after index or plan changes.</td></tr>
+              <tr><th>Non-unique <code>ORDER BY</code></th><td data-label="Output Order">Sorted by the named column, but tied rows have no guaranteed relative order.</td></tr>
+              <tr><th>Unique <code>ORDER BY</code> (with tiebreaker)</th><td data-label="Output Order">Fully deterministic order for the given rows.</td></tr>
+              <tr><th><code>ORDER BY</code> inside a view or CTE</th><td data-label="Output Order">Rejected (without <code>TOP</code>/<code>OFFSET</code>), because views and CTEs must behave like unordered tables.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Some theory texts refer to an ordered result as a "logical cursor." That does <strong>not</strong> mean <code>ORDER BY</code> creates SQL Server's procedural <code>DECLARE CURSOR</code> loop; it simply describes a returned sequence with a guaranteed row order rather than an unordered table.
+        </p>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Safe sorting habits in real queries</summary>
+          <div class="disclosure-body">
+            <ul>
+              <li><strong>Avoid column numbers (<code>ORDER BY 2, 1</code>):</strong> Positional numbers silently sort by the wrong column if someone later adds, removes, or reorders items in the <code>SELECT</code> list.</li>
+              <li><strong>Include a unique tiebreaker for pagination:</strong> Whenever downstream code slices pages of results (covered later with <code>TOP</code> and <code>OFFSET-FETCH</code>), an unbroken tie can cause rows to repeat or vanish between pages.</li>
+            </ul>
+          </div>
+        </details>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Why does <code>SELECT DISTINCT region FROM dbo.Orders ORDER BY order_id;</code> raise <code>Msg 145</code>?
+          </p>
+          <div class="predict-options" role="group" aria-label="DISTINCT ORDER BY prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Without DISTINCT, ORDER BY can sort by columns not listed in SELECT (as long as they belong to the table in FROM).">ORDER BY can never sort by a column omitted from SELECT</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="DISTINCT collapses 10 rows into 4 regions. Each region corresponds to multiple order_id values, so SQL Server has no single sort key per output row.">Each distinct region maps to multiple order_id values with no single sort key</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Sorting text output by an integer column works fine in normal queries without DISTINCT.">You cannot sort a VARCHAR column using an INT column</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take: Always Break Ties When Order Matters</div>
+          <p>
+            If a report, export, or screen cares about consistent row sequence, append a unique column such as the primary key to the end of <code>ORDER BY</code> so tied rows never jump between runs.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c14">
+          <h2 id="h-c14">Conclusion</h2>
+          <p>
+            <code>ORDER BY</code> guarantees output sequence without creating a procedural cursor, accepts <code>SELECT</code> aliases, and stays repeatable when you add a unique tiebreaker.
+          </p>
+          <p>
+            You now know every core single-table clause (<code>SELECT</code>, <code>FROM</code>, <code>WHERE</code>, aliases, <code>DISTINCT</code>, and <code>ORDER BY</code>). Continue to 1.5 to test your recall with 6 quick questions and 3 hands-on queries against <code>dbo.Orders</code>.
+          </p>
+
+          <details class="disclosure is-key-terms">
+            <summary>Key terms: Deterministic, Tiebreaker, Logical Cursor</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Deterministic ordering:</strong> A sort that always produces the exact same row sequence for the same data (requires a unique key or tiebreaker).</li>
+                <li><strong>Tiebreaker:</strong> A secondary column (usually the primary key) appended to <code>ORDER BY</code> to break ties deterministically.</li>
+                <li><strong>Logical cursor vs. DECLARE CURSOR:</strong> A theoretical label for an ordered sequence returned by <code>ORDER BY</code>, distinct from SQL Server's procedural row-by-row <code>DECLARE CURSOR</code> object.</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc14">
+          <div class="quick-check-head">
+            <h2 id="h-qc14">Quick Check · 1.4</h2>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="reorder"
+            data-explanation="Sort by order_date ASC, order_id ASC at the end of the query to keep tied rows deterministic."
+            data-wrong-hint="Start with SELECT, then FROM, and finish with ORDER BY.">
+            <p class="quiz-prompt">Drag the SQL lines into valid order to sort orders deterministically by date.</p>
+            <ol class="reorder-list" data-reorder-list>
+              <li class="reorder-item" data-order="3"><code>ORDER BY order_date ASC, order_id ASC;</code></li>
+              <li class="reorder-item" data-order="1"><code>SELECT order_id, order_date, customer_name</code></li>
+              <li class="reorder-item" data-order="2"><code>FROM dbo.Orders</code></li>
+            </ol>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="ORDER BY executes after SELECT logically, so it can reference SELECT aliases, and it guarantees output order without creating a procedural DECLARE CURSOR.">
+            <p class="quiz-prompt">Which statement about <code>ORDER BY</code> in SQL Server is TRUE?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 1.4 Question 2</legend>
+              <label class="quiz-option"><input type="radio" name="qc14-2" value="a"> It can reference <code>SELECT</code> aliases and guarantees output row order.</label>
+              <label class="quiz-option" data-feedback="ORDER BY produces an ordered result set using set-based operations, not a procedural DECLARE CURSOR."><input type="radio" name="qc14-2" value="b"> It automatically creates a procedural <code>DECLARE CURSOR</code> loop.</label>
+              <label class="quiz-option" data-feedback="Adding a unique tiebreaker like order_id is what makes tied rows deterministic."><input type="radio" name="qc14-2" value="c"> It guarantees deterministic tie order even on a non-unique date column.</label>
+              <label class="quiz-option" data-feedback="Views and CTEs reject bare presentation ORDER BY clauses because relational inputs are unordered."><input type="radio" name="qc14-2" value="d"> It is required inside every view and CTE definition.</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+      </section>
+
+      <nav class="unit-pager" aria-label="Lesson navigation">
+        <a class="pager-card" href="03-aliases-expressions-and-distinct.html"><span class="pager-dir">Previous</span><span class="pager-title">1.3 Aliases, Expressions, and DISTINCT</span></a>
+        <a class="pager-card is-next" href="05-quiz-and-practice.html" data-complete-unit="unit-1-4"><span class="pager-dir">Next</span><span class="pager-title">1.5 Knowledge Check &amp; Practice</span></a>
+      </nav>
+
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

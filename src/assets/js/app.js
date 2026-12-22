@@ -32,9 +32,49 @@
     <symbol id="i-chevron" viewBox="0 0 24 24"><path stroke-width="2" d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-circle" viewBox="0 0 24 24"><circle stroke-width="1.8" cx="12" cy="12" r="8"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><circle stroke-width="2" cx="12" cy="12" r="9"/><path stroke-width="2" d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-check-sm" viewBox="0 0 24 24"><path stroke-width="2.4" d="m5 12 5 5L20 7"/></symbol>
     <symbol id="i-prev" viewBox="0 0 24 24"><path stroke-width="2" d="m15 18-6-6 6-6"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path stroke-width="2" d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect stroke-width="1.9" x="9" y="9" width="11" height="11" rx="2"/><path stroke-width="1.9" d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon fill="currentColor" stroke-width="1.6" points="6 4 20 12 6 20 6 4"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect fill="currentColor" stroke-width="1.5" x="6" y="4" width="4" height="16" rx="1"/><rect fill="currentColor" stroke-width="1.5" x="14" y="4" width="4" height="16" rx="1"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path stroke-width="2" d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path stroke-width="2" d="M3 3v5h5"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path stroke-width="2" d="m7 4-4 4m4-4 4 4M7 4v16m10 0-4-4m4 4 4-4m-4 4V4"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path stroke-width="2" d="M3 5h18l-7 8v6l-4-2v-4L3 5Z"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path stroke-width="2" d="M16 3h5v5M4 20 21 3m0 13v5h-5m-1-6 6 6M4 4l5 5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle stroke-width="2" cx="11" cy="11" r="7"/><path stroke-width="2" d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><circle fill="currentColor" cx="9" cy="6" r="1.4"/><circle fill="currentColor" cx="15" cy="6" r="1.4"/><circle fill="currentColor" cx="9" cy="12" r="1.4"/><circle fill="currentColor" cx="15" cy="12" r="1.4"/><circle fill="currentColor" cx="9" cy="18" r="1.4"/><circle fill="currentColor" cx="15" cy="18" r="1.4"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse stroke-width="1.9" cx="12" cy="5" rx="8" ry="3"/><path stroke-width="1.9" d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></symbol>
+    <symbol id="i-workflow" viewBox="0 0 24 24"><rect stroke-width="1.9" x="3" y="4" width="6" height="6" rx="1"/><rect stroke-width="1.9" x="15" y="14" width="6" height="6" rx="1"/><path stroke-width="1.9" d="M9 7h4a2 2 0 0 1 2 2v5"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path stroke-width="1.9" d="m12 3 9 4.5-9 4.5-9-4.5Z"/><path stroke-width="1.9" d="m3 12 9 4.5 9-4.5m-18 4.5 9 4.5 9-4.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle stroke-width="1.9" cx="12" cy="12" r="9"/><path stroke-width="1.9" d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path stroke-width="2" d="M18 6 6 18M6 6l12 12"/></symbol>
   </defs></svg>`;
+
+  function progressRingHtml(pct, size, stroke) {
+    const s = size || 44;
+    const sw = stroke || 3.5;
+    const r = (s - sw) / 2;
+    const c = 2 * Math.PI * r;
+    const clamped = Math.max(0, Math.min(100, pct || 0));
+    const offset = c * (1 - clamped / 100);
+    return (
+      `<svg class="progress-ring${clamped >= 100 ? " is-complete" : ""}" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true">` +
+        `<circle class="progress-ring-track" cx="${s / 2}" cy="${s / 2}" r="${r}" stroke-width="${sw}"/>` +
+        `<circle class="progress-ring-fill" cx="${s / 2}" cy="${s / 2}" r="${r}" stroke-width="${sw}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" transform="rotate(-90 ${s / 2} ${s / 2})"/>` +
+      `</svg>`
+    );
+  }
+
+  function formatDuration(totalMinutes) {
+    const mins = Math.max(0, Math.round(totalMinutes || 0));
+    if (mins === 0) return "Completed";
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h > 0 && m > 0) return `${h} hr ${m} min left`;
+    if (h > 0) return `${h} hr left`;
+    return `${m} min left`;
+  }
 
   function getCourseContext() {
     const courses = window.LM_COURSES;
@@ -133,7 +173,10 @@
   function globalHeaderHtml(root, hasRail, activeNav) {
     const coursesHref = `${root}/index.html`;
     const practiceHref = `${root}/practice/index.html`;
+    const projectsHref = `${root}/projects/index.html`;
     const isPractice = activeNav === "practice";
+    const isProjects = activeNav === "projects";
+    const isCourses = !isPractice && !isProjects;
     const mobileBtn = hasRail
       ? `<button type="button" class="icon-btn rail-open-mobile" data-rail-toggle aria-expanded="false" aria-controls="module-rail" aria-label="Open navigation" title="Open navigation">${iconUse("i-menu", "ui-icon")}</button>`
       : "";
@@ -146,8 +189,9 @@
             `<span class="brand-wordmark">xenon</span>` +
           `</a>` +
           `<nav class="topbar-nav" aria-label="Primary">` +
-            `<a class="topbar-nav-link" href="${coursesHref}"${isPractice ? "" : ' aria-current="page"'}>Courses</a>` +
+            `<a class="topbar-nav-link" href="${coursesHref}"${isCourses ? ' aria-current="page"' : ""}>Courses</a>` +
             `<a class="topbar-nav-link" href="${practiceHref}"${isPractice ? ' aria-current="page"' : ""}>Practice</a>` +
+            `<a class="topbar-nav-link" href="${projectsHref}"${isProjects ? ' aria-current="page"' : ""}>Projects</a>` +
           `</nav>` +
         `</div>` +
         `<div class="topbar-right">${themeToggleHtml()}</div>` +
@@ -155,7 +199,7 @@
     );
   }
 
-  function breadcrumbBarHtml(crumbs, isHub) {
+  function breadcrumbBarHtml(crumbs, isHub, withProgress) {
     if (!crumbs || !crumbs.length) return "";
     const items = crumbs
       .map((c, idx) => {
@@ -165,9 +209,13 @@
           : `<li class="breadcrumb-item"><a href="${c.href}">${escapeHtml(c.label)}</a></li>`;
       })
       .join("");
+    const progHtml = withProgress
+      ? `<div class="read-progress" aria-hidden="true"><div class="read-progress-fill"></div></div>`
+      : "";
     return (
       `<nav class="breadcrumb-bar${isHub ? " is-hub" : ""}" aria-label="Breadcrumb">` +
         `<ol class="breadcrumb-list">${items}</ol>` +
+        progHtml +
       `</nav>`
     );
   }
@@ -182,6 +230,7 @@
     const root = body.dataset.root || ".";
     const isCatalog = body.dataset.platformCatalog === "true";
     const isPractice = body.dataset.pagePractice === "true";
+    const isProjects = body.dataset.pageProjects === "true";
     const isHub = body.dataset.pageHub === "true";
     const { course, chapter } = getCourseContext();
 
@@ -194,11 +243,12 @@
       return;
     }
 
-    if (isPractice) {
+    if (isPractice || isProjects) {
+      const slotId = isProjects ? "projects-breadcrumb-slot" : "practice-breadcrumb-slot";
       const headerHtml =
-        `<a class="skip-link" href="#main-content">Skip to practice problems</a>` +
-        globalHeaderHtml(root, false, "practice") +
-        `<div id="practice-breadcrumb-slot"></div>`;
+        `<a class="skip-link" href="#main-content">Skip to ${isProjects ? "projects" : "practice problems"}</a>` +
+        globalHeaderHtml(root, false, isProjects ? "projects" : "practice") +
+        `<div id="${slotId}"></div>`;
       const main = document.getElementById("main-content");
       if (main && !document.querySelector(".topbar")) main.insertAdjacentHTML("beforebegin", headerHtml);
       return;
@@ -272,36 +322,46 @@
       }
     });
 
-    // Build consistent prev/next chapter + hub + catalog footer links
+    // Build previous/next module cards only (icon + clickable card feel; no All Chapters / All Courses)
     const chIdx = course.chapters.findIndex((c) => c.id === chapter.id);
     const prevCh = chIdx > 0 ? course.chapters[chIdx - 1] : null;
     const nextCh = chIdx >= 0 && chIdx < course.chapters.length - 1 ? course.chapters[chIdx + 1] : null;
     let footerLinksHtml = "";
-    if (prevCh) footerLinksHtml += `<a href="../${prevCh.id}/index.html">${escapeHtml(prevCh.title)}</a>`;
-    if (nextCh) footerLinksHtml += `<a href="../${nextCh.id}/index.html">${escapeHtml(nextCh.title)}</a>`;
-    footerLinksHtml += `<a href="../../index.html">All Chapters</a><a href="${root}/index.html">All Courses</a>`;
+    if (prevCh) {
+      footerLinksHtml +=
+        `<a class="rail-mod-link is-prev" href="../${prevCh.id}/index.html" title="${escapeHtml(prevCh.title)}">` +
+          `${iconUse("i-prev", "ui-icon-sm rail-mod-icon")}` +
+          `<span class="rail-mod-text"><small>Previous</small><strong>${escapeHtml(prevCh.title)}</strong></span>` +
+        `</a>`;
+    }
+    if (nextCh) {
+      footerLinksHtml +=
+        `<a class="rail-mod-link is-next" href="../${nextCh.id}/index.html" title="${escapeHtml(nextCh.title)}">` +
+          `<span class="rail-mod-text"><small>Next</small><strong>${escapeHtml(nextCh.title)}</strong></span>` +
+          `${iconUse("i-next", "ui-icon-sm rail-mod-icon")}` +
+        `</a>`;
+    }
 
     const crumbs = [
       { label: "Courses", href: `${root}/index.html` },
       { label: course.title, href: "../../index.html" },
       overviewActive
-        ? { label: `Chapter ${chapter.num}` }
-        : { label: `Chapter ${chapter.num}`, href: "index.html" }
+        ? { label: `Module ${chapter.num}` }
+        : { label: `Module ${chapter.num}`, href: "index.html" }
     ];
     if (!overviewActive) crumbs.push({ label: crumbLabel });
 
     const chromeHtml =
       `<a class="skip-link" href="#main-content">Skip to lesson content</a>` +
-      `<div class="read-progress" aria-hidden="true"><div class="read-progress-fill"></div></div>` +
       globalHeaderHtml(root, true) +
-      breadcrumbBarHtml(crumbs, false) +
+      breadcrumbBarHtml(crumbs, false, true) +
       `<div class="rail-scrim" aria-hidden="true"></div>`;
 
     const railHtml =
-      `<aside id="module-rail" class="side-rail" aria-label="Chapter ${chapter.num} navigation">` +
+      `<aside id="module-rail" class="side-rail" aria-label="Module ${chapter.num} navigation">` +
         `<div class="rail-toolbar">` +
-          `<button type="button" class="rail-collapse-btn" data-rail-collapse aria-expanded="true" aria-controls="module-rail" aria-label="Collapse sidebar" title="Collapse sidebar">` +
-            `${iconUse("i-collapse")}<span data-rail-label>Collapse</span>` +
+          `<button type="button" class="icon-btn rail-collapse-btn" data-rail-collapse aria-expanded="true" aria-controls="module-rail" aria-label="Collapse sidebar" title="Collapse sidebar">` +
+            `${iconUse("i-collapse", "ui-icon")}` +
           `</button>` +
         `</div>` +
         `<div class="rail-header">` +
@@ -312,10 +372,10 @@
           `</div>` +
           `<div class="meter-track" aria-hidden="true"><div class="meter-fill" data-chapter-meter></div></div>` +
         `</div>` +
-        `<nav aria-label="Chapter ${chapter.num} subtopics">` +
+        `<nav aria-label="Module ${chapter.num} subtopics">` +
           `<ul class="rail-nav-list">${navHtml}</ul>` +
         `</nav>` +
-        `<div class="rail-footer-links">${footerLinksHtml}</div>` +
+        (footerLinksHtml ? `<div class="rail-footer-links">${footerLinksHtml}</div>` : "") +
       `</aside>`;
 
     const main = document.getElementById("main-content");
@@ -459,12 +519,15 @@
     root.querySelectorAll("[data-copy-sql]").forEach((btn) => {
       if (btn.dataset.copyInit) return;
       btn.dataset.copyInit = "1";
+      btn.classList.add("icon-btn-sm");
+      btn.setAttribute("aria-label", "Copy SQL");
+      btn.setAttribute("title", "Copy SQL");
+      btn.innerHTML = iconUse("i-copy", "ui-icon-sm");
       btn.addEventListener("click", async () => {
         const figure = btn.closest(".code-figure");
         const codeEl = figure ? figure.querySelector("pre > code") : null;
         if (!codeEl) return;
         const text = codeEl.dataset.rawSql || codeEl.textContent;
-        const orig = btn.textContent;
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             await navigator.clipboard.writeText(text);
@@ -477,12 +540,18 @@
             document.execCommand("copy");
             ta.remove();
           }
-          btn.textContent = "Copied";
-          btn.setAttribute("aria-live", "polite");
-          setTimeout(() => { btn.textContent = orig; }, 1600);
+          btn.innerHTML = iconUse("i-check-sm", "ui-icon-sm");
+          btn.classList.add("is-copied");
+          btn.setAttribute("aria-label", "Copied");
+          btn.setAttribute("title", "Copied");
+          setTimeout(() => {
+            btn.innerHTML = iconUse("i-copy", "ui-icon-sm");
+            btn.classList.remove("is-copied");
+            btn.setAttribute("aria-label", "Copy SQL");
+            btn.setAttribute("title", "Copy SQL");
+          }, 1500);
         } catch {
-          btn.textContent = "Copy failed";
-          setTimeout(() => { btn.textContent = orig; }, 1600);
+          btn.setAttribute("title", "Copy failed");
         }
       });
     });
@@ -621,14 +690,48 @@
     }
 
     const bar = document.querySelector(".read-progress-fill");
-    if (bar) {
-      const updateBar = () => {
-        const docH = document.documentElement.scrollHeight - window.innerHeight;
-        const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
-        bar.style.width = pct.toFixed(1) + "%";
+    const topbar = document.querySelector(".topbar");
+    const crumbBar = document.querySelector(".breadcrumb-bar");
+    const isLessonPage = Boolean(rail);
+
+    const syncCrumbHeight = () => {
+      if (crumbBar && isLessonPage) {
+        document.documentElement.style.setProperty("--crumb-h", `${Math.round(crumbBar.getBoundingClientRect().height)}px`);
+      }
+    };
+
+    if (bar || isLessonPage) {
+      let lastY = window.scrollY;
+      let ticking = false;
+      const updateScroll = () => {
+        ticking = false;
+        const y = window.scrollY;
+        if (bar) {
+          const docH = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = docH > 0 ? Math.min(100, Math.max(0, (y / docH) * 100)) : 0;
+          bar.style.width = pct.toFixed(1) + "%";
+        }
+        if (isLessonPage && topbar) {
+          const topbarFocused = topbar.contains(document.activeElement);
+          if (y < 40 || topbarFocused) {
+            document.body.classList.remove("header-hidden");
+          } else if (y > lastY + 8 && y > 80) {
+            document.body.classList.add("header-hidden");
+          } else if (y < lastY - 8) {
+            document.body.classList.remove("header-hidden");
+          }
+        }
+        lastY = y;
       };
-      window.addEventListener("scroll", updateBar, { passive: true });
-      updateBar();
+      window.addEventListener("scroll", () => {
+        if (!ticking) {
+          ticking = true;
+          window.requestAnimationFrame(updateScroll);
+        }
+      }, { passive: true });
+      window.addEventListener("resize", syncCrumbHeight, { passive: true });
+      syncCrumbHeight();
+      updateScroll();
     }
   }
 
@@ -638,6 +741,9 @@
   function bindQuizOptionReset(card) {
     if (card.dataset.optionResetBound) return;
     card.dataset.optionResetBound = "1";
+    const type = card.dataset.quizType || "mcq";
+    if (type === "fill") initFillCard(card);
+    else if (type === "reorder") initReorderCard(card);
     card.querySelectorAll('input[type="radio"], input[type="text"]').forEach((inp) => {
       inp.addEventListener("change", () => {
         card.querySelectorAll(".quiz-option").forEach((lbl) => {
@@ -647,6 +753,147 @@
     });
   }
 
+  function initFillCard(card) {
+    const slots = Array.from(card.querySelectorAll(".fill-slot"));
+    const chips = Array.from(card.querySelectorAll(".fill-chip"));
+    if (!slots.length || !chips.length) return;
+    let activeSlot = slots[0];
+
+    function syncActive() {
+      slots.forEach((s) => s.classList.toggle("is-active", s === activeSlot));
+    }
+
+    function clearSlot(slot) {
+      const tokIdx = slot.dataset.chipIdx;
+      if (tokIdx !== undefined && tokIdx !== "") {
+        const chip = chips[Number(tokIdx)];
+        if (chip) {
+          chip.disabled = false;
+          chip.classList.remove("is-used");
+        }
+      }
+      slot.textContent = "___";
+      slot.dataset.filled = "";
+      slot.dataset.chipIdx = "";
+      slot.classList.remove("is-filled", "is-ok", "is-wrong");
+    }
+
+    slots.forEach((slot) => {
+      if (!slot.textContent.trim()) slot.textContent = "___";
+      slot.setAttribute("aria-label", slot.getAttribute("aria-label") || "Code blank slot");
+      slot.addEventListener("click", () => {
+        if (slot.dataset.filled) clearSlot(slot);
+        activeSlot = slot;
+        syncActive();
+      });
+    });
+
+    chips.forEach((chip, ci) => {
+      chip.addEventListener("click", () => {
+        if (chip.disabled) return;
+        const target =
+          (activeSlot && !activeSlot.dataset.filled ? activeSlot : null) ||
+          slots.find((s) => !s.dataset.filled);
+        if (!target) return;
+        target.textContent = chip.dataset.token || chip.textContent.trim();
+        target.dataset.filled = chip.dataset.token || chip.textContent.trim();
+        target.dataset.chipIdx = String(ci);
+        target.classList.add("is-filled");
+        target.classList.remove("is-ok", "is-wrong");
+        chip.disabled = true;
+        chip.classList.add("is-used");
+        activeSlot = slots.find((s) => !s.dataset.filled) || null;
+        syncActive();
+      });
+    });
+
+    card._resetFill = () => {
+      slots.forEach(clearSlot);
+      activeSlot = slots[0] || null;
+      syncActive();
+    };
+    syncActive();
+  }
+
+  function initReorderCard(card) {
+    const list = card.querySelector("[data-reorder-list]");
+    if (!list) return;
+    const items = () => Array.from(list.querySelectorAll(".reorder-item"));
+    const initItems = items();
+    initItems.forEach((el, i) => {
+      el.dataset.initPos = String(i);
+      if (!el.querySelector(".reorder-handle")) {
+        el.insertAdjacentHTML("afterbegin", `<span class="reorder-handle" aria-hidden="true">${iconUse("i-grip", "ui-icon-sm")}</span>`);
+      }
+      el.setAttribute("tabindex", "0");
+    });
+
+    let dragEl = null;
+
+    function clearFeedback() {
+      items().forEach((el) => el.classList.remove("is-ok", "is-wrong"));
+    }
+
+    function moveItemBy(el, delta) {
+      const all = items();
+      const idx = all.indexOf(el);
+      const nextIdx = idx + delta;
+      if (nextIdx < 0 || nextIdx >= all.length) return;
+      if (delta < 0) list.insertBefore(el, all[nextIdx]);
+      else list.insertBefore(el, all[nextIdx].nextSibling);
+      clearFeedback();
+      el.focus();
+    }
+
+    list.addEventListener("keydown", (e) => {
+      const el = e.target.closest(".reorder-item");
+      if (!el) return;
+      if (e.key === "ArrowUp") { e.preventDefault(); moveItemBy(el, -1); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); moveItemBy(el, 1); }
+    });
+
+    list.addEventListener("pointerdown", (e) => {
+      const el = e.target.closest(".reorder-item");
+      if (!el || e.button > 0) return;
+      dragEl = el;
+      dragEl.classList.add("is-dragging");
+      try { dragEl.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      e.preventDefault();
+    });
+
+    list.addEventListener("pointermove", (e) => {
+      if (!dragEl) return;
+      const siblings = items().filter((x) => x !== dragEl);
+      let inserted = false;
+      for (const sib of siblings) {
+        const rect = sib.getBoundingClientRect();
+        if (e.clientY < rect.top + rect.height / 2) {
+          list.insertBefore(dragEl, sib);
+          inserted = true;
+          break;
+        }
+      }
+      if (!inserted) list.appendChild(dragEl);
+      clearFeedback();
+    });
+
+    const endDrag = () => {
+      if (!dragEl) return;
+      dragEl.classList.remove("is-dragging");
+      dragEl = null;
+    };
+    list.addEventListener("pointerup", endDrag);
+    list.addEventListener("pointercancel", endDrag);
+
+    card._resetReorder = () => {
+      const sorted = items().sort((a, b) => Number(a.dataset.initPos) - Number(b.dataset.initPos));
+      sorted.forEach((el) => {
+        el.classList.remove("is-ok", "is-wrong", "is-dragging");
+        list.appendChild(el);
+      });
+    };
+  }
+
   function resetQuizCards(cards) {
     cards.forEach((card) => {
       card.querySelectorAll('input[type="radio"]').forEach((r) => { r.checked = false; });
@@ -654,6 +901,8 @@
       card.querySelectorAll(".quiz-option").forEach((lbl) => {
         lbl.classList.remove("is-picked-ok", "is-picked-wrong");
       });
+      if (typeof card._resetFill === "function") card._resetFill();
+      if (typeof card._resetReorder === "function") card._resetReorder();
       const fb = card.querySelector(".quiz-feedback");
       if (fb) fb.remove();
     });
@@ -679,6 +928,7 @@
     let isCorrect = false;
     let answered = false;
     let chosenLabel = null;
+    let customWrong = null;
 
     if (type === "mcq") {
       const chosen = card.querySelector('input[type="radio"]:checked');
@@ -695,6 +945,48 @@
         const given = input.value.trim().toLowerCase().replace(/\s+/g, " ").replace(/;$/, "");
         isCorrect = accepted.includes(given);
       }
+    } else if (type === "fill") {
+      const slots = Array.from(card.querySelectorAll(".fill-slot"));
+      const allFilled = slots.length > 0 && slots.every((s) => Boolean(s.dataset.filled));
+      if (!allFilled) {
+        fb.className = "quiz-feedback is-wrong";
+        fb.innerHTML = "<strong>Fill all blanks first.</strong> Click a token below to fill each blank slot, then check your answer.";
+        return { answered: false, isCorrect: false };
+      }
+      answered = true;
+      let wrongCount = 0;
+      slots.forEach((slot) => {
+        const val = (slot.dataset.filled || "").trim().toLowerCase();
+        const accepted = (slot.dataset.answer || "").split("|").map((s) => s.trim().toLowerCase());
+        const ok = accepted.includes(val);
+        slot.classList.toggle("is-ok", ok);
+        slot.classList.toggle("is-wrong", !ok);
+        if (!ok) wrongCount += 1;
+      });
+      isCorrect = wrongCount === 0;
+      if (!isCorrect) {
+        customWrong =
+          card.dataset.wrongHint ||
+          `${wrongCount} blank${wrongCount === 1 ? "" : "s"} ${wrongCount === 1 ? "does" : "do"} not match. Click a highlighted blank to return its token and try another choice.`;
+      }
+    } else if (type === "reorder") {
+      const listItems = Array.from(card.querySelectorAll(".reorder-item"));
+      if (listItems.length) {
+        answered = true;
+        let wrongCount = 0;
+        listItems.forEach((el, idx) => {
+          const ok = Number(el.dataset.order) === idx + 1;
+          el.classList.toggle("is-ok", ok);
+          el.classList.toggle("is-wrong", !ok);
+          if (!ok) wrongCount += 1;
+        });
+        isCorrect = wrongCount === 0;
+        if (!isCorrect) {
+          customWrong =
+            card.dataset.wrongHint ||
+            `${wrongCount} line${wrongCount === 1 ? " is" : "s are"} out of position. Drag the highlighted line${wrongCount === 1 ? "" : "s"} into valid SQL order and check again.`;
+        }
+      }
     }
 
     if (!answered) {
@@ -710,6 +1002,7 @@
     } else {
       if (chosenLabel) chosenLabel.classList.add("is-picked-wrong");
       const wrongReason =
+        customWrong ||
         (chosenLabel && chosenLabel.dataset.feedback) ||
         card.dataset.wrongHint ||
         "That option does not hold for this scenario. Re-check the conditions in the prompt and try another option.";
@@ -745,7 +1038,7 @@
     saveState(state);
 
     const exerciseChecks = Array.from(document.querySelectorAll("[data-exercise-check]"));
-    const quizCards = Array.from(document.querySelectorAll(".quiz-card[data-quiz-id]"));
+    const quizCards = Array.from(document.querySelectorAll(".quiz-card:not(.qc-card)"));
 
     function computeProgress() {
       const prog = calcChapterProgress(ch, { unitIds, exerciseCount: totalEx, quizCount: expectedQuiz });
@@ -776,10 +1069,6 @@
         group.classList.toggle("has-active", hasActive);
         const countBadge = group.querySelector("[data-rail-group-count]");
         if (countBadge) countBadge.textContent = `${doneCount}/${ids.length}`;
-      });
-
-      document.querySelectorAll("[data-sublink-unit]").forEach((sublink) => {
-        sublink.classList.toggle("is-done", Boolean(ch.units[sublink.dataset.sublinkUnit]));
       });
 
       let currentMarked = false;
@@ -949,21 +1238,33 @@
 
       const prevBtn = document.createElement("button");
       prevBtn.type = "button";
-      prevBtn.className = "btn btn-sm qc-nav-btn";
-      prevBtn.innerHTML = `${iconUse("i-prev")}<span>Previous</span>`;
+      prevBtn.className = "btn btn-sm icon-action-btn";
+      prevBtn.setAttribute("aria-label", "Previous question");
+      prevBtn.title = "Previous question";
+      prevBtn.innerHTML = iconUse("i-prev", "ui-icon-sm");
 
       const nextBtn = document.createElement("button");
       nextBtn.type = "button";
-      nextBtn.className = "btn btn-sm qc-nav-btn";
-      nextBtn.innerHTML = `<span>Next</span>${iconUse("i-next")}`;
+      nextBtn.className = "btn btn-sm icon-action-btn";
+      nextBtn.setAttribute("aria-label", "Next question");
+      nextBtn.title = "Next question";
+      nextBtn.innerHTML = iconUse("i-next", "ui-icon-sm");
 
       navGroup.append(prevBtn, nextBtn);
 
       const actionGroup = document.createElement("div");
       actionGroup.className = "qc-action-group";
-      gradeBtn.textContent = "Check answer";
+      gradeBtn.setAttribute("aria-label", "Check answer");
+      gradeBtn.title = "Check answer";
+      gradeBtn.innerHTML = `${iconUse("i-check-sm", "ui-icon-sm")}<span>Check</span>`;
       actionGroup.appendChild(gradeBtn);
-      if (resetBtn) actionGroup.appendChild(resetBtn);
+      if (resetBtn) {
+        resetBtn.classList.add("icon-action-btn");
+        resetBtn.setAttribute("aria-label", "Reset quick check");
+        resetBtn.title = "Reset quick check";
+        resetBtn.innerHTML = iconUse("i-reset", "ui-icon-sm");
+        actionGroup.appendChild(resetBtn);
+      }
 
       summaryBar.replaceChildren(navGroup, actionGroup);
 
@@ -1050,7 +1351,10 @@
 
     let totalUnitsDone = 0;
     let totalUnitsAvailable = 0;
-    let chaptersCompleted = 0;
+    let readyCount = 0;
+    let modulesCompleted = 0;
+    let totalMinutes = 0;
+    let remainingMinutes = 0;
 
     rows.forEach((row) => {
       const cid = row.dataset.chapterId;
@@ -1070,60 +1374,68 @@
       const ch = state.chapters[cid];
       const prog = calcChapterProgress(ch, spec);
       if (built) {
+        readyCount += 1;
         totalUnitsAvailable += prog.totalUnits;
         totalUnitsDone += prog.doneUnits;
-      }
-
-      let label = built ? "Ready" : "Planned";
-      let statusClass = built ? "is-ready" : "";
-      if (built && ch) {
-        if (prog.pct === 100) {
-          chaptersCompleted += 1;
-          label = "Completed";
-          statusClass = "is-complete";
-        } else if (prog.pct > 0) {
-          label = `${prog.pct}% complete`;
-          statusClass = "is-ready";
-        }
+        const chMins = (manifestCh && manifestCh.estMinutes) || Math.max(20, prog.totalUnits * 8);
+        totalMinutes += chMins;
+        const fracDone = prog.totalUnits > 0 ? prog.doneUnits / prog.totalUnits : prog.pct / 100;
+        remainingMinutes += chMins * (1 - fracDone);
+        if (prog.pct === 100) modulesCompleted += 1;
       }
 
       row.dataset.progressState =
         prog.pct === 100 ? "completed" : prog.pct > 0 ? "in-progress" : built ? "ready" : "planned";
 
-      const badge = row.querySelector("[data-row-status]");
-      if (badge) {
-        badge.textContent = label;
-        badge.className = "status-tag " + statusClass;
+      const ringEl = row.querySelector("[data-row-ring]");
+      if (built && ringEl) {
+        const inner = prog.pct >= 100 ? iconUse("i-check-sm", "ui-icon-sm") : `${prog.pct}%`;
+        ringEl.innerHTML =
+          progressRingHtml(prog.pct, 38, 3.2) +
+          `<span class="chapter-ring-val${prog.pct >= 100 ? " is-complete" : ""}">${inner}</span>`;
+        ringEl.setAttribute("aria-label", `${prog.pct}% complete`);
       }
 
-      const quizNote = row.querySelector("[data-row-quiz]");
-      if (quizNote && ch && ch.quizBest !== null && ch.quizTotal > 0) {
-        quizNote.textContent = `Best quiz: ${ch.quizBest}/${ch.quizTotal}`;
-      }
+      const chevEl = row.querySelector("[data-card-chevron]");
+      if (chevEl) chevEl.innerHTML = iconUse("i-next", "ui-icon-sm");
     });
 
-    const elCompleted = document.querySelector("[data-hub-completed]");
-    const elUnits = document.querySelector("[data-hub-units]");
-    const elPct = document.querySelector("[data-hub-pct]");
-    const elMeter = document.querySelector("[data-hub-meter]");
     const overallPct = totalUnitsAvailable > 0 ? Math.round((totalUnitsDone / totalUnitsAvailable) * 100) : 0;
+    const modulesLeft = Math.max(0, readyCount - modulesCompleted);
 
-    if (elCompleted) elCompleted.textContent = `${chaptersCompleted}/${rows.length}`;
-    if (elUnits) elUnits.textContent = `${totalUnitsDone}/${totalUnitsAvailable}`;
+    const elRing = document.querySelector("[data-hub-ring]");
+    const elPct = document.querySelector("[data-hub-pct]");
+    const elLeft = document.querySelector("[data-hub-modules-left]");
+    const elTime = document.querySelector("[data-hub-time-left]");
+
+    if (elRing) elRing.innerHTML = progressRingHtml(overallPct, 52, 4);
     if (elPct) elPct.textContent = `${overallPct}%`;
-    if (elMeter) elMeter.style.width = `${overallPct}%`;
+    if (elLeft) {
+      elLeft.textContent =
+        modulesLeft === 0
+          ? "Completed"
+          : `${modulesLeft} ${modulesLeft === 1 ? "module" : "modules"} left`;
+    }
+    if (elTime) {
+      const label = overallPct >= 100 ? "Completed" : formatDuration(remainingMinutes || totalMinutes);
+      elTime.innerHTML = `${iconUse("i-clock", "ui-icon-sm")}<span>${escapeHtml(label)}</span>`;
+    }
 
     const resumeLink = document.querySelector("[data-hub-resume]");
-    if (resumeLink && state.lastUrl) {
-      resumeLink.setAttribute("href", state.lastUrl);
-      resumeLink.textContent = `Resume ${state.lastLabel || state.lastChapter.toUpperCase()}`;
-    } else if (resumeLink && state.lastChapter) {
-      const targetRow = rows.find((r) => r.dataset.chapterId === state.lastChapter && r.dataset.status === "ready");
-      const href = targetRow && targetRow.querySelector("a.chapter-title-link")?.getAttribute("href");
-      if (href) {
-        resumeLink.setAttribute("href", href);
-        resumeLink.textContent = `Resume ${state.lastChapter.toUpperCase()}`;
+    if (resumeLink) {
+      let label = "Start Module 1";
+      if (state.lastUrl) {
+        resumeLink.setAttribute("href", state.lastUrl);
+        label = `Resume ${state.lastLabel || state.lastChapter.toUpperCase()}`;
+      } else if (state.lastChapter) {
+        const targetRow = rows.find((r) => r.dataset.chapterId === state.lastChapter && r.dataset.status === "ready");
+        const href = targetRow && targetRow.querySelector("a.chapter-title-link")?.getAttribute("href");
+        if (href) {
+          resumeLink.setAttribute("href", href);
+          label = `Resume ${state.lastChapter.toUpperCase()}`;
+        }
       }
+      resumeLink.innerHTML = `${iconUse("i-play", "ui-icon-sm")}<span>${escapeHtml(label)}</span>`;
     }
 
     const filterBtns = Array.from(document.querySelectorAll("[data-hub-filter]"));
@@ -1145,6 +1457,7 @@
 
     const resetBtn = document.querySelector("[data-hub-reset]");
     if (resetBtn) {
+      resetBtn.innerHTML = iconUse("i-reset", "ui-icon-sm");
       resetBtn.addEventListener("click", () => {
         if (!window.confirm("Reset all saved unit progress, quiz scores, and exercise checkmarks for this course?")) return;
         try { localStorage.removeItem(getStorageKey()); } catch { /* ignore */ }
@@ -1160,8 +1473,6 @@
     if (!document.body.dataset.platformCatalog || !window.LM_COURSES) return;
 
     const cards = Array.from(document.querySelectorAll(".course-card[data-course]"));
-    let platformUnitsDone = 0;
-    let platformUnitsAvail = 0;
 
     cards.forEach((card) => {
       const course = window.LM_COURSES.getCourse(card.dataset.course);
@@ -1170,7 +1481,8 @@
       const state = loadState(course.storageKey);
       let unitsAvail = 0;
       let unitsDone = 0;
-      let chaptersMastered = 0;
+      let totalMinutes = 0;
+      let remainingMinutes = 0;
 
       course.chapters.forEach((chSpec) => {
         const unitIds = window.LM_COURSES.getUnitIds(chSpec);
@@ -1179,57 +1491,66 @@
           exerciseCount: chSpec.exerciseCount,
           quizCount: chSpec.quizCount
         });
+        const chMins = chSpec.estMinutes || Math.max(20, unitIds.length * 8);
         unitsAvail += prog.totalUnits;
         unitsDone += prog.doneUnits;
-        if (prog.pct === 100) chaptersMastered += 1;
+        totalMinutes += chMins;
+        const fracDone = prog.totalUnits > 0 ? prog.doneUnits / prog.totalUnits : prog.pct / 100;
+        remainingMinutes += chMins * (1 - fracDone);
       });
 
-      platformUnitsAvail += unitsAvail;
-      platformUnitsDone += unitsDone;
-
       const coursePct = unitsAvail > 0 ? Math.round((unitsDone / unitsAvail) * 100) : 0;
-      const unitsEl = card.querySelector("[data-course-units]");
-      const chEl = card.querySelector("[data-course-chapters]");
+      const countEl = card.querySelector("[data-course-count]");
+      const ringEl = card.querySelector("[data-course-ring]");
       const pctEl = card.querySelector("[data-course-pct]");
-      const meterEl = card.querySelector("[data-course-meter]");
-      const badgeEl = card.querySelector("[data-course-badge]");
-      const resumeEl = card.querySelector("[data-course-resume]");
+      const timeEl = card.querySelector("[data-course-time-left]");
+      const chevEl = card.querySelector("[data-card-chevron]");
 
-      if (unitsEl) unitsEl.textContent = `${unitsDone}/${unitsAvail} active units`;
-      if (chEl) chEl.textContent = `${chaptersMastered}/${course.totalChapters} chapters mastered`;
+      if (countEl) countEl.textContent = `${course.totalChapters} chapters`;
+      if (ringEl) ringEl.innerHTML = progressRingHtml(coursePct, 52, 4);
       if (pctEl) pctEl.textContent = `${coursePct}%`;
-      if (meterEl) meterEl.style.width = `${coursePct}%`;
-
-      if (badgeEl) {
-        if (unitsAvail > 0 && coursePct === 100 && chaptersMastered === course.chapters.length) {
-          badgeEl.textContent = "Active modules complete";
-          badgeEl.className = "status-tag is-complete";
-        } else if (unitsDone > 0 || state.lastUrl) {
-          badgeEl.textContent = "In progress";
-          badgeEl.className = "status-tag is-ready";
-        } else {
-          badgeEl.textContent = `${course.chapters.length} of ${course.totalChapters} Modules Live`;
-          badgeEl.className = "status-tag is-ready";
-        }
+      if (timeEl) {
+        const label = coursePct >= 100 ? "Completed" : formatDuration(remainingMinutes || totalMinutes);
+        timeEl.innerHTML = `${iconUse("i-clock", "ui-icon-sm")}<span>${escapeHtml(label)}</span>`;
       }
+      if (chevEl) chevEl.innerHTML = iconUse("i-next", "ui-icon-sm");
 
-      if (resumeEl && state.lastUrl) {
-        resumeEl.setAttribute("href", `modules/${course.id}/${state.lastUrl}`);
-        resumeEl.textContent = `Resume ${state.lastLabel || "lesson"}`;
-      }
+      card.dataset.progressState =
+        coursePct >= 100 ? "completed" : coursePct > 0 ? "in-progress" : "not-started";
+      card.dataset.searchText = `${course.title} ${card.querySelector(".course-card-overview")?.textContent || ""}`.toLowerCase();
     });
 
-    const platUnitsEl = document.querySelector("[data-platform-units]");
-    const platCoursesEl = document.querySelector("[data-platform-courses]");
-    const platPctEl = document.querySelector("[data-platform-pct]");
-    const platMeterEl = document.querySelector("[data-platform-meter]");
-    const platPct = platformUnitsAvail > 0 ? Math.round((platformUnitsDone / platformUnitsAvail) * 100) : 0;
-    const courseCount = window.LM_COURSES.list.length;
+    document.querySelectorAll("[data-icon-slot]").forEach((slot) => {
+      slot.innerHTML = iconUse(slot.dataset.iconSlot, "ui-icon-sm");
+    });
 
-    if (platUnitsEl) platUnitsEl.textContent = `${platformUnitsDone}/${platformUnitsAvail}`;
-    if (platCoursesEl) platCoursesEl.textContent = `${courseCount} ${courseCount === 1 ? "course" : "courses"}`;
-    if (platPctEl) platPctEl.textContent = `${platPct}%`;
-    if (platMeterEl) platMeterEl.style.width = `${platPct}%`;
+    const searchInput = document.querySelector("[data-course-search]");
+    const filterBtns = Array.from(document.querySelectorAll("[data-course-filter]"));
+    const emptyEl = document.querySelector("[data-course-empty]");
+    let activeFilter = "all";
+
+    function applyCourseFilters() {
+      const q = (searchInput && searchInput.value || "").trim().toLowerCase();
+      let visible = 0;
+      cards.forEach((card) => {
+        const st = card.dataset.progressState || "not-started";
+        const matchStatus = activeFilter === "all" || st === activeFilter;
+        const matchQuery = !q || (card.dataset.searchText || "").includes(q);
+        const show = matchStatus && matchQuery;
+        card.hidden = !show;
+        if (show) visible += 1;
+      });
+      if (emptyEl) emptyEl.hidden = visible > 0;
+    }
+
+    if (searchInput) searchInput.addEventListener("input", applyCourseFilters);
+    filterBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.courseFilter || "all";
+        filterBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        applyCourseFilters();
+      });
+    });
   }
 
   /* ------------------------------------------------------------------
@@ -1237,6 +1558,9 @@
    * ------------------------------------------------------------------ */
   window.LM = Object.assign(window.LM || {}, {
     escapeHtml,
+    iconUse,
+    progressRingHtml,
+    formatDuration,
     calcChapterProgress,
     resetQuizCards,
     loadState,

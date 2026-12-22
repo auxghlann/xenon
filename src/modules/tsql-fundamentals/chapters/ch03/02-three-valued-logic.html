@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>3.2 Three-Valued Logic | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch03" data-unit="unit-3-2" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-3-2">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-3-2">Three-Valued Logic</h1>
+
+        <p class="lede">
+          In Lesson 3.1 you saw a single comparison return <code>UNKNOWN</code>. Real queries combine multiple conditions with <code>AND</code>, <code>OR</code>, <code>NOT</code>, and <code>NOT IN</code>. This lesson maps SQL's three-valued logic rules, traces rows step by step, shows how <code>NULL</code> spreads through expressions, and unpacks the <code>NOT IN</code> trap.
+        </p>
+
+        <h2 class="unit-subhead">1. Mental Model: Replace UNKNOWN With "Could Be Either"</h2>
+        <p>
+          Most programming languages use two-valued (Boolean) logic: every test is either <code>TRUE</code> or <code>FALSE</code>. SQL uses <strong>three-valued logic (3VL)</strong> by adding <code>UNKNOWN</code>.
+        </p>
+        <p>
+          To predict any expression without memorizing a table, read <code>UNKNOWN</code> as <em>"could be TRUE, or could be FALSE."</em> Whenever the known side already guarantees the outcome, SQL returns that definite result:
+        </p>
+        <ul>
+          <li><code>TRUE OR UNKNOWN</code> must be <code>TRUE</code> (either way, at least one side is <code>TRUE</code>).</li>
+          <li><code>FALSE AND UNKNOWN</code> must be <code>FALSE</code> (either way, at least one side is <code>FALSE</code>).</li>
+          <li>Everything else depends on what the missing value turns out to be, so the outcome stays <code>UNKNOWN</code>.</li>
+        </ul>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 3.2 · Three-Valued Logic Truth Matrix With UNKNOWN</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 206" role="img" aria-labelledby="svg-t-32 svg-d-32">
+              <title id="svg-t-32">Three-valued logic truth matrix</title>
+              <desc id="svg-d-32">Three side-by-side cards showing how AND, OR, and NOT evaluate when combined with UNKNOWN.</desc>
+
+              <rect x="16" y="14" width="228" height="178" rx="8" class="svg-box-subtle"/>
+              <text x="130" y="39" text-anchor="middle" class="svg-title">AND</text>
+              <line x1="34" y1="51" x2="226" y2="51" class="svg-line-subtle"/>
+              <text x="36" y="80" class="svg-mono-sm">TRUE    AND UNK</text>
+              <text x="224" y="80" text-anchor="end" class="svg-mono svg-text-accent">UNKNOWN</text>
+              <text x="36" y="110" class="svg-mono-sm">FALSE   AND UNK</text>
+              <text x="224" y="110" text-anchor="end" class="svg-mono svg-text-err">FALSE</text>
+              <text x="36" y="140" class="svg-mono-sm">UNK     AND UNK</text>
+              <text x="224" y="140" text-anchor="end" class="svg-mono svg-text-accent">UNKNOWN</text>
+              <text x="130" y="172" text-anchor="middle" class="svg-muted">FALSE forces AND to FALSE</text>
+
+              <rect x="266" y="14" width="228" height="178" rx="8" class="svg-box-subtle"/>
+              <text x="380" y="39" text-anchor="middle" class="svg-title">OR</text>
+              <line x1="284" y1="51" x2="476" y2="51" class="svg-line-subtle"/>
+              <text x="286" y="80" class="svg-mono-sm">TRUE    OR  UNK</text>
+              <text x="474" y="80" text-anchor="end" class="svg-mono svg-text-ok">TRUE</text>
+              <text x="286" y="110" class="svg-mono-sm">FALSE   OR  UNK</text>
+              <text x="474" y="110" text-anchor="end" class="svg-mono svg-text-accent">UNKNOWN</text>
+              <text x="286" y="140" class="svg-mono-sm">UNK     OR  UNK</text>
+              <text x="474" y="140" text-anchor="end" class="svg-mono svg-text-accent">UNKNOWN</text>
+              <text x="380" y="172" text-anchor="middle" class="svg-muted">TRUE forces OR to TRUE</text>
+
+              <rect x="516" y="14" width="228" height="178" rx="8" class="svg-box-subtle"/>
+              <text x="630" y="39" text-anchor="middle" class="svg-title">NOT</text>
+              <line x1="534" y1="51" x2="726" y2="51" class="svg-line-subtle"/>
+              <text x="536" y="80" class="svg-mono-sm">NOT TRUE</text>
+              <text x="724" y="80" text-anchor="end" class="svg-mono svg-text-err">FALSE</text>
+              <text x="536" y="110" class="svg-mono-sm">NOT FALSE</text>
+              <text x="724" y="110" text-anchor="end" class="svg-mono svg-text-ok">TRUE</text>
+              <text x="536" y="140" class="svg-mono-sm">NOT UNKNOWN</text>
+              <text x="724" y="140" text-anchor="end" class="svg-mono svg-text-accent">UNKNOWN</text>
+              <text x="630" y="172" text-anchor="middle" class="svg-muted">Negating UNKNOWN stays UNKNOWN</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            How SQL combines <code>UNKNOWN</code> (<code>UNK</code>) with Boolean operators. Only <code>FALSE AND UNK</code> and <code>TRUE OR UNK</code> resolve definitively.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">2. Tracing Compound Filters Row by Row</h2>
+        <p>
+          To see those rules at work, run this query against <code>dbo.Shipments</code> where both <code>region</code> and <code>freight</code> can contain <code>NULL</code>:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Compound OR Predicate With Nullable Columns</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT shipment_id, region, freight
+FROM dbo.Shipments
+WHERE region = 'East' OR freight > 35
+ORDER BY shipment_id;</code></pre>
+        </figure>
+
+        <p>Trace how each side evaluates before <code>OR</code> combines them (showing 6 representative rows):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>shipment_id</th><th>region = 'East'</th><th>freight &gt; 35</th><th>Combined (OR)</th><th>WHERE Decision</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>201 (West, 40)</td><td>FALSE</td><td>TRUE</td><td>TRUE</td><td>Keep</td></tr>
+              <tr><td>202 (East, 60)</td><td>TRUE</td><td>TRUE</td><td>TRUE</td><td>Keep</td></tr>
+              <tr><td>203 (NULL, 25)</td><td>UNKNOWN</td><td>FALSE</td><td>UNKNOWN</td><td>Drop</td></tr>
+              <tr><td>204 (South, NULL)</td><td>FALSE</td><td>UNKNOWN</td><td>UNKNOWN</td><td>Drop</td></tr>
+              <tr><td>205 (East, 50)</td><td>TRUE</td><td>TRUE</td><td>TRUE</td><td>Keep</td></tr>
+              <tr><td>207 (North, NULL)</td><td>FALSE</td><td>UNKNOWN</td><td>UNKNOWN</td><td>Drop</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Along with row <code>208</code> (<code>West, 40</code> -> <code>FALSE OR TRUE = TRUE</code>), the query returns 4 rows: <code>201, 202, 205, 208</code>.
+        </p>
+        <p>
+          Watch <code>NOT</code> as well. Wrapping a filter in <code>NOT (region = 'East')</code> does <em>not</em> return rows where <code>region</code> is <code>NULL</code>: for rows <code>203</code> and <code>206</code>, <code>NOT (UNKNOWN)</code> stays <code>UNKNOWN</code>, so it returns the exact same 4 rows as <code>region &lt;&gt; 'East'</code>.
+        </p>
+
+        <h2 class="unit-subhead">3. NULL Propagation in Expressions</h2>
+        <p>
+          Outside of <code>WHERE</code>, missing values also spread inside calculations. Adding <code>10</code> to an unknown freight amount yields an unknown result. In SQL Server, joining text with the <code>+</code> operator behaves the same way: one <code>NULL</code> turns the entire combined string into <code>NULL</code>.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Arithmetic and String Propagation</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT shipment_id,
+  freight + 10 AS adj_freight,
+  region + '-' + carrier AS route_tag
+FROM dbo.Shipments
+WHERE shipment_id IN (201, 203, 204)
+ORDER BY shipment_id;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>shipment_id</th><th>adj_freight</th><th>route_tag</th></tr></thead>
+            <tbody>
+              <tr><td>201</td><td>50.00</td><td>West-Apex</td></tr>
+              <tr><td>203</td><td>35.00</td><td><em>NULL</em></td></tr>
+              <tr><td>204</td><td><em>NULL</em></td><td><em>NULL</em></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: CONCAT skips NULL values</summary>
+          <div class="disclosure-body">
+            <p>
+              Unlike the <code>+</code> operator, <code>CONCAT(region, '-', carrier)</code> treats <code>NULL</code> inputs as empty strings instead of returning <code>NULL</code>. That keeps display labels readable, though it can leave stray separators like <code>'-Swift'</code> unless you use <code>CONCAT_WS('-', region, carrier)</code>.
+            </p>
+          </div>
+        </details>
+
+        <h2 class="unit-subhead">4. Why One NULL Breaks NOT IN</h2>
+        <p>
+          Everything in this lesson culminates in SQL's most famous <code>NULL</code> bug. <code>IN</code> expands to an <code>OR</code> chain, so a known match still resolves to <code>TRUE</code> even if <code>NULL</code> is in the list. <code>NOT IN</code> expands to an <code>AND</code> chain:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Expanding NOT IN Into AND Predicates</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- You write:
+SELECT shipment_id, region
+FROM dbo.Shipments
+WHERE region NOT IN ('East', NULL);
+
+-- SQL evaluates:
+-- WHERE region <> 'East' AND region <> NULL</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Row</th><th>region &lt;&gt; 'East'</th><th>region &lt;&gt; NULL</th><th>Combined (AND)</th><th>WHERE Decision</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>201 (<code>'West'</code>)</td><td>TRUE</td><td>UNKNOWN</td><td>UNKNOWN</td><td>Drop</td></tr>
+              <tr><td>202 (<code>'East'</code>)</td><td>FALSE</td><td>UNKNOWN</td><td>FALSE</td><td>Drop</td></tr>
+              <tr><td>203 (<code>NULL</code>)</td><td>UNKNOWN</td><td>UNKNOWN</td><td>UNKNOWN</td><td>Drop</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          No row can ever produce <code>TRUE</code>, so the query silently returns <strong>0 rows</strong>.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">What does <code>TRUE OR (freight &gt; 100)</code> evaluate to when <code>freight</code> is <code>NULL</code>?</p>
+          <div class="predict-options" role="group" aria-label="Short-circuit OR prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Regardless of whether the unknown freight comparison would be TRUE or FALSE, TRUE OR anything is always TRUE.">TRUE</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="UNKNOWN only remains with OR when the known side is FALSE.">UNKNOWN</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="One TRUE operand guarantees an OR expression cannot be FALSE.">FALSE</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Filter NULLs Out Before Using NOT IN</span>
+          <p>
+            When a <code>NOT IN</code> list comes from a subquery rather than hard-coded literals, one unexpected <code>NULL</code> in that column will wipe out the entire result set. Filter <code>WHERE col IS NOT NULL</code> inside the subquery (or prefer <code>NOT EXISTS</code> once you reach Module 7).
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Three-valued logic explains why <code>WHERE</code> drops <code>UNKNOWN</code>, why <code>NOT (UNKNOWN)</code> stays <code>UNKNOWN</code>, and why one <code>NULL</code> turns <code>NOT IN</code> into an empty result. Meanwhile, arithmetic and <code>+</code> concatenation propagate <code>NULL</code> across expressions.
+          </p>
+          <p>
+            Now that you can predict how <code>NULL</code> spreads and drops rows, the next step is controlling it deliberately. Lesson 3.3 introduces <code>COALESCE</code>, <code>ISNULL</code>, <code>NULLIF</code>, and null-safe comparisons.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Three-valued logic (3VL)</strong>: SQL's logical system where predicates evaluate to <code>TRUE</code>, <code>FALSE</code>, or <code>UNKNOWN</code>.</li>
+                <li><strong>NULL propagation</strong>: Behavior where an arithmetic or <code>+</code> concatenation expression returns <code>NULL</code> if any operand is <code>NULL</code>.</li>
+                <li><strong>Short-circuit truth value</strong>: <code>FALSE</code> forces <code>AND</code> to <code>FALSE</code>, and <code>TRUE</code> forces <code>OR</code> to <code>TRUE</code>, even when the other side is <code>UNKNOWN</code>.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-3-2">
+          <div class="quick-check-head">
+            <h2 id="qc-3-2">Quick Check · 3.2</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="NOT IN expands to region <> 'East' AND region <> NULL, which can never be TRUE for any row.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">How many rows does <code>SELECT shipment_id FROM dbo.Shipments WHERE region NOT IN ('East', NULL);</code> return?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 3.2 Question 1</legend>
+              <label class="quiz-option"><input type="radio" name="m32-q1" value="a"> 0 rows</label>
+              <label class="quiz-option" data-feedback="4 rows occur only when NULL is removed from the NOT IN list."><input type="radio" name="m32-q1" value="b"> 4 rows (201, 204, 207, 208)</label>
+              <label class="quiz-option" data-feedback="6 rows would ignore both NULL filtering and the UNKNOWN expansion."><input type="radio" name="m32-q1" value="c"> 6 rows (all rows except East)</label>
+              <label class="quiz-option" data-feedback="SQL permits NULL inside IN and NOT IN lists without raising an error."><input type="radio" name="m32-q1" value="d"> Runtime error</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="FALSE short-circuits AND, while TRUE short-circuits OR; negating UNKNOWN remains UNKNOWN."
+            data-wrong-hint="Check whether the known operand locks the final outcome regardless of UNKNOWN.">
+            <div class="quiz-q-num">2 · Complete the Truth Table</div>
+            <p class="quiz-prompt">Fill each outcome under three-valued logic.</p>
+            <div class="fill-code">FALSE AND UNKNOWN  = <button type="button" class="fill-slot" data-blank="0" data-answer="FALSE"></button>
+TRUE  OR  UNKNOWN  = <button type="button" class="fill-slot" data-blank="1" data-answer="TRUE"></button>
+NOT   (UNKNOWN)    = <button type="button" class="fill-slot" data-blank="2" data-answer="UNKNOWN"></button></div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="UNKNOWN">UNKNOWN</button>
+              <button type="button" class="fill-chip" data-token="TRUE">TRUE</button>
+              <button type="button" class="fill-chip" data-token="FALSE">FALSE</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="01-why-null-breaks-equality.html"><span class="pager-dir">Previous</span><span class="pager-title">3.1 Why = NULL Returns Zero Rows</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-3-2" href="03-replacing-and-comparing-nulls.html"><span class="pager-dir">Next</span><span class="pager-title">3.3 Replacing and Comparing NULLs</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

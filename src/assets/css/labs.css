@@ -95,13 +95,6 @@
 .result-value.is-reject { color: var(--status-err); }
 .result-value.is-unknown { color: var(--status-warn); }
 
-.schema-diagram {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
-  gap: var(--sp-4);
-  margin-block: var(--sp-4);
-}
-
 .rel-box {
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
@@ -183,13 +176,6 @@
   font-weight: 600;
 }
 
-.phase-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-block-end: var(--sp-4);
-}
-
 .phase-btn {
   min-height: 2.1rem;
   padding: 0.3rem 0.65rem;
@@ -243,18 +229,6 @@
   font-weight: 600;
 }
 
-.lqp-line-badge {
-  min-width: 4.2rem;
-  color: var(--text-code-muted);
-  font-size: 0.75rem;
-  user-select: none;
-}
-
-.lqp-line.is-current .lqp-line-badge {
-  color: var(--accent);
-  font-weight: 700;
-}
-
 .parsons-list {
   list-style: none;
   margin: 0 0 var(--sp-4);
@@ -283,30 +257,3 @@
 .parsons-actions { display: inline-flex; gap: 0.3rem; flex-shrink: 0; }
 .row-dim { opacity: 0.45; }
 .row-keep { background-color: var(--status-ok-bg); }
-
-.arch-stack {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--sp-4);
-  margin-block: var(--sp-5);
-}
-
-.arch-card {
-  padding: var(--sp-4);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-elevated);
-  border-radius: var(--radius-md);
-}
-
-.arch-card-tier {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--accent);
-  margin-block-end: 0.2rem;
-}
-
-.arch-card p {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-  margin-block: 0.35rem 0;
-}

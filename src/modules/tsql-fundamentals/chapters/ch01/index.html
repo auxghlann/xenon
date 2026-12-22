@@ -5,87 +5,87 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
-  <title>Chapter 1 Overview: Background to T-SQL — T-SQL Fundamentals</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <title>Module 1: Querying Your First Table | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="../../../../assets/css/styles.css">
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch01" data-unit="overview" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <header class="module-header">
-        
-        <h1>Background to T-SQL Querying and Programming</h1>
+        <div class="unit-meta-line"><span>~42 min read</span></div>
+        <h1>Querying Your First Table</h1>
         <p class="lede">
-          T-SQL is rooted in relational theory and runs inside SQL Server's hierarchical architecture. This chapter introduces the foundational concepts behind SQL querying and table design: set theory, predicate logic, three-valued logic, normalization, server architecture, and declarative data integrity.
+          Start writing real T-SQL right away against a small 10-row <code>dbo.Orders</code> table. Across four short lessons, you will learn how to select columns, filter rows, name calculated expressions, remove duplicates, and sort output predictably.
         </p>
 
         <div class="objectives-box">
           <h2>What You Will Be Able to Do</h2>
           <ul>
-            <li><strong>Classify</strong> SQL statements across DDL, DML, and DCL and explain why tables have no guaranteed order without <code>ORDER BY</code>.</li>
-            <li><strong>Evaluate</strong> three-valued predicate logic (<code>TRUE</code>, <code>FALSE</code>, <code>UNKNOWN</code>) across <code>WHERE</code> filters and <code>CHECK</code> constraints.</li>
-            <li><strong>Decompose</strong> a denormalized table through 1NF, 2NF, and 3NF, and choose between OLTP and star-schema designs.</li>
-            <li><strong>Navigate</strong> SQL Server and Azure SQL deployment flavors, system databases, physical file I/O, and schema namespaces.</li>
-            <li><strong>Build</strong> <code>CREATE TABLE</code> and <code>ALTER TABLE</code> scripts enforcing primary keys, unique indexes, foreign keys, check constraints, and defaults.</li>
+            <li>Read specific columns from a table without relying on <code>SELECT *</code> or accidental row order.</li>
+            <li>Filter rows with <code>WHERE</code> using standard comparison and logical operators.</li>
+            <li>Build calculated columns with safe aliases and remove duplicates with <code>DISTINCT</code>.</li>
+            <li>Sort output deterministically with <code>ORDER BY</code> tiebreakers and distinguish ordered results from procedural cursors.</li>
           </ul>
         </div>
       </header>
 
       <section aria-labelledby="h-syllabus">
-        <h2 id="h-syllabus">Chapter 1 Roadmap</h2>
-        <p>Each unit focuses on one core mental model with built-in predictions and interactive labs.</p>
+        <h2 id="h-syllabus">Module 1 Roadmap</h2>
+        <p>Every lesson runs on the same copy-paste <code>dbo.Orders</code> table introduced in 1.1. Click Next at the bottom of a lesson to mark it complete.</p>
 
         <ol class="subtopic-list">
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 1.1</span>
+            <span class="subtopic-code">1.1</span>
             <div>
-              <a class="subtopic-title" href="01-sql-set-theory-logic.html">SQL, Set Theory, and Predicate Logic (~10 min)</a>
-              <p class="subtopic-desc">Declarative SQL, DDL/DML/DCL categories, Cantor's set rules, unordered sets vs. cursors, and predicates.</p>
+              <a class="subtopic-title" href="01-tables-rows-and-select.html">Tables, Rows, and Your First SELECT</a>
+              <p class="subtopic-desc">~8 min · Set up dbo.Orders, procedural vs. declarative tables, primary keys, and animated SELECT projection.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-1-1">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 1.2</span>
+            <span class="subtopic-code">1.2</span>
             <div>
-              <a class="subtopic-title" href="02-relational-model-3vl-normalization.html">Relational Model, 3VL, Normalization &amp; Workloads (~15 min)</a>
-              <p class="subtopic-desc">Relations vs. tables, 3VL Evaluator Lab 1A, 1NF–3NF Normalization Lab 1B, and OLTP vs. Data Warehouses.</p>
+              <a class="subtopic-title" href="02-filtering-with-where.html">Filtering Rows with WHERE</a>
+              <p class="subtopic-desc">~8 min · Comparison operators, AND/OR filters, working queries, and animated WHERE row filtering.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-1-2">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 1.3</span>
+            <span class="subtopic-code">1.3</span>
             <div>
-              <a class="subtopic-title" href="03-sql-server-architecture.html">SQL Server and Azure SQL Architecture (~12 min)</a>
-              <p class="subtopic-desc">On-premises vs. Azure SQL, instances, 5 system databases, parallel vs. sequential files, and schemas.</p>
+              <a class="subtopic-title" href="03-aliases-expressions-and-distinct.html">Aliases, Expressions, and DISTINCT</a>
+              <p class="subtopic-desc">~8 min · Aliasing forms, missing-comma behavior, and animated DISTINCT deduplication.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-1-3">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 1.4</span>
+            <span class="subtopic-code">1.4</span>
             <div>
-              <a class="subtopic-title" href="04-tables-and-data-integrity.html">Creating Tables and Defining Data Integrity (~12 min)</a>
-              <p class="subtopic-desc">Declarative constraints (TSQLV6 + Clinic), SQL Server UNIQUE/CHECK nuances, and Constraint Enforcer Lab 1C.</p>
+              <a class="subtopic-title" href="04-ordering-results.html">Ordering Results with ORDER BY</a>
+              <p class="subtopic-desc">~8 min · ORDER BY tiebreakers (Figure 1.1) and ordered result sets vs. DECLARE CURSOR.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-1-4">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 1.5</span>
+            <span class="subtopic-code">1.5</span>
             <div>
-              <a class="subtopic-title" href="05-quiz-and-practice.html">Knowledge Check and Applied Practice Workbench</a>
-              <p class="subtopic-desc">8 graded mastery questions and 3 applied DDL and normalization exercises with progressive hints and solutions.</p>
+              <a class="subtopic-title" href="05-quiz-and-practice.html">Knowledge Check</a>
+              <p class="subtopic-desc">~8 min · 6 interactive challenges (predict output, fill blanks, drag to reorder).</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
           </li>
         </ol>
       </section>
 
-      <nav class="unit-pager" aria-label="Subtopic navigation">
-        <a class="pager-card" href="../../index.html"><span class="pager-dir">Previous</span><span class="pager-title">Course Hub</span></a>
-        <a class="pager-card is-next" href="01-sql-set-theory-logic.html"><span class="pager-dir">Next</span><span class="pager-title">Unit 1.1 — SQL & Set Theory</span></a>
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">All Modules</span></a>
+        <a class="pager-card is-next" href="01-tables-rows-and-select.html"><span class="pager-dir">Next</span><span class="pager-title">1.1 Tables, Rows, and Your First SELECT</span></a>
       </nav>
 
-      <footer class="colophon">
-        <p>xenon</p>
-      </footer>
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>

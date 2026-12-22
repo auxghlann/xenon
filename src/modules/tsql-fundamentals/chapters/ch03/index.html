@@ -5,78 +5,86 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
-  <title>Chapter 3 Overview: Joins — T-SQL Fundamentals</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <title>Module 3: Understanding NULL | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="../../../../assets/css/styles.css">
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch03" data-unit="overview" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <header class="module-header">
-        <div class="unit-meta-line"><span>~60 min read</span></div>
-        <h1>Joins</h1>
+        <div class="unit-meta-line"><span>~48 min read</span></div>
+        <h1>Understanding NULL</h1>
         <p class="lede">
-          Joins combine rows from two or more table inputs inside the <code>FROM</code> clause to produce a unified virtual result set. This chapter covers cross joins, inner joins, composite and non-equi joins, multi-join chaining, and outer joins along with how logical join phases determine which rows appear in output.
+          Missing values behave differently from zero, empty strings, and placeholder text across every clause in SQL. This module sets up a compact 8-row <code>dbo.Shipments</code> table, defines what <code>NULL</code> represents, and builds steadily from basic filters to three-valued logic, replacement functions, and constraint rules.
         </p>
 
         <div class="objectives-box">
           <h2>What You Will Be Able to Do</h2>
           <ul>
-            <li>Trace cross, inner, and outer joins through their exact logical phases (Cartesian product, <code>ON</code> filter, and outer-row preservation).</li>
-            <li>Write safe ANSI SQL-92 joins, avoid accidental SQL-89 cross joins, and build number sequences with self cross joins.</li>
-            <li>Join multi-column keys cleanly, generate unique pairs with non-equi joins, and prevent 1:M fan-out overcounting in multi-join chains.</li>
-            <li>Decide accurately whether a predicate belongs in <code>ON</code> or <code>WHERE</code>, protect outer rows across 3-table chains, and count accurately with <code>COUNT(col)</code>.</li>
+            <li>Distinguish <code>NULL</code> from <code>0</code>, <code>''</code>, and sentinel strings, and filter missing values accurately with <code>IS NULL</code> and <code>IS NOT NULL</code>.</li>
+            <li>Trace <code>AND</code>, <code>OR</code>, <code>NOT</code>, and <code>NOT IN</code> predicates row by row under three-valued logic (<code>TRUE</code>, <code>FALSE</code>, <code>UNKNOWN</code>).</li>
+            <li>Replace missing values safely with <code>COALESCE</code> and <code>ISNULL</code>, prevent divide-by-zero with <code>NULLIF</code>, and compare nullable columns with <code>IS [NOT] DISTINCT FROM</code>.</li>
+            <li>Predict how <code>NULL</code> behaves in <code>DISTINCT</code>, <code>GROUP BY</code>, <code>ORDER BY</code>, <code>UNIQUE</code> constraints, and <code>CHECK</code> constraints.</li>
           </ul>
         </div>
       </header>
 
       <section aria-labelledby="h-syllabus">
-        <h2 id="h-syllabus">Chapter 3 Roadmap</h2>
-        <p>Work through each unit in order. Completion progress and quiz results sync across pages automatically.</p>
+        <h2 id="h-syllabus">Module 3 Roadmap</h2>
+        <p>Every lesson builds on the previous one using the same self-contained <code>dbo.Shipments</code> table introduced in 3.1. Click Next at the bottom of a lesson to record it as complete.</p>
 
         <ol class="subtopic-list">
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 3.1</span>
+            <span class="subtopic-code">3.1</span>
             <div>
-              <a class="subtopic-title" href="01-cross-and-inner-joins.html">Cross Joins and Inner Joins</a>
-              <p class="subtopic-desc">~12 min · Logical join phases, SQL-92 vs. SQL-89 safety, self cross joins, and Join Visualizer Lab 3A.</p>
+              <a class="subtopic-title" href="01-why-null-breaks-equality.html">What NULL Is and Why = NULL Returns Zero Rows</a>
+              <p class="subtopic-desc">~10 min · Set up <code>dbo.Shipments</code>, contrast <code>NULL</code> with <code>0</code> and <code>''</code>, use <code>IS NULL</code>, and step through <code>WHERE</code> row evaluation.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-3-1">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 3.2</span>
+            <span class="subtopic-code">3.2</span>
             <div>
-              <a class="subtopic-title" href="02-composite-non-equi-multi-joins.html">Composite, Non-Equi, and Multi-Join Queries</a>
-              <p class="subtopic-desc">~12 min · Multi-column keys, unique pairs with E1.empid &lt; E2.empid, written-order chaining, and 1:M fan-out.</p>
+              <a class="subtopic-title" href="02-three-valued-logic.html">Three-Valued Logic</a>
+              <p class="subtopic-desc">~10 min · Truth matrix for <code>AND</code>/<code>OR</code>/<code>NOT</code> with <code>UNKNOWN</code>, row-by-row traces, propagation, and the <code>NOT IN</code> trap.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-3-2">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 3.3</span>
+            <span class="subtopic-code">3.3</span>
             <div>
-              <a class="subtopic-title" href="03-outer-joins.html">Outer Joins and Subtle Outer-Join Traps</a>
-              <p class="subtopic-desc">~15 min · Preserved vs. nonpreserved rows, ON vs. WHERE Lab 3B, missing dates, 3-table chains, and COUNT().</p>
+              <a class="subtopic-title" href="03-replacing-and-comparing-nulls.html">Replacing and Comparing NULLs</a>
+              <p class="subtopic-desc">~10 min · <code>COALESCE</code> vs. <code>ISNULL</code> truncation, <code>NULLIF</code> divide-by-zero guards, and <code>IS [NOT] DISTINCT FROM</code>.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-3-3">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 3.4</span>
+            <span class="subtopic-code">3.4</span>
             <div>
-              <a class="subtopic-title" href="04-quiz-and-exercises.html">Knowledge Check and Practice Exercises (1–9)</a>
-              <p class="subtopic-desc">~20 min · 8 graded mastery questions plus 10 hands-on Chapter 3 exercises with progressive hints and verified T-SQL solutions.</p>
+              <a class="subtopic-title" href="04-null-in-grouping-sorting-constraints.html">NULL in Grouping, Sorting, and Constraints</a>
+              <p class="subtopic-desc">~10 min · <code>DISTINCT</code>, <code>GROUP BY</code>, <code>ORDER BY</code>, <code>UNIQUE</code> constraints, <code>CHECK</code> semantics, and a full summary map.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-3-4">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">3.5</span>
+            <div>
+              <a class="subtopic-title" href="05-quiz-and-practice.html">Knowledge Check</a>
+              <p class="subtopic-desc">~8 min · 6 interactive challenges (predict output, fill blanks, drag to reorder).</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
           </li>
         </ol>
       </section>
 
-      <nav class="unit-pager" aria-label="Subtopic navigation">
-        <a class="pager-card" href="../ch02/07-quiz-and-exercises.html"><span class="pager-dir">Previous</span><span class="pager-title">Chapter 2 Quiz &amp; Exercises</span></a>
-        <a class="pager-card is-next" href="01-cross-and-inner-joins.html"><span class="pager-dir">Next</span><span class="pager-title">Unit 3.1 — Cross &amp; Inner Joins</span></a>
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">All Modules</span></a>
+        <a class="pager-card is-next" href="01-why-null-breaks-equality.html"><span class="pager-dir">Next</span><span class="pager-title">3.1 Why = NULL Returns Zero Rows</span></a>
       </nav>
-
-      <footer class="colophon">
-        <p>xenon</p>
-      </footer>
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>

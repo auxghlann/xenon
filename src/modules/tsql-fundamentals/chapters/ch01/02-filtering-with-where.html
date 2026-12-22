@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>1.2 Filtering Rows with WHERE | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch01" data-unit="unit-1-2" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-2">
+        <div class="unit-meta-line"><span>~8 min read</span></div>
+        <h1 id="h-unit-1-2">Filtering Rows with WHERE</h1>
+
+        <p class="lede">
+          This lesson covers filtering rows with the <code>WHERE</code> clause, standard comparison and logical operators, combining conditions with <code>AND</code> and <code>OR</code>, and watching how predicates keep or discard rows in <code>dbo.Orders</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. Keeping Only the Rows You Need</h2>
+        <p>
+          In Lesson 1.1 you chose which columns to return from <code>dbo.Orders</code>. To narrow down which rows come back, add a <code>WHERE</code> clause after <code>FROM</code>.
+        </p>
+        <p>
+          Inside <code>WHERE</code>, you write a boolean <strong>predicate</strong> (a condition that evaluates to true or false) for each row. Only rows where the predicate evaluates to <code>TRUE</code> stay in the result. Step through the animation below to see how an <code>AND</code> filter checks five sample rows.
+        </p>
+
+        <div class="anim-stage" data-anim="anim-tsql-m1-where"></div>
+
+        <h2 class="unit-subhead">2. Comparison and Logical Operators</h2>
+        <p>
+          Most filters start with a basic comparison against a column value. When you need more than one rule, combine predicates with <strong>logical operators</strong>: <code>AND</code> (both conditions must hold) or <code>OR</code> (either condition may hold).
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-where-ops" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-where-ops">Standard Comparison Operators in T-SQL</caption>
+            <thead>
+              <tr><th>Operator</th><th>Meaning</th><th>Example Predicate</th></tr>
+            </thead>
+            <tbody>
+              <tr><th><code>=</code></th><td data-label="Meaning">Equal to</td><td data-label="Example"><code>order_status = 'Shipped'</code></td></tr>
+              <tr><th><code>&lt;&gt;</code></th><td data-label="Meaning">Not equal to (also accepts <code>!=</code> in T-SQL)</td><td data-label="Example"><code>order_status &lt;&gt; 'Cancelled'</code></td></tr>
+              <tr><th><code>&lt;</code> / <code>&lt;=</code></th><td data-label="Meaning">Less than / less than or equal to</td><td data-label="Example"><code>qty &lt;= 2</code></td></tr>
+              <tr><th><code>&gt;</code> / <code>&gt;=</code></th><td data-label="Meaning">Greater than / greater than or equal to</td><td data-label="Example"><code>qty * unit_price &gt;= 500</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Working SQL: Filtering dbo.Orders</h2>
+        <p>
+          Here are three common filter shapes against <code>dbo.Orders</code>. Notice Query 3 repeats the expression <code>qty * unit_price</code> inside <code>WHERE</code> instead of reusing the output name <code>line_total</code>; keep that rule in mind for now, and we will unpack the exact reason after you have learned the remaining query clauses.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Three Filtering Queries Against dbo.Orders</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- 1. Single condition: returns 5 shipped rows (1001, 1002, 1004, 1006, 1008)
+SELECT order_id, customer_name, region, qty * unit_price AS line_total
+FROM dbo.Orders
+WHERE order_status = 'Shipped';
+
+-- 2. Compound condition: returns 2 West shipped rows (1001, 1006)
+SELECT order_id, customer_name, qty, unit_price
+FROM dbo.Orders
+WHERE region = 'West' AND order_status = 'Shipped';
+
+-- 3. Filtering on a calculation using raw table columns
+SELECT order_id, customer_name, region, qty * unit_price AS line_total
+FROM dbo.Orders
+WHERE qty * unit_price &gt;= 500;</code></pre>
+        </figure>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-q3-out" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-q3-out">Exact Output for Query 3 (3 matching rows out of 10)</caption>
+            <thead>
+              <tr><th>order_id</th><th>customer_name</th><th>region</th><th>line_total</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>1004</th><td data-label="customer_name">Redwood Logistics</td><td data-label="region">South</td><td data-label="line_total">600.00</td></tr>
+              <tr><th>1006</th><td data-label="customer_name">Northwind Supply</td><td data-label="region">West</td><td data-label="line_total">720.00</td></tr>
+              <tr><th>1008</th><td data-label="customer_name">Redwood Logistics</td><td data-label="region">South</td><td data-label="line_total">500.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Best practices for WHERE predicates</summary>
+          <div class="disclosure-body">
+            <ul>
+              <li><strong>Prefer standard <code>&lt;&gt;</code> over <code>!=</code>:</strong> Both behave identically in T-SQL, but <code>&lt;&gt;</code> is ANSI standard SQL and stays portable across database engines.</li>
+              <li><strong>Use parentheses when mixing <code>AND</code> and <code>OR</code>:</strong> Operator precedence evaluates <code>AND</code> before <code>OR</code>, which Module 2 explores with concrete bugs and fixes.</li>
+            </ul>
+          </div>
+        </details>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Against the 10-row <code>dbo.Orders</code> table, how many rows match <code>WHERE region = 'West' AND order_status = 'Shipped'</code>?
+          </p>
+          <div class="predict-options" role="group" aria-label="Compound WHERE prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Order 1003 is in West, but its status is Pending, so it fails the AND condition.">3 rows (1001, 1003, 1006)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Only orders 1001 and 1006 satisfy both region = 'West' and order_status = 'Shipped'.">2 rows (1001, 1006)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="5 is the total count of Shipped orders across all regions, not just West.">5 rows (all Shipped orders)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take: Filter Early and Test Boundaries</div>
+          <p>
+            Double-check inclusive operators (<code>&gt;=</code>, <code>&lt;=</code>) versus strict ones (<code>&gt;</code>, <code>&lt;</code>) on boundary rows like order <code>1008</code> (<code>500.00</code>). Filtering rows right in <code>WHERE</code> keeps result sets small and focused.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c12">
+          <h2 id="h-c12">Conclusion</h2>
+          <p>
+            <code>WHERE</code> tests a predicate against each row and keeps only rows that evaluate to <code>TRUE</code>. Combine rules with <code>AND</code> and <code>OR</code>, and write conditions directly against raw table columns such as <code>qty * unit_price</code>.
+          </p>
+          <p>
+            Now that you can pick which columns and which rows to keep, Lesson 1.3 shows how to name calculated columns safely and remove duplicate rows with <code>DISTINCT</code>.
+          </p>
+
+          <details class="disclosure is-key-terms">
+            <summary>Key terms: Predicate, Logical Operators, Comparison Operator</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Predicate:</strong> A logical expression that evaluates to a truth value (<code>TRUE</code>, <code>FALSE</code>, or <code>UNKNOWN</code>) to filter rows.</li>
+                <li><strong>Comparison operator:</strong> Symbols such as <code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, and <code>&gt;=</code> that compare two values.</li>
+                <li><strong>Logical operators:</strong> <code>AND</code> and <code>OR</code>, used to combine multiple predicates inside <code>WHERE</code>.</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc12">
+          <div class="quick-check-head">
+            <h2 id="h-qc12">Quick Check · 1.2</h2>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="From our 10-row dbo.Orders table, orders 1004 (600.00), 1006 (720.00), and 1008 (500.00) satisfy qty * unit_price >= 500.">
+            <p class="quiz-prompt">How many rows does <code>SELECT order_id FROM dbo.Orders WHERE qty * unit_price &gt;= 500;</code> return against the seed table?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 1.2 Question 1</legend>
+              <label class="quiz-option"><input type="radio" name="qc12-1" value="a"> 3 rows (<code>1004</code>, <code>1006</code>, <code>1008</code>)</label>
+              <label class="quiz-option" data-feedback="Order 1008 totals exactly 500.00 (1 x 500.00), and >= is inclusive of the boundary value."><input type="radio" name="qc12-1" value="b"> 2 rows (<code>1004</code>, <code>1006</code>)</label>
+              <label class="quiz-option" data-feedback="Order 1007 totals 420.00 and order 1002 totals 400.00; both are below 500."><input type="radio" name="qc12-1" value="c"> 5 rows</label>
+              <label class="quiz-option" data-feedback="Using qty * unit_price directly in WHERE is valid because both are real columns in dbo.Orders."><input type="radio" name="qc12-1" value="d"> Error: multiplication is disallowed inside <code>WHERE</code></label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="The standard SQL not-equal operator <> excludes rows where order_status equals 'Cancelled'."
+            data-wrong-hint="Use the row-filtering keyword and the standard SQL inequality operator.">
+            <p class="quiz-prompt">Complete the filter to exclude cancelled orders using standard SQL.</p>
+            <div class="fill-code">SELECT order_id, order_status
+FROM dbo.Orders
+<button type="button" class="fill-slot" data-blank="0" data-answer="WHERE"></button> order_status <button type="button" class="fill-slot" data-blank="1" data-answer="<>"></button> 'Cancelled';</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="=">=</button>
+              <button type="button" class="fill-chip" data-token="<>">&lt;&gt;</button>
+              <button type="button" class="fill-chip" data-token="WHERE">WHERE</button>
+              <button type="button" class="fill-chip" data-token="ORDER BY">ORDER BY</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+      </section>
+
+      <nav class="unit-pager" aria-label="Lesson navigation">
+        <a class="pager-card" href="01-tables-rows-and-select.html"><span class="pager-dir">Previous</span><span class="pager-title">1.1 Tables, Rows, and Your First SELECT</span></a>
+        <a class="pager-card is-next" href="03-aliases-expressions-and-distinct.html" data-complete-unit="unit-1-2"><span class="pager-dir">Next</span><span class="pager-title">1.3 Aliases, Expressions, and DISTINCT</span></a>
+      </nav>
+
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/animations.js"></script>
+  <script src="../../animations.js"></script>
+</body>
+</html>

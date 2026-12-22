@@ -5,128 +5,96 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
-  <title>Chapter 2 Overview: Single-Table Queries — T-SQL Fundamentals</title>
+  <title>Module 2: Filtering, Expressions, and Conditional Logic | T-SQL Fundamentals</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="../../../../assets/css/styles.css">
 </head>
 <body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="overview" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <header class="module-header">
-        <div class="unit-meta-line"><span>~3 hrs read</span></div>
-        <h1>Single-Table Queries</h1>
+        <div class="unit-meta-line"><span>~54 min read</span></div>
+        <h1>Filtering, Expressions, and Conditional Logic</h1>
         <p class="lede">
-          Single-table <code>SELECT</code> statements form the core of every T-SQL query. This chapter covers logical query processing, row-limiting filters and window functions, predicates, <code>CASE</code> expressions, <code>NULL</code> handling, all-at-once operations, character and temporal data manipulation, and system metadata queries.
+          Build on the single-table queries from Module 1 using the same 10-row <code>dbo.Orders</code> table. Learn how to combine filters safely, match lists, ranges, and patterns, avoid integer division surprises, label rows with <code>CASE</code>, and paginate sorted output.
         </p>
 
         <div class="objectives-box">
           <h2>What You Will Be Able to Do</h2>
           <ul>
-            <li>Trace any single-table <code>SELECT</code> in logical processing order and diagnose alias-scope (<code>Msg 207</code>), grouping (<code>Msg 8120</code>), and <code>DISTINCT</code>/<code>ORDER BY</code> (<code>Msg 145</code>) errors on sight.</li>
-            <li>Write deterministic <code>TOP</code> and standard <code>OFFSET-FETCH</code> paging queries with unique tiebreakers, and separate window <code>ORDER BY</code> from presentation <code>ORDER BY</code>.</li>
-            <li>Author simple and searched <code>CASE</code> expressions, apply <code>COALESCE</code>/<code>ISNULL</code>/<code>IIF</code>/<code>CHOOSE</code> safely, and eliminate <code>NULL</code>, precedence, integer-division, and all-at-once divide-by-zero bugs.</li>
-            <li>Choose the right character types, collations, string functions (including SQL Server 2022 <code>TRIM</code> and <code>STRING_SPLIT</code>), and SARGable <code>LIKE</code> patterns.</li>
-            <li>Write locale-safe date literals, index-friendly half-open date ranges, DST-aware <code>AT TIME ZONE</code> conversions, <code>DATETRUNC</code>/<code>GENERATE_SERIES</code> queries, and metadata audits against <code>sys.*</code>.</li>
+            <li>Combine <code>AND</code>, <code>OR</code>, and <code>NOT</code> with explicit parentheses so operator precedence never leaks unintended rows.</li>
+            <li>Simplify filters using <code>IN</code>, inclusive <code>BETWEEN</code>, and basic <code>LIKE</code> wildcards.</li>
+            <li>Write arithmetic expressions that avoid integer division truncation and compare row values using <code>GREATEST</code> / <code>LEAST</code>.</li>
+            <li>Branch values with searched and simple <code>CASE</code> expressions and paginate deterministically with <code>TOP</code> and <code>OFFSET-FETCH</code>.</li>
           </ul>
         </div>
       </header>
 
       <section aria-labelledby="h-syllabus">
-        <h2 id="h-syllabus">Chapter 2 Roadmap</h2>
-        <p>Work through each topic and its sub-lessons in order. Clicking Next at the bottom of a lesson records it complete; a main topic checks off once all of its sub-lessons are cleared.</p>
+        <h2 id="h-syllabus">Module 2 Roadmap</h2>
+        <p>Every lesson continues on <code>dbo.Orders</code> (a copy-paste setup script is included inside 2.1 if you are starting fresh). Click Next at the bottom of a lesson to mark it complete.</p>
 
         <ol class="subtopic-list">
           <li class="subtopic-row">
-            <span class="subtopic-code">Topic 2.1</span>
+            <span class="subtopic-code">2.1</span>
             <div>
-              <a class="subtopic-title" href="01a-from-where-group-having.html">Logical Query Processing and Core SELECT Clauses</a>
-              <p class="subtopic-desc">2 sub-lessons · ~27 min · FROM–HAVING, SELECT–ORDER BY, cursors vs. relations, Lab 2A Stepper, and Lab 2B Parsons Drill.</p>
-              <ul class="subtopic-sublinks">
-                <li><a class="subtopic-sublink" href="01a-from-where-group-having.html" data-sublink-unit="unit-2-1a"><svg class="ui-icon-sm icon-circle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-circle"/></svg><svg class="ui-icon-sm icon-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-check"/></svg><span>2.1a FROM–HAVING</span></a></li>
-                <li><a class="subtopic-sublink" href="01b-select-distinct-order-by.html" data-sublink-unit="unit-2-1b"><svg class="ui-icon-sm icon-circle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-circle"/></svg><svg class="ui-icon-sm icon-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-check"/></svg><span>2.1b SELECT–ORDER BY</span></a></li>
-              </ul>
+              <a class="subtopic-title" href="01-compound-filters.html">Compound Filters (AND, OR, NOT)</a>
+              <p class="subtopic-desc">~9 min · Operator precedence, animated missing-parentheses bug, and De Morgan negation.</p>
             </div>
-            <span class="status-tag is-ready" data-subtopic-status="unit-2-1a,unit-2-1b">Start</span>
+            <span class="status-tag is-ready" data-subtopic-status="unit-2-1">Start</span>
           </li>
 
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 2.2</span>
+            <span class="subtopic-code">2.2</span>
             <div>
-              <a class="subtopic-title" href="02-top-offset-fetch-windows.html">TOP, OFFSET-FETCH, and Window Functions Preview</a>
-              <p class="subtopic-desc">~14 min · Deterministic TOP, PERCENT ceiling rounding, WITH TIES, standard OFFSET-FETCH paging, and ROW_NUMBER() OVER(...).</p>
+              <a class="subtopic-title" href="02-shorthand-filters.html">Shorthand Filters (IN, BETWEEN, LIKE)</a>
+              <p class="subtopic-desc">~9 min · Value lists, inclusive range diagram (Figure 2.1), and basic wildcard patterns.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-2-2">Start</span>
           </li>
 
           <li class="subtopic-row">
-            <span class="subtopic-code">Topic 2.3</span>
+            <span class="subtopic-code">2.3</span>
             <div>
-              <a class="subtopic-title" href="03a-predicates-and-operators.html">Expressions, CASE, NULLs, GREATEST/LEAST &amp; All-at-Once</a>
-              <p class="subtopic-desc">4 sub-lessons · ~52 min · Predicates &amp; precedence, dedicated CASE deep dive, 3VL &amp; IS [NOT] DISTINCT FROM Lab 2C, and all-at-once guards.</p>
-              <ul class="subtopic-sublinks">
-                <li><a class="subtopic-sublink" href="03a-predicates-and-operators.html" data-sublink-unit="unit-2-3a"><svg class="ui-icon-sm icon-circle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-circle"/></svg><svg class="ui-icon-sm icon-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-check"/></svg><span>2.3a Predicates &amp; Operators</span></a></li>
-                <li><a class="subtopic-sublink" href="03b-case-expressions.html" data-sublink-unit="unit-2-3b"><svg class="ui-icon-sm icon-circle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-circle"/></svg><svg class="ui-icon-sm icon-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-check"/></svg><span>2.3b CASE Expressions</span></a></li>
-                <li><a class="subtopic-sublink" href="03c-nulls-and-distinct-predicate.html" data-sublink-unit="unit-2-3c"><svg class="ui-icon-sm icon-circle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-circle"/></svg><svg class="ui-icon-sm icon-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-check"/></svg><span>2.3c NULLs &amp; Distinct</span></a></li>
-                <li><a class="subtopic-sublink" href="03d-greatest-least-all-at-once.html" data-sublink-unit="unit-2-3d"><svg class="ui-icon-sm icon-circle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-circle"/></svg><svg class="ui-icon-sm icon-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-check"/></svg><span>2.3d GREATEST &amp; All-at-Once</span></a></li>
-              </ul>
+              <a class="subtopic-title" href="03-arithmetic-and-expressions.html">Arithmetic, Expressions, and GREATEST / LEAST</a>
+              <p class="subtopic-desc">~8 min · Integer division trap, rounding helpers, and row-level GREATEST / LEAST.</p>
             </div>
-            <span class="status-tag is-ready" data-subtopic-status="unit-2-3a,unit-2-3b,unit-2-3c,unit-2-3d">Start</span>
+            <span class="status-tag is-ready" data-subtopic-status="unit-2-3">Start</span>
           </li>
 
           <li class="subtopic-row">
-            <span class="subtopic-code">Topic 2.4</span>
+            <span class="subtopic-code">2.4</span>
             <div>
-              <a class="subtopic-title" href="04a-character-types-and-collation.html">Working with Character Data</a>
-              <p class="subtopic-desc">3 sub-lessons · ~40 min · Regular/UTF-8 vs. N-kind types, collation hierarchy, full string function library, and LIKE wildcards &amp; SARGability.</p>
-              <ul class="subtopic-sublinks">
-                <li><a class="subtopic-sublink" href="04a-character-types-and-collation.html" data-sublink-unit="unit-2-4a"><svg class="ui-icon-sm icon-circle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-circle"/></svg><svg class="ui-icon-sm icon-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-check"/></svg><span>2.4a Types &amp; Collation</span></a></li>
-                <li><a class="subtopic-sublink" href="04b-string-operators-and-functions.html" data-sublink-unit="unit-2-4b"><svg class="ui-icon-sm icon-circle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-circle"/></svg><svg class="ui-icon-sm icon-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-check"/></svg><span>2.4b String Functions</span></a></li>
-                <li><a class="subtopic-sublink" href="04c-pattern-matching-like.html" data-sublink-unit="unit-2-4c"><svg class="ui-icon-sm icon-circle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-circle"/></svg><svg class="ui-icon-sm icon-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-check"/></svg><span>2.4c Pattern Matching</span></a></li>
-              </ul>
+              <a class="subtopic-title" href="04-conditional-logic-case.html">Conditional Logic (CASE, IIF, CHOOSE)</a>
+              <p class="subtopic-desc">~9 min · Animated top-down CASE bucketing, simple CASE, and IIF / CHOOSE shorthand.</p>
             </div>
-            <span class="status-tag is-ready" data-subtopic-status="unit-2-4a,unit-2-4b,unit-2-4c">Start</span>
+            <span class="status-tag is-ready" data-subtopic-status="unit-2-4">Start</span>
           </li>
 
           <li class="subtopic-row">
-            <span class="subtopic-code">Topic 2.5</span>
+            <span class="subtopic-code">2.5</span>
             <div>
-              <a class="subtopic-title" href="05a-date-time-types-literals-ranges.html">Working with Date and Time Data</a>
-              <p class="subtopic-desc">2 sub-lessons · ~31 min · Six temporal types, Date Literal Lab 2D, half-open ranges, AT TIME ZONE, DATEDIFF_BIG, DATETRUNC, and GENERATE_SERIES.</p>
-              <ul class="subtopic-sublinks">
-                <li><a class="subtopic-sublink" href="05a-date-time-types-literals-ranges.html" data-sublink-unit="unit-2-5a"><svg class="ui-icon-sm icon-circle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-circle"/></svg><svg class="ui-icon-sm icon-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-check"/></svg><span>2.5a Types &amp; Literals</span></a></li>
-                <li><a class="subtopic-sublink" href="05b-date-time-functions-and-zones.html" data-sublink-unit="unit-2-5b"><svg class="ui-icon-sm icon-circle" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-circle"/></svg><svg class="ui-icon-sm icon-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-check"/></svg><span>2.5b Functions &amp; Zones</span></a></li>
-              </ul>
+              <a class="subtopic-title" href="05-controlling-result-sets.html">Controlling Result Sets (TOP &amp; OFFSET-FETCH)</a>
+              <p class="subtopic-desc">~9 min · TOP WITH TIES, animated OFFSET-FETCH pagination window, and comparison table.</p>
             </div>
-            <span class="status-tag is-ready" data-subtopic-status="unit-2-5a,unit-2-5b">Start</span>
+            <span class="status-tag is-ready" data-subtopic-status="unit-2-5">Start</span>
           </li>
 
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 2.6</span>
+            <span class="subtopic-code">2.6</span>
             <div>
-              <a class="subtopic-title" href="06-metadata-queries.html">Querying Metadata</a>
-              <p class="subtopic-desc">~11 min · Catalog views (sys.*), INFORMATION_SCHEMA, system stored procedures, and property functions.</p>
-            </div>
-            <span class="status-tag is-ready" data-subtopic-status="unit-2-6">Start</span>
-          </li>
-
-          <li class="subtopic-row">
-            <span class="subtopic-code">Unit 2.7</span>
-            <div>
-              <a class="subtopic-title" href="07-quiz-and-exercises.html">Knowledge Check and Practice Exercises (1–10)</a>
-              <p class="subtopic-desc">~20 min · 8 graded mastery questions plus 10 hands-on Chapter 2 exercises with hints and T-SQL solutions.</p>
+              <a class="subtopic-title" href="06-quiz-and-exercises.html">Knowledge Check</a>
+              <p class="subtopic-desc">~8 min · 6 interactive challenges (predict output, fill blanks, drag to reorder).</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
           </li>
         </ol>
       </section>
 
-      <nav class="unit-pager" aria-label="Subtopic navigation">
-        <a class="pager-card" href="../ch01/05-quiz-and-practice.html"><span class="pager-dir">Previous</span><span class="pager-title">Chapter 1 Quiz &amp; Practice</span></a>
-        <a class="pager-card is-next" href="01a-from-where-group-having.html"><span class="pager-dir">Next</span><span class="pager-title">2.1a FROM, WHERE, GROUP BY &amp; HAVING</span></a>
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card" href="../ch01/05-quiz-and-practice.html"><span class="pager-dir">Previous</span><span class="pager-title">Module 1 Quiz &amp; Practice</span></a>
+        <a class="pager-card is-next" href="01-compound-filters.html"><span class="pager-dir">Next</span><span class="pager-title">2.1 Compound Filters (AND, OR, NOT)</span></a>
       </nav>
 
-      <footer class="colophon">
-        <p>xenon</p>
-      </footer>
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>

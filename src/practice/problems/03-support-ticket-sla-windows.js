@@ -71,12 +71,12 @@ INSERT INTO support_tickets (ticket_id, priority, opened_at, first_response_at, 
   },
   hints: [
     {
-      title: "Hint 1 — Why BETWEEN fails on March 31",
-      body: "Writing opened_at BETWEEN '2025-03-01' AND '2025-03-31' silently treats the upper bound as '2025-03-31 00:00:00' and drops tickets 410 and 411. Always use >= '2025-03-01' AND < '2025-04-01'."
+      title: "Hint 1 · Why BETWEEN fails on March 31",
+      body: "Writing `opened_at BETWEEN '2025-03-01' AND '2025-03-31'` silently treats the upper bound as `'2025-03-31 00:00:00'` and drops tickets `410` and `411`. **Always use a half-open range:** `>= '2025-03-01' AND < '2025-04-01'`."
     },
     {
-      title: "Hint 2 — Engine-specific timestamp differences",
-      body: "Use DATEDIFF(MINUTE, opened_at, first_response_at) in SQL Server, EXTRACT(EPOCH FROM (first_response_at - opened_at)) / 60 in PostgreSQL/DuckDB, or ROUND((JULIANDAY(first_response_at) - JULIANDAY(opened_at)) * 1440) in SQLite. Compare CAST(opened_at AS DATE) = CAST(first_response_at AS DATE) for same-day detection."
+      title: "Hint 2 · Engine-specific timestamp differences",
+      body: "Use `DATEDIFF(MINUTE, opened_at, first_response_at)` in *SQL Server*, `EXTRACT(EPOCH FROM (first_response_at - opened_at)) / 60` in *PostgreSQL/DuckDB*, or `ROUND((JULIANDAY(first_response_at) - JULIANDAY(opened_at)) * 1440)` in *SQLite*. Compare `CAST(opened_at AS DATE) = CAST(first_response_at AS DATE)` for same-day detection."
     }
   ]
 });

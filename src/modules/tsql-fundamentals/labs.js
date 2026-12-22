@@ -385,7 +385,7 @@
     {
       step: 6, clause: "ORDER BY", sqlIdx: 5,
       title: "Phase 6 · ORDER BY empid, orderyear",
-      note: "Sorts rows for presentation — the ONLY phase permitted to reference SELECT alias orderyear. Guarantees presentation order (producing a cursor in standard SQL terms).",
+      note: "Sorts rows for output. This is the only phase permitted to reference SELECT alias orderyear. Guarantees output order (an ordered result sequence, not a procedural DECLARE CURSOR).",
       render: () => ({
         cols: ["empid", "orderyear", "numorders"],
         rows: [[1, 2021, 2], [1, 2022, 3], [2, 2022, 2], [3, 2021, 2]].map((cells) => ({ cells, cls: "row-keep" }))
@@ -534,7 +534,7 @@
     },
     not_distinct_null: {
       sql: "WHERE region IS NOT DISTINCT FROM @region  -- with @region = NULL (SQL Server 2022)", logic: "2VL",
-      note: "Parameterized 2VL equality: when @region is NULL, NULL IS NOT DISTINCT FROM NULL evaluates to TRUE — replacing verbose OR (region IS NULL AND @region IS NULL) logic.",
+      note: "Parameterized 2VL equality: when @region is NULL, NULL IS NOT DISTINCT FROM NULL evaluates to TRUE, replacing verbose OR (region IS NULL AND @region IS NULL) logic.",
       evalRow: (r) => (r.region === null ? "TRUE" : "FALSE")
     }
   };

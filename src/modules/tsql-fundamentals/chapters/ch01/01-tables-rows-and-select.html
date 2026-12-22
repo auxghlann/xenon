@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>1.1 Tables, Rows, and Your First SELECT | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch01" data-unit="unit-1-1" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-1">
+        <div class="unit-meta-line"><span>~8 min read</span></div>
+        <h1 id="h-unit-1-1">Tables, Rows, and Your First SELECT</h1>
+
+        <p class="lede">
+          This lesson introduces the structure of a SQL table, sets up the 10-row <code>dbo.Orders</code> practice table used across Module 1, and covers writing explicit <code>SELECT</code> queries.
+        </p>
+
+        <h2 class="unit-subhead">1. Setup: The dbo.Orders Practice Table</h2>
+        <p>
+          Every example and exercise in Module 1 runs against the same small <code>dbo.Orders</code> table. Expand the setup script below if you want to create and populate all 10 rows in SQL Server, Azure SQL, or any compatible SQL tool.
+        </p>
+
+        <details class="disclosure">
+          <summary>Copy-paste setup script: dbo.Orders (10 rows)</summary>
+          <div class="disclosure-body">
+            <figure class="code-figure" style="margin-block:0">
+              <div class="code-header">
+                <span class="code-label">T-SQL · Create and Seed dbo.Orders</span>
+                <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+              </div>
+              <pre><code class="lang-tsql">CREATE TABLE dbo.Orders (
+  order_id      INT           NOT NULL PRIMARY KEY,
+  customer_name VARCHAR(40)   NOT NULL,
+  region        VARCHAR(10)   NOT NULL,
+  order_date    DATE          NOT NULL,
+  order_status  VARCHAR(15)   NOT NULL,
+  qty           INT           NOT NULL,
+  unit_price    DECIMAL(10,2) NOT NULL
+);
+
+INSERT INTO dbo.Orders
+  (order_id, customer_name, region, order_date, order_status, qty, unit_price)
+VALUES
+  (1001, 'Northwind Supply',  'West',  '2025-01-04', 'Shipped',   2, 120.00),
+  (1002, 'Crestline Medical', 'East',  '2025-01-06', 'Shipped',   5,  80.00),
+  (1003, 'Harbor Freight Co', 'West',  '2025-01-06', 'Pending',   1, 350.00),
+  (1004, 'Redwood Logistics', 'South', '2025-01-09', 'Shipped',   4, 150.00),
+  (1005, 'BluePeak Retail',   'East',  '2025-01-12', 'Cancelled', 3,  90.00),
+  (1006, 'Northwind Supply',  'West',  '2025-01-14', 'Shipped',   6, 120.00),
+  (1007, 'Summit Hardware',   'North', '2025-01-15', 'Pending',   2, 210.00),
+  (1008, 'Redwood Logistics', 'South', '2025-01-18', 'Shipped',   1, 500.00),
+  (1009, 'Crestline Medical', 'East',  '2025-01-20', 'Pending',   4,  80.00),
+  (1010, 'Metro Foods',       'South', '2025-01-22', 'Cancelled', 2, 110.00);</code></pre>
+            </figure>
+          </div>
+        </details>
+
+        <p>
+          Here is a preview of the first four rows so you can picture the columns as you read.
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-m1-seed" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-m1-seed">Preview of dbo.Orders (showing 4 of 10 rows, Primary Key: order_id)</caption>
+            <thead>
+              <tr><th>order_id</th><th>customer_name</th><th>region</th><th>order_date</th><th>order_status</th><th>qty</th><th>unit_price</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>1001</th><td data-label="customer_name">Northwind Supply</td><td data-label="region">West</td><td data-label="order_date">2025-01-04</td><td data-label="order_status">Shipped</td><td data-label="qty">2</td><td data-label="unit_price">120.00</td></tr>
+              <tr><th>1002</th><td data-label="customer_name">Crestline Medical</td><td data-label="region">East</td><td data-label="order_date">2025-01-06</td><td data-label="order_status">Shipped</td><td data-label="qty">5</td><td data-label="unit_price">80.00</td></tr>
+              <tr><th>1003</th><td data-label="customer_name">Harbor Freight Co</td><td data-label="region">West</td><td data-label="order_date">2025-01-06</td><td data-label="order_status">Pending</td><td data-label="qty">1</td><td data-label="unit_price">350.00</td></tr>
+              <tr><th>1004</th><td data-label="customer_name">Redwood Logistics</td><td data-label="region">South</td><td data-label="order_date">2025-01-09</td><td data-label="order_status">Shipped</td><td data-label="qty">4</td><td data-label="unit_price">150.00</td></tr>
+              <tr><th>...</th><td colspan="6" style="color: var(--text-muted); font-style: italic;">6 more rows in setup script (orders 1005 through 1010)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. From Step-by-Step Loops to Relational Tables</h2>
+        <p>
+          If you have used a general-purpose language like Python, JavaScript, or C#, you are used to writing <strong>procedural</strong> code. You open a list, write a loop, inspect one item at a time, and explicitly tell the computer <em>how</em> to collect the answer.
+        </p>
+        <p>
+          SQL takes a different approach called <strong>declarative</strong> querying. Instead of describing loop steps, you describe the exact shape of the result set you want from the entire table. SQL Server then decides the fastest way to retrieve those rows for you.
+        </p>
+        <p>
+          To think declaratively, it helps to picture what a SQL table actually represents. On screen, <code>dbo.Orders</code> looks like a spreadsheet grid, yet it follows stricter rules drawn from the mathematical idea of a <strong>relation</strong>.
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-rel-map" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-rel-map">Mapping Everyday SQL Terms to Relational Theory Terms</caption>
+            <thead>
+              <tr><th>SQL Term</th><th>Relational Term</th><th>Example in dbo.Orders</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>Table</th><td data-label="Relational Term">Relation</td><td data-label="Example"><code>dbo.Orders</code></td></tr>
+              <tr><th>Row</th><td data-label="Relational Term">Tuple</td><td data-label="Example">Order <code>1001</code> (all 7 column values)</td></tr>
+              <tr><th>Column</th><td data-label="Relational Term">Attribute</td><td data-label="Example"><code>order_date</code> (type <code>DATE</code>)</td></tr>
+              <tr><th>Unique Row Key</th><td data-label="Relational Term">Primary Key (PK)</td><td data-label="Example"><code>order_id</code> (unique, <code>NOT NULL</code>)</td></tr>
+              <tr><th>Column Subset</th><td data-label="Relational Term">Projection</td><td data-label="Example"><code>SELECT order_id, region</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Each column in a table is locked to a single data type, so <code>qty</code> only accepts integers (<code>INT</code>) and <code>order_date</code> only accepts valid dates (<code>DATE</code>). Because every value follows the same type rules, queries can safely compare and calculate across millions of rows without inspecting each cell first.
+        </p>
+        <p>
+          Rows also need a reliable way to be told apart. In <code>dbo.Orders</code>, the <code>order_id</code> column serves as the <strong>primary key</strong>: SQL Server rejects any duplicate or missing (<code>NULL</code>) value in that column so each row represents exactly one distinct order.
+        </p>
+        <p>
+          Notice one big place where the spreadsheet analogy breaks: a spreadsheet gives every row a fixed row number (row 1, row 2, row 3). A relational table has <strong>no built-in row order</strong>. Rearranging where rows sit on disk does not change the table, which means a query only returns a guaranteed order when you explicitly ask for one with <code>ORDER BY</code> (covered in Lesson 1.4).
+        </p>
+
+        <h2 class="unit-subhead">3. Writing Your First SELECT Query</h2>
+        <p>
+          Now that you can picture <code>dbo.Orders</code> as an unordered collection of typed rows, the simplest query asks for specific columns from it. Selecting a subset of columns is called a <strong>projection</strong>.
+        </p>
+        <p>
+          You can list the exact column names you need after <code>SELECT</code>, or use the wildcard <code>*</code> to return every column in the table's defined layout. Step through the animation below to compare both projections on <code>dbo.Orders</code>.
+        </p>
+
+        <div class="anim-stage" data-anim="anim-tsql-m1-select"></div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Explicit Column List vs. SELECT *</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Returns 4 named columns from dbo.Orders
+SELECT order_id, customer_name, region, order_status
+FROM dbo.Orders;
+
+-- Returns all 7 columns from dbo.Orders
+SELECT *
+FROM dbo.Orders;</code></pre>
+        </figure>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Best practices for SELECT queries</summary>
+          <div class="disclosure-body">
+            <ul>
+              <li><strong>Avoid <code>SELECT *</code> in application code and reports:</strong> Explicit column lists transfer less data, let smaller covering indexes satisfy the query, and prevent callers from silently breaking or misaligning fields if columns are added or reordered later. Reserve <code>SELECT *</code> for quick ad-hoc inspection.</li>
+              <li><strong>Schema-qualify table names:</strong> Write <code>dbo.Orders</code> instead of bare <code>Orders</code>. A schema acts like a folder/namespace inside the database; naming it explicitly prevents SQL Server from searching your default user schema first or hitting the wrong table when two schemas share a table name.</li>
+              <li><strong>End statements with a semicolon (<code>;</code>):</strong> While T-SQL still treats semicolons as optional for simple single statements, standard SQL requires them and newer T-SQL clauses (like CTEs and <code>MERGE</code>) require the previous statement to be terminated.</li>
+            </ul>
+          </div>
+        </details>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            You insert rows <code>1001</code> through <code>1010</code> into <code>dbo.Orders</code> and run <code>SELECT order_id, region FROM dbo.Orders;</code> with no <code>ORDER BY</code>. Later, the table is reorganized or an index is added on <code>region</code>. What happens to the row order?
+          </p>
+          <div class="predict-options" role="group" aria-label="Row order prediction without ORDER BY">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server never promises to preserve insertion order. Reorganizing storage or scanning a new index often changes the apparent output order.">Rows are guaranteed to stay in order_id order because you inserted them that way</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Without ORDER BY, SQL Server is free to pick the cheapest physical way to read the rows, which can change the apparent row order.">Row order may change completely because SQL Server has no ordering contract without ORDER BY</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Adding an index is safe and transparent to correctness; it never causes a SELECT query to fail.">The query throws an error until you add an ORDER BY clause</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take: Name Your Columns Explicitly</div>
+          <p>
+            <code>SELECT *</code> is handy when peeking at a small unfamiliar table. In application code, views, and reports, list the exact columns you need and qualify the table with its schema (<code>dbo.Orders</code>) so changes stay predictable and queries read less data.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c11">
+          <h2 id="h-c11">Conclusion</h2>
+          <p>
+            A SQL table behaves like an unordered collection of typed rows uniquely identified by a primary key. You describe the columns you want declaratively with <code>SELECT</code>, and SQL Server decides how to retrieve them for you. (How SQL Server compiles and optimizes queries internally gets its own dedicated chapter in Module 10.)
+          </p>
+          <p>
+            Right now the query still returns every row in <code>dbo.Orders</code>. Next, Lesson 1.2 introduces row filtering with <code>WHERE</code> and traces how SQL evaluates clauses in logical order rather than top to bottom.
+          </p>
+
+          <details class="disclosure is-key-terms">
+            <summary>Key terms: Declarative, Relation, Tuple, Primary Key, Projection</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Declarative language:</strong> You specify the desired result set, not the step-by-step algorithm to compute it.</li>
+                <li><strong>Relation / Tuple / Attribute:</strong> Formal relational terms for table, row, and column.</li>
+                <li><strong>Primary key (PK):</strong> A column (or set of columns) that uniquely identifies each row and rejects <code>NULL</code>.</li>
+                <li><strong>Projection:</strong> Choosing a subset of columns from a table (what <code>SELECT</code> does).</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc11">
+          <div class="quick-check-head">
+            <h2 id="h-qc11">Quick Check · 1.1</h2>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="A primary key enforces uniqueness and rejects NULL so each row represents exactly one distinct entity, though it does not guarantee output order without ORDER BY.">
+            <p class="quiz-prompt">Which statement accurately describes the <code>order_id</code> primary key on <code>dbo.Orders</code>?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 1.1 Question 1</legend>
+              <label class="quiz-option" data-feedback="A primary key guarantees uniqueness, not automatic output sorting when querying without ORDER BY."><input type="radio" name="qc11-1" value="a"> It guarantees every <code>SELECT</code> returns rows sorted by <code>order_id</code>.</label>
+              <label class="quiz-option"><input type="radio" name="qc11-1" value="b"> It guarantees every row has a unique, non-<code>NULL</code> identifier.</label>
+              <label class="quiz-option" data-feedback="Primary keys apply across all columns in the key and never lock the table to read-only access."><input type="radio" name="qc11-1" value="c"> It prevents any new rows from being inserted into the table.</label>
+              <label class="quiz-option" data-feedback="A primary key works with any compatible data type, including integers, GUIDs, or text strings."><input type="radio" name="qc11-1" value="d"> It allows duplicate values as long as they are inserted on different dates.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="SELECT chooses explicit columns and FROM names the schema-qualified source table."
+            data-wrong-hint="Use the projection keyword before the column list and the source-table keyword before dbo.Orders.">
+            <p class="quiz-prompt">Complete the query to read <code>order_id</code> and <code>region</code> from <code>dbo.Orders</code>.</p>
+            <div class="fill-code"><button type="button" class="fill-slot" data-blank="0" data-answer="SELECT"></button> order_id, region
+<button type="button" class="fill-slot" data-blank="1" data-answer="FROM"></button> dbo.Orders;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="FROM">FROM</button>
+              <button type="button" class="fill-chip" data-token="WHERE">WHERE</button>
+              <button type="button" class="fill-chip" data-token="SELECT">SELECT</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+      </section>
+
+      <nav class="unit-pager" aria-label="Lesson navigation">
+        <a class="pager-card" href="index.html"><span class="pager-dir">Previous</span><span class="pager-title">Module 1 Overview</span></a>
+        <a class="pager-card is-next" href="02-filtering-with-where.html" data-complete-unit="unit-1-1"><span class="pager-dir">Next</span><span class="pager-title">1.2 Filtering Rows with WHERE</span></a>
+      </nav>
+
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/animations.js"></script>
+  <script src="../../animations.js"></script>
+</body>
+</html>

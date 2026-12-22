@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>2.6 Knowledge Check | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span>~8 min</span></div>
+        <h1>Module 2 Knowledge Check</h1>
+        <p class="lede">
+          Predict output, complete missing expressions, and drag SQL clauses into order across compound filters, shorthand predicates, arithmetic, <code>CASE</code>, <code>TOP</code>, and <code>OFFSET-FETCH</code>.
+        </p>
+      </header>
+
+      <section aria-labelledby="h-quiz">
+        <div class="quiz-summary-bar">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);">
+            <h2 id="h-quiz" style="margin: 0; font-size: 1.2rem;">6 Challenges</h2>
+            <span class="chapter-meta-line" data-quiz-score aria-live="polite">Complete all 6 items, then check.</span>
+          </div>
+          <div style="display: flex; gap: var(--sp-2);">
+            <button type="button" class="btn btn-primary btn-sm" data-quiz-grade>Grade</button>
+            <button type="button" class="btn btn-ghost btn-sm icon-action-btn" data-quiz-reset aria-label="Reset quiz" title="Reset quiz">
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-reset"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="b"
+          data-explanation="AND binds tighter than OR, so SQL evaluates region = 'West' AND order_status = 'Shipped' first and returns all 5 rows (including cancelled and pending East orders).">
+          <div class="quiz-q-num">1 · Predict Output</div>
+          <p class="quiz-prompt">How many rows does this query return against the 10-row <code>dbo.Orders</code> table?</p>
+          <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+            <pre><code class="lang-tsql">SELECT order_id, region, order_status
+FROM dbo.Orders
+WHERE region = 'East'
+   OR region = 'West' AND order_status = 'Shipped';</code></pre>
+          </figure>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1</legend>
+            <label class="quiz-option" data-feedback="3 rows are returned only when parentheses group East OR West together."><input type="radio" name="m2-q1" value="a"> 3 rows (only shipped orders)</label>
+            <label class="quiz-option"><input type="radio" name="m2-q1" value="b"> 5 rows (all East orders plus shipped West orders)</label>
+            <label class="quiz-option" data-feedback="2 rows matches West Shipped alone and omits all East orders."><input type="radio" name="m2-q1" value="c"> 2 rows (West shipped only)</label>
+            <label class="quiz-option" data-feedback="SQL accepts mixed AND and OR without parentheses silently."><input type="radio" name="m2-q1" value="d"> Syntax error asking for parentheses</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="BETWEEN covers inclusive numeric bounds (240 and 400), and LIKE matches wildcard text patterns ('%l%')."
+          data-wrong-hint="Use the inclusive range operator in the first blank and the wildcard pattern operator in the second.">
+          <div class="quiz-q-num">2 · Complete the Code</div>
+          <p class="quiz-prompt">Fill the blanks to match mid-range orders (240 to 400 inclusive) whose customer name contains <code>l</code>.</p>
+          <div class="fill-code">SELECT order_id, customer_name
+FROM dbo.Orders
+WHERE qty * unit_price <button type="button" class="fill-slot" data-blank="0" data-answer="BETWEEN"></button> 240 AND 400
+  AND customer_name <button type="button" class="fill-slot" data-blank="1" data-answer="LIKE"></button> '%l%';</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="IN">IN</button>
+            <button type="button" class="fill-chip" data-token="LIKE">LIKE</button>
+            <button type="button" class="fill-chip" data-token="BETWEEN">BETWEEN</button>
+            <button type="button" class="fill-chip" data-token="=">=</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="d"
+          data-explanation="Dividing two INT values performs integer division, dropping the fractional .5 and returning 2, whereas 2.0 promotes to decimal and returns 2.5.">
+          <div class="quiz-q-num">3 · Predict Output</div>
+          <p class="quiz-prompt">Order <code>1002</code> has <code>qty = 5</code> (<code>INT</code>). What do <code>half_a</code> and <code>half_b</code> return?</p>
+          <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+            <pre><code class="lang-tsql">SELECT qty / 2 AS half_a,
+  qty / 2.0 AS half_b
+FROM dbo.Orders
+WHERE order_id = 1002;</code></pre>
+          </figure>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 3</legend>
+            <label class="quiz-option" data-feedback="Two integers truncate toward zero instead of producing 2.5."><input type="radio" name="m2-q3" value="a"> <code>2.5</code> and <code>2.5</code></label>
+            <label class="quiz-option" data-feedback="Integer division drops .5 rather than rounding up to 3."><input type="radio" name="m2-q3" value="b"> <code>3</code> and <code>2.5</code></label>
+            <label class="quiz-option" data-feedback="qty / 2.0 promotes the expression to decimal and keeps .5."><input type="radio" name="m2-q3" value="c"> <code>2</code> and <code>2</code></label>
+            <label class="quiz-option"><input type="radio" name="m2-q3" value="d"> <code>2</code> and <code>2.5</code></label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="A searched CASE opens with CASE, uses ELSE as its fallback branch, and terminates with END."
+          data-wrong-hint="Use standard SQL CASE expression keywords for start, fallback, and closing.">
+          <div class="quiz-q-num">4 · Complete the Code</div>
+          <p class="quiz-prompt">Complete the searched <code>CASE</code> expression that labels orders as <code>'Large'</code> or <code>'Small'</code>.</p>
+          <div class="fill-code">SELECT order_id,
+  <button type="button" class="fill-slot" data-blank="0" data-answer="CASE"></button>
+    WHEN qty * unit_price &gt;= 500 THEN 'Large'
+    <button type="button" class="fill-slot" data-blank="1" data-answer="ELSE"></button> 'Small'
+  <button type="button" class="fill-slot" data-blank="2" data-answer="END"></button> AS order_tier
+FROM dbo.Orders;</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="END">END</button>
+            <button type="button" class="fill-chip" data-token="IF">IF</button>
+            <button type="button" class="fill-chip" data-token="CASE">CASE</button>
+            <button type="button" class="fill-chip" data-token="DEFAULT">DEFAULT</button>
+            <button type="button" class="fill-chip" data-token="ELSE">ELSE</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="reorder"
+          data-explanation="OFFSET-FETCH requires ORDER BY immediately before it: skip 2 rows, then fetch the next 3 (1008, 1007, 1006)."
+          data-wrong-hint="Keep SELECT and FROM at the top, ORDER BY directly before OFFSET, and FETCH last.">
+          <div class="quiz-q-num">5 · Drag to Reorder</div>
+          <p class="quiz-prompt">Drag the SQL lines to skip the 2 most recent orders and fetch the next 3 rows.</p>
+          <ol class="reorder-list" data-reorder-list>
+            <li class="reorder-item" data-order="4"><code>OFFSET 2 ROWS</code></li>
+            <li class="reorder-item" data-order="2"><code>FROM dbo.Orders</code></li>
+            <li class="reorder-item" data-order="5"><code>FETCH NEXT 3 ROWS ONLY;</code></li>
+            <li class="reorder-item" data-order="1"><code>SELECT order_id, order_date, customer_name</code></li>
+            <li class="reorder-item" data-order="3"><code>ORDER BY order_date DESC, order_id DESC</code></li>
+          </ol>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="reorder"
+          data-explanation="Parentheses wrap the OR pair so AND order_status = 'Pending' filters both East and South (returning order 1009)."
+          data-wrong-hint="Order lines as SELECT, FROM, WHERE (OR group), AND condition, and ORDER BY last.">
+          <div class="quiz-q-num">6 · Drag to Reorder</div>
+          <p class="quiz-prompt">Drag the SQL lines to return pending orders in East or South sorted by <code>order_id</code>.</p>
+          <ol class="reorder-list" data-reorder-list>
+            <li class="reorder-item" data-order="4"><code>  AND order_status = 'Pending'</code></li>
+            <li class="reorder-item" data-order="1"><code>SELECT order_id, region, order_status</code></li>
+            <li class="reorder-item" data-order="5"><code>ORDER BY order_id ASC;</code></li>
+            <li class="reorder-item" data-order="3"><code>WHERE (region = 'East' OR region = 'South')</code></li>
+            <li class="reorder-item" data-order="2"><code>FROM dbo.Orders</code></li>
+          </ol>
+        </article>
+      </section>
+
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card" href="05-controlling-result-sets.html"><span class="pager-dir">Previous</span><span class="pager-title">2.5 Controlling Result Sets (TOP &amp; OFFSET-FETCH)</span></a>
+        <a class="pager-card is-next" href="../ch03/index.html"><span class="pager-dir">Next Module</span><span class="pager-title">Chapter 3: Joins</span></a>
+      </nav>
+
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

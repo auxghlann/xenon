@@ -17,6 +17,17 @@
     registry.set(id, config);
   }
 
+  function iconBtnHtml(symbol, label, attr, extraCls) {
+    return `<button type="button" class="btn btn-sm icon-action-btn${extraCls ? " " + extraCls : ""}" ${attr} aria-label="${esc(label)}" title="${esc(label)}"><svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#${symbol}"/></svg></button>`;
+  }
+
+  function setPlayIcon(btn, playing) {
+    const label = playing ? "Pause animation" : "Play animation";
+    btn.setAttribute("aria-label", label);
+    btn.setAttribute("title", label);
+    btn.innerHTML = `<svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#${playing ? "i-pause" : "i-play"}"/></svg>`;
+  }
+
   function setEl(svg, name, opts) {
     const el = svg.querySelector(`[data-el="${name}"]`);
     if (!el) return;
@@ -75,10 +86,10 @@
         `<p class="anim-narration" data-anim-narration aria-live="polite"></p>` +
         `<div class="anim-controls">` +
           `<div class="anim-btn-group">` +
-            `<button type="button" class="btn btn-primary btn-sm" data-anim-play>Play</button>` +
-            `<button type="button" class="btn btn-sm" data-anim-prev>Previous</button>` +
-            `<button type="button" class="btn btn-sm" data-anim-next>Next</button>` +
-            `<button type="button" class="btn btn-ghost btn-sm" data-anim-reset>Reset</button>` +
+            `${iconBtnHtml("i-play", "Play animation", "data-anim-play", "btn-primary")}` +
+            `${iconBtnHtml("i-prev", "Previous step", "data-anim-prev", "")}` +
+            `${iconBtnHtml("i-next", "Next step", "data-anim-next", "")}` +
+            `${iconBtnHtml("i-reset", "Reset animation", "data-anim-reset", "btn-ghost")}` +
           `</div>` +
         `</div>` +
       `</div>`;
@@ -116,7 +127,7 @@
       }
       if (playing) {
         host.classList.remove("is-paused");
-        playBtn.textContent = "Pause";
+        setPlayIcon(playBtn, true);
         if (idx === steps.length - 1) goTo(0);
         const delay = isReduced() ? INTERVAL_MS + 900 : INTERVAL_MS;
         timer = window.setInterval(() => {
@@ -125,7 +136,7 @@
         }, delay);
       } else {
         host.classList.add("is-paused");
-        playBtn.textContent = "Play";
+        setPlayIcon(playBtn, false);
       }
     }
 

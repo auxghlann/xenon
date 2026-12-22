@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>3.1 Why = NULL Returns Zero Rows | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch03" data-unit="unit-3-1" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-3-1">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-3-1">Why <code>= NULL</code> Returns Zero Rows</h1>
+
+        <p class="lede">
+          Filtering for missing values with <code>WHERE region = NULL</code> runs without error and returns zero rows. This lesson sets up the 8-row <code>dbo.Shipments</code> table, explains what <code>NULL</code> actually represents in a relational table, and introduces <code>IS NULL</code> and <code>IS NOT NULL</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. Setup: The dbo.Shipments Practice Table</h2>
+        <p>
+          Module 3 uses a separate <code>dbo.Shipments</code> table with nullable <code>region</code>, <code>carrier</code>, <code>freight</code>, and <code>box_count</code> columns so it does not collide with <code>dbo.Orders</code> from earlier modules. Every example in Lessons 3.1 through 3.5 runs against these 8 rows.
+        </p>
+
+        <details class="disclosure">
+          <summary>Copy-paste setup script: dbo.Shipments (8 rows)</summary>
+          <div class="disclosure-body">
+            <figure class="code-figure" style="margin-block:0">
+              <div class="code-header">
+                <span class="code-label">T-SQL · Create and Seed dbo.Shipments</span>
+                <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+              </div>
+              <pre><code class="lang-tsql">CREATE TABLE dbo.Shipments (
+  shipment_id INT           NOT NULL PRIMARY KEY,
+  customer    VARCHAR(40)   NOT NULL,
+  region      VARCHAR(10)   NULL,
+  carrier     VARCHAR(20)   NULL,
+  freight     DECIMAL(10,2) NULL,
+  box_count   INT           NULL
+);
+
+INSERT INTO dbo.Shipments
+  (shipment_id, customer, region, carrier, freight, box_count)
+VALUES
+  (201, 'Northwind Supply',  'West',  'Apex',  40.00, 4),
+  (202, 'Crestline Medical', 'East',  'Apex',  60.00, 3),
+  (203, 'Harbor Freight Co', NULL,    'Swift', 25.00, 1),
+  (204, 'Redwood Logistics', 'South', NULL,    NULL,  0),
+  (205, 'BluePeak Retail',   'East',  'Swift', 50.00, 2),
+  (206, 'Metro Foods',       NULL,    NULL,    30.00, 2),
+  (207, 'Summit Hardware',   'North', 'Apex',  NULL,  5),
+  (208, 'Valley Supply',     'West',  'Swift', 40.00, NULL);</code></pre>
+            </figure>
+          </div>
+        </details>
+
+        <p>Preview of the first 5 rows (3 more rows follow in the full script):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>shipment_id</th><th>customer</th><th>region</th><th>carrier</th><th>freight</th><th>box_count</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>201</td><td>Northwind Supply</td><td>West</td><td>Apex</td><td>40.00</td><td>4</td></tr>
+              <tr><td>202</td><td>Crestline Medical</td><td>East</td><td>Apex</td><td>60.00</td><td>3</td></tr>
+              <tr><td>203</td><td>Harbor Freight Co</td><td><em>NULL</em></td><td>Swift</td><td>25.00</td><td>1</td></tr>
+              <tr><td>204</td><td>Redwood Logistics</td><td>South</td><td><em>NULL</em></td><td><em>NULL</em></td><td>0</td></tr>
+              <tr><td>205</td><td>BluePeak Retail</td><td>East</td><td>Swift</td><td>50.00</td><td>2</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. What NULL Actually Means</h2>
+        <p>
+          In everyday programming, it is tempting to think of <code>NULL</code> as "nothing," like <code>0</code> or an empty string <code>''</code>. In SQL, <code>NULL</code> is not a value at all. It is a special <strong>marker</strong> attached to a cell indicating that no concrete value is recorded there.
+        </p>
+        <p>
+          Databases end up storing <code>NULL</code> for several different real-world reasons:
+        </p>
+        <ul>
+          <li><strong>Unknown at entry time</strong>: A shipment was created before the carrier quoted the freight charge (for example, row <code>207</code> has <code>freight = NULL</code>). That does <em>not</em> mean shipping is free.</li>
+          <li><strong>Not yet entered</strong>: Warehouse staff have not scanned the boxes yet, so row <code>208</code> holds <code>box_count = NULL</code> instead of guessing a number.</li>
+          <li><strong>Not applicable</strong>: In a customer table, a direct local pickup might have no shipping carrier at all, or a single-name contact might have no middle name.</li>
+          <li><strong>Intentionally omitted</strong>: A field is optional on a form and the user left it blank.</li>
+        </ul>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 3.1 · Comparing 0, Empty String (''), and NULL</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 170" role="img" aria-labelledby="svg-t-31 svg-d-31">
+              <title id="svg-t-31">Zero versus empty string versus NULL</title>
+              <desc id="svg-d-31">Three cards contrasting 0 (a known numeric quantity), empty string (a known zero-length text value), and NULL (a marker meaning no value is recorded).</desc>
+
+              <rect x="16" y="16" width="228" height="138" rx="8" class="svg-box"/>
+              <text x="130" y="46" text-anchor="middle" class="svg-title">0 (Numeric Zero)</text>
+              <line x1="34" y1="60" x2="226" y2="60" class="svg-line-subtle"/>
+              <text x="130" y="88" text-anchor="middle" class="svg-label">Known concrete value</text>
+              <text x="130" y="112" text-anchor="middle" class="svg-mono-sm">box_count = 0</text>
+              <text x="130" y="134" text-anchor="middle" class="svg-muted">Counted: zero boxes packed</text>
+
+              <rect x="266" y="16" width="228" height="138" rx="8" class="svg-box"/>
+              <text x="380" y="46" text-anchor="middle" class="svg-title">'' (Empty String)</text>
+              <line x1="284" y1="60" x2="476" y2="60" class="svg-line-subtle"/>
+              <text x="380" y="88" text-anchor="middle" class="svg-label">Known zero-length text</text>
+              <text x="380" y="112" text-anchor="middle" class="svg-mono-sm">region = ''</text>
+              <text x="380" y="134" text-anchor="middle" class="svg-muted">Present: 0 characters long</text>
+
+              <rect x="516" y="16" width="228" height="138" rx="8" class="svg-box-accent"/>
+              <text x="630" y="46" text-anchor="middle" class="svg-title svg-text-accent">NULL (Missing Marker)</text>
+              <line x1="534" y1="60" x2="726" y2="60" class="svg-line-subtle"/>
+              <text x="630" y="88" text-anchor="middle" class="svg-label">Not a value at all</text>
+              <text x="630" y="112" text-anchor="middle" class="svg-mono-sm">box_count IS NULL</text>
+              <text x="630" y="134" text-anchor="middle" class="svg-muted">Unknown or not recorded</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Notice the difference inside <code>dbo.Shipments</code>: row <code>204</code> explicitly records <code>box_count = 0</code>, while row <code>208</code> holds <code>box_count = NULL</code> because the count is missing.
+          </figcaption>
+        </figure>
+
+        <p>
+          Compare how SQL treats common placeholders side by side:
+        </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Cell Content</th><th>Data Kind</th><th>Is It a Value?</th><th>Meaning Example</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>0</code></td><td>Number</td><td>Yes</td><td>Verified count or cost of zero</td></tr>
+              <tr><td><code>''</code></td><td>Text</td><td>Yes</td><td>Known text with length 0</td></tr>
+              <tr><td><code>'N/A'</code></td><td>Text</td><td>Yes</td><td>Ordinary 3-character string (breaks numeric columns)</td></tr>
+              <tr><td><code>NULL</code></td><td>Marker</td><td>No</td><td>Missing, unknown, or not applicable</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          You decide whether a column allows <code>NULL</code> when you create the table: <code>NOT NULL</code> requires a real value on every row (like <code>shipment_id</code> and <code>customer</code>), while <code>NULL</code> permits missing cells (like <code>region</code> and <code>freight</code>).
+        </p>
+
+        <h2 class="unit-subhead">3. Why Equality Fails Against NULL</h2>
+        <p>
+          Now that you see <code>NULL</code> as an <em>unknown</em> marker rather than a value, SQL's comparison rule makes logical sense. Ask yourself: if two sealed envelopes have unknown contents, is Envelope A equal to Envelope B? You cannot answer <strong>yes</strong> (<code>TRUE</code>) or <strong>no</strong> (<code>FALSE</code>). The only honest answer is <strong>unknown</strong>.
+        </p>
+        <p>
+          SQL follows that exact logic. Comparing anything to <code>NULL</code> with <code>=</code> or <code>&lt;&gt;</code> returns a third outcome called <code>UNKNOWN</code>. Because <code>WHERE</code> only keeps rows that evaluate to <code>TRUE</code>, <code>WHERE region = NULL</code> discards every row in the table.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Broken vs. Working Missing-Value Filter</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Returns 0 rows: every row evaluates to UNKNOWN
+SELECT shipment_id, customer
+FROM dbo.Shipments
+WHERE region = NULL;
+
+-- Returns 2 rows (203 and 206): IS NULL asks "is the marker present?"
+SELECT shipment_id, customer
+FROM dbo.Shipments
+WHERE region IS NULL
+ORDER BY shipment_id;</code></pre>
+        </figure>
+
+        <p>Exact result of the second query:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>shipment_id</th><th>customer</th></tr></thead>
+            <tbody>
+              <tr><td>203</td><td>Harbor Freight Co</td></tr>
+              <tr><td>206</td><td>Metro Foods</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          To keep only rows where a value <em>is</em> recorded, use <code>IS NOT NULL</code>. Unlike <code>=</code>, both <code>IS NULL</code> and <code>IS NOT NULL</code> always return strictly <code>TRUE</code> or <code>FALSE</code>. On <code>dbo.Shipments</code>, <code>WHERE region IS NOT NULL</code> returns 6 rows (<code>201, 202, 204, 205, 207, 208</code>).
+        </p>
+
+        <h2 class="unit-subhead">4. Inequality Also Drops NULLs</h2>
+        <p>
+          Once you accept that <code>NULL</code> never matches <code>=</code>, it is easy to make the opposite mistake with <code>&lt;&gt;</code>. Developers often write <code>WHERE region &lt;&gt; 'East'</code> expecting every non-East shipment back, including missing ones.
+        </p>
+        <p>
+          Because <code>NULL &lt;&gt; 'East'</code> still compares an unknown value against <code>'East'</code>, the result is still <code>UNKNOWN</code>. Step through the animation below to watch <code>WHERE</code> keep only <code>TRUE</code> rows while dropping both <code>FALSE</code> and <code>UNKNOWN</code>.
+        </p>
+
+        <div data-anim="anim-tsql-m3-3vl"></div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">How many rows does <code>SELECT shipment_id FROM dbo.Shipments WHERE region &lt;&gt; 'East';</code> return?</p>
+          <div class="predict-options" role="group" aria-label="Inequality with NULL prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Rows 202 and 205 evaluate FALSE ('East'), and rows 203 and 206 evaluate UNKNOWN (NULL), leaving 4 rows (201, 204, 207, 208).">4 rows (201, 204, 207, 208)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="6 rows would include rows 203 and 206, which have NULL in region. Comparing NULL with <> returns UNKNOWN, so WHERE drops them.">6 rows (every row except 202 and 205)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Only comparing directly to NULL produces zero rows across the whole table. Known values like 'West' and 'South' still evaluate TRUE.">0 rows</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Test Missing Values Explicitly</span>
+          <p>
+            Before writing <code>&lt;&gt;</code> on any nullable column, ask whether missing rows belong in your result. If they do, add <code>OR region IS NULL</code> (or use <code>IS DISTINCT FROM</code>, covered in Lesson 3.3).
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            <code>NULL</code> is a marker for a missing or unknown value, distinct from <code>0</code>, <code>''</code>, and placeholder text like <code>'N/A'</code>. Comparing anything against <code>NULL</code> with <code>=</code> or <code>&lt;&gt;</code> yields <code>UNKNOWN</code>, which <code>WHERE</code> drops silently. Always use <code>IS NULL</code> and <code>IS NOT NULL</code> to test whether a marker is present.
+          </p>
+          <p>
+            So far you have evaluated only one predicate at a time. In real queries, nullable comparisons get combined with <code>AND</code>, <code>OR</code>, <code>NOT</code>, and <code>NOT IN</code>. Lesson 3.2 builds the full truth table for how <code>UNKNOWN</code> behaves inside compound logic.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>NULL</strong>: A marker representing a missing, unknown, or not-applicable cell, distinct from <code>0</code>, <code>''</code>, or any text string.</li>
+                <li><strong>Nullability (NULL / NOT NULL)</strong>: Column definition controlling whether missing markers are permitted in that column.</li>
+                <li><strong>IS NULL / IS NOT NULL</strong>: Standard predicates that inspect whether a cell holds the <code>NULL</code> marker and always return <code>TRUE</code> or <code>FALSE</code>.</li>
+                <li><strong>UNKNOWN</strong>: The third logical outcome produced when a standard comparison operator involves <code>NULL</code>.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-3-1">
+          <div class="quick-check-head">
+            <h2 id="qc-3-1">Quick Check · 3.1</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="NULL = NULL evaluates to UNKNOWN, not TRUE, so the WHERE filter keeps zero rows.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">What happens when you run <code>SELECT * FROM dbo.Shipments WHERE carrier = NULL;</code>?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 3.1 Question 1</legend>
+              <label class="quiz-option" data-feedback="SQL accepts = NULL syntactically without raising an error."><input type="radio" name="m31-q1" value="a"> SQL Server throws a syntax error</label>
+              <label class="quiz-option"><input type="radio" name="m31-q1" value="b"> It returns zero rows because the comparison evaluates to UNKNOWN</label>
+              <label class="quiz-option" data-feedback="Rows 204 and 206 are returned only by WHERE carrier IS NULL."><input type="radio" name="m31-q1" value="c"> It returns rows 204 and 206</label>
+              <label class="quiz-option" data-feedback="Equality with NULL never matches every row."><input type="radio" name="m31-q1" value="d"> It returns all 8 rows</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Use IS NULL to match rows where carrier is missing."
+            data-wrong-hint="Use the two-word SQL predicate built for testing missing values.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Fill the blanks to find shipments missing a <code>carrier</code>.</p>
+            <div class="fill-code">SELECT shipment_id, customer
+FROM dbo.Shipments
+WHERE carrier <button type="button" class="fill-slot" data-blank="0" data-answer="IS"></button> <button type="button" class="fill-slot" data-blank="1" data-answer="NULL"></button>;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="=">=</button>
+              <button type="button" class="fill-chip" data-token="NULL">NULL</button>
+              <button type="button" class="fill-chip" data-token="IS">IS</button>
+              <button type="button" class="fill-chip" data-token="''">''</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="index.html"><span class="pager-dir">Previous</span><span class="pager-title">Module 3 Overview</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-3-1" href="02-three-valued-logic.html"><span class="pager-dir">Next</span><span class="pager-title">3.2 Three-Valued Logic</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/animations.js"></script>
+  <script src="../../animations.js"></script>
+</body>
+</html>

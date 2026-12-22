@@ -68,16 +68,16 @@ INSERT INTO raw_vendor_items (row_id, raw_sku, vendor_email, raw_price_text) VAL
   },
   hints: [
     {
-      title: "Hint 1 — Stage the cleanup in a CTE first",
-      body: "Normalize UPPER(TRIM(raw_sku)), LOWER(TRIM(vendor_email)), and REPLACE(REPLACE(TRIM(raw_price_text), '$', ''), ',', '') in a first CTE so your delimiter indexes are calculated once against clean strings."
+      title: "Hint 1 · Stage the cleanup in a CTE first",
+      body: "Normalize `UPPER(TRIM(raw_sku))`, `LOWER(TRIM(vendor_email))`, and `REPLACE(REPLACE(TRIM(raw_price_text), '$', ''), ',', '')` in a **first CTE** so your delimiter indexes are calculated once against clean strings."
     },
     {
-      title: "Hint 2 — Splitting 2-segment vs 3-segment SKUs",
-      body: "Find the first hyphen (p1), take the remainder after p1, then search for a second hyphen (p2) inside that remainder. If p2 > 0, split into item_code and market_code; otherwise item_code is the whole remainder and market_code is 'UNSPECIFIED'."
+      title: "Hint 2 · Splitting 2-segment vs 3-segment SKUs",
+      body: "Find the first hyphen (`p1`), take the remainder after `p1`, then search for a second hyphen (`p2`) inside that remainder. If `p2 > 0`, split into `item_code` and `market_code`; otherwise `item_code` is the whole remainder and `market_code` is `'UNSPECIFIED'`."
     },
     {
-      title: "Hint 3 — Safe numeric parsing across SQL dialects",
-      body: "Use TRY_CAST(... AS DECIMAL(10,2)) in SQL Server/DuckDB, or guard with a regex/CASE check before CAST in PostgreSQL/SQLite so 'N/A', 'TBD', and '' resolve cleanly to NULL."
+      title: "Hint 3 · Safe numeric parsing across SQL dialects",
+      body: "Use `TRY_CAST(... AS DECIMAL(10,2))` in *SQL Server/DuckDB*, or guard with a regex/`CASE` check before `CAST` in *PostgreSQL/SQLite* so `'N/A'`, `'TBD'`, and `''` resolve cleanly to `NULL`."
     }
   ]
 });

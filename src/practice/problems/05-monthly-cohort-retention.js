@@ -54,16 +54,16 @@ window.LM_PRACTICE.register({
   },
   hints: [
     {
-      title: "Hint 1 — Preventing customer count inflation",
-      body: "Customer 2 has two PAID invoices in 2024-11 and Customer 9 has two PAID invoices in 2025-01. Joining customers to invoices multiplies rows, so COUNT(DISTINCT c.customer_id) is required for cohort_customers, month0_paid_customers, and month1_paid_customers."
+      title: "Hint 1 · Preventing customer count inflation",
+      body: "Customer `2` has two `PAID` invoices in `2024-11` and Customer `9` has two `PAID` invoices in `2025-01`. Joining customers to invoices multiplies rows, so **`COUNT(DISTINCT c.customer_id)` is required** for `cohort_customers`, `month0_paid_customers`, and `month1_paid_customers`."
     },
     {
-      title: "Hint 2 — Clean year-boundary month offsets",
-      body: "Normalize each customer's signup_date to the first of the month (m0) and compute m1 = m0 + 1 month using native calendar functions (DATEADD(MONTH, 1, m0), m0 + INTERVAL '1 month', or DATE(m0, '+1 month')). Compare i.billing_month directly against m0 and m1."
+      title: "Hint 2 · Clean year-boundary month offsets",
+      body: "Normalize each customer's `signup_date` to the first of the month (`m0`) and compute `m1 = m0 + 1 month` using native calendar functions (`DATEADD(MONTH, 1, m0)`, `m0 + INTERVAL '1 month'`, or `DATE(m0, '+1 month')`). Compare `i.billing_month` directly against `m0` and `m1`."
     },
     {
-      title: "Hint 3 — Conditional DISTINCT counts",
-      body: "Use COUNT(DISTINCT CASE WHEN i.billing_month = c.m1 THEN c.customer_id END) so customers who only paid in month 0 or reactivated in month 2 (like Customer 2 in 2025-01) do not inflate month-1 metrics."
+      title: "Hint 3 · Conditional DISTINCT counts",
+      body: "Use `COUNT(DISTINCT CASE WHEN i.billing_month = c.m1 THEN c.customer_id END)` so customers who only paid in *month 0* or reactivated in *month 2* (like Customer `2` in `2025-01`) do not inflate month-1 metrics."
     }
   ]
 });

@@ -5,130 +5,81 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
-  <title>Courses</title>
+  <title>Courses · xenon</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='14' font-weight='700' fill='%23ffffff'%3EXe%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body data-platform-catalog="true" data-root=".">
   <main id="main-content" class="hub-main">
-    <section class="hub-hero" aria-labelledby="library-title">
-      <div class="hub-hero-top">
-        <div class="hub-hero-copy">
-          <h1 id="library-title">Courses</h1>
-          <p class="lede">
-            Structured technical courses with focused lessons, interactive walkthroughs, and self-checks.
-          </p>
-        </div>
-      </div>
-
-      <div class="hub-progress-strip" aria-label="Overall progress">
-        <div>
-          <div class="hub-progress-summary">
-            <strong>Overall Progress</strong>
-            <span class="hub-progress-stats">
-              <span data-platform-units>0/45</span> units ·
-              <span data-platform-courses></span> ·
-              <span data-platform-pct>0%</span>
-            </span>
-          </div>
-          <div class="meter-track" aria-hidden="true">
-            <div class="meter-fill" data-platform-meter></div>
-          </div>
-        </div>
+    <section class="hub-hero is-compact" aria-labelledby="library-title">
+      <div class="hub-hero-copy">
+        <h1 id="library-title">Courses</h1>
+        <p class="lede">Structured paths to build strong foundations and sharpen your skills at your own pace.</p>
       </div>
     </section>
 
     <section aria-labelledby="tracks-heading">
       <h2 id="tracks-heading" class="sr-only">Available courses</h2>
 
+      <div class="hub-controls courses-controls" role="region" aria-label="Search and filter courses">
+        <label class="ptoolbar-search">
+          <span data-icon-slot="i-search" aria-hidden="true"></span>
+          <input type="search" data-course-search placeholder="Search courses..." aria-label="Search courses">
+        </label>
+        <div class="filter-group" role="group" aria-label="Filter courses">
+          <button type="button" class="filter-btn" data-course-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="filter-btn" data-course-filter="in-progress" aria-pressed="false">In progress</button>
+          <button type="button" class="filter-btn" data-course-filter="completed" aria-pressed="false">Completed</button>
+        </div>
+      </div>
+
       <div class="course-grid">
         <!-- Course 1: T-SQL Fundamentals -->
-        <article class="course-card" data-course="tsql-fundamentals">
+        <article class="course-card is-minimal" data-course="tsql-fundamentals">
           <header class="course-card-head">
-            <div class="course-card-topline">
-              <span class="unit-meta-pill">Querying &amp; Relational Logic</span>
-              <span class="status-tag is-ready" data-course-badge>7 of 12 Modules Live</span>
-            </div>
             <h3 class="course-card-title">
               <a href="modules/tsql-fundamentals/index.html">T-SQL Fundamentals</a>
             </h3>
+            <span class="course-card-meta" data-course-count>10 chapters</span>
+            <p class="course-card-overview">Querying, filtering, joins, subqueries, window functions, and SQL Server essentials.</p>
           </header>
 
-          <div class="course-card-body">
-            <p>
-              Build deep relational intuition from set theory, three-valued logic, and logical query processing through joins, subqueries, window functions, and programmable SQL Server 2022 objects.
-            </p>
-            <ul class="course-tag-row" aria-label="T-SQL Fundamentals highlights">
-              <li class="course-tag">12 Chapters</li>
-              <li class="course-tag">19 Interactive Labs</li>
-              <li class="course-tag">SQL Server 2022</li>
-              <li class="course-tag">Guided T-SQL Exercises</li>
-            </ul>
-          </div>
-
-          <div class="course-card-progress" aria-label="T-SQL Fundamentals progress">
-            <div class="course-card-stats">
-              <span data-course-units>0/38 active units</span>
-              <span data-course-chapters>0/12 chapters mastered</span>
-              <strong data-course-pct>0%</strong>
+          <div class="course-card-ring-row" aria-label="T-SQL Fundamentals progress">
+            <div class="course-ring-wrap">
+              <span data-course-ring></span>
+              <span class="course-ring-pct" data-course-pct>0%</span>
             </div>
-            <div class="meter-track" aria-hidden="true">
-              <div class="meter-fill" data-course-meter></div>
+            <div class="course-time-meta">
+              <span class="course-time-left" data-course-time-left>-- min left</span>
             </div>
+            <span class="card-chevron" data-card-chevron aria-hidden="true"></span>
           </div>
-
-          <footer class="course-card-footer">
-            <a class="btn btn-primary btn-sm" href="modules/tsql-fundamentals/chapters/ch01/index.html" data-course-resume>Start Chapter 1</a>
-            <a class="btn btn-sm" href="modules/tsql-fundamentals/index.html">View syllabus<span class="sr-only"> for T-SQL Fundamentals</span></a>
-          </footer>
         </article>
 
         <!-- Course 2: Fundamentals of Data Engineering -->
-        <article class="course-card" data-course="fundamentals-of-data-engineering">
+        <article class="course-card is-minimal" data-course="fundamentals-of-data-engineering">
           <header class="course-card-head">
-            <div class="course-card-topline">
-              <span class="unit-meta-pill">Systems &amp; Architecture</span>
-              <span class="status-tag is-ready" data-course-badge>2 of 11 Modules Live</span>
-            </div>
             <h3 class="course-card-title">
               <a href="modules/fundamentals-of-data-engineering/index.html">Fundamentals of Data Engineering</a>
             </h3>
+            <span class="course-card-meta" data-course-count>11 chapters</span>
+            <p class="course-card-overview">Planning and building data systems across generation, storage, ingestion, transformation, and serving.</p>
           </header>
 
-          <div class="course-card-body">
-            <p>
-              Plan and engineer resilient, technology-agnostic data systems across the entire data lifecycle—generation, storage, ingestion, transformation, serving, and the six foundational undercurrents.
-            </p>
-            <ul class="course-tag-row" aria-label="Fundamentals of Data Engineering highlights">
-              <li class="course-tag">11 Chapters</li>
-              <li class="course-tag">Architecture Simulators</li>
-              <li class="course-tag">Lifecycle &amp; Undercurrents</li>
-              <li class="course-tag">Applied Case Studies</li>
-            </ul>
-          </div>
-
-          <div class="course-card-progress" aria-label="Fundamentals of Data Engineering progress">
-            <div class="course-card-stats">
-              <span data-course-units>0/7 active units</span>
-              <span data-course-chapters>0/11 chapters mastered</span>
-              <strong data-course-pct>0%</strong>
+          <div class="course-card-ring-row" aria-label="Fundamentals of Data Engineering progress">
+            <div class="course-ring-wrap">
+              <span data-course-ring></span>
+              <span class="course-ring-pct" data-course-pct>0%</span>
             </div>
-            <div class="meter-track" aria-hidden="true">
-              <div class="meter-fill" data-course-meter></div>
+            <div class="course-time-meta">
+              <span class="course-time-left" data-course-time-left>-- min left</span>
             </div>
+            <span class="card-chevron" data-card-chevron aria-hidden="true"></span>
           </div>
-
-          <footer class="course-card-footer">
-            <a class="btn btn-primary btn-sm" href="modules/fundamentals-of-data-engineering/chapters/ch01/index.html" data-course-resume>Start Chapter 1</a>
-            <a class="btn btn-sm" href="modules/fundamentals-of-data-engineering/index.html">View syllabus<span class="sr-only"> for Fundamentals of Data Engineering</span></a>
-          </footer>
         </article>
       </div>
+      <p class="practice-empty" data-course-empty hidden>No courses match your current search or filter.</p>
     </section>
-
-    <footer class="colophon">
-      <p>xenon</p>
-    </footer>
   </main>
 
   <script src="assets/js/courses.js"></script>
