@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>1.3 Aliases, Expressions, and DISTINCT | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch01" data-unit="unit-1-3" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-3">
+        <div class="unit-meta-line"><span>~8 min read</span></div>
+        <h1 id="h-unit-1-3">Aliases, Expressions, and DISTINCT</h1>
+
+        <p class="lede">
+          This lesson covers naming calculated columns with aliases, how the missing-comma syntax trap behaves, and removing duplicate rows across all projected columns with <code>DISTINCT</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. Naming Calculated Columns with Aliases</h2>
+        <p>
+          In Lesson 1.2 you filtered on the calculation <code>qty * unit_price</code>. When you put a <strong>scalar expression</strong> like that inside <code>SELECT</code>, the output column has no name unless you assign it an <strong>alias</strong>.
+        </p>
+        <p>
+          T-SQL accepts three valid aliasing forms, shown below.
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-alias-styles" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-alias-styles">Three Valid Column Aliasing Forms in T-SQL</caption>
+            <thead>
+              <tr><th>Form</th><th>Syntax</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+              <tr><th><code>AS</code> form</th><td data-label="Syntax"><code>qty * unit_price AS line_total</code></td><td data-label="Notes">Standard ANSI SQL syntax supported across database engines.</td></tr>
+              <tr><th>Equals form</th><td data-label="Syntax"><code>line_total = qty * unit_price</code></td><td data-label="Notes">T-SQL specific syntax placing the name before the expression.</td></tr>
+              <tr><th>Space-separated</th><td data-label="Syntax"><code>qty * unit_price line_total</code></td><td data-label="Notes">Omits <code>AS</code>; treats the identifier immediately after as the alias.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Because the space-separated form is valid syntax, leaving out a comma between two column names does not raise a syntax error. Instead, SQL Server parses the second column name as an alias for the first.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Missing-Comma Behavior vs. Explicit AS Aliasing</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Returns 1 column (order_id values) labeled customer_name
+SELECT order_id customer_name
+FROM dbo.Orders;
+
+-- Returns 3 columns with explicit names
+SELECT order_id,
+  qty * unit_price AS line_total,
+  qty * unit_price * 0.10 AS tax_estimate
+FROM dbo.Orders;</code></pre>
+        </figure>
+
+        <p>
+          Notice the second query repeats <code>qty * unit_price</code> instead of writing <code>line_total * 0.10</code>. Just like inside <code>WHERE</code>, an alias created in <code>SELECT</code> cannot be referenced by another expression in the same <code>SELECT</code> list. We will unpack the exact reason behind both rules once you have learned the remaining query clauses.
+        </p>
+
+        <h2 class="unit-subhead">2. Removing Duplicates with DISTINCT</h2>
+        <p>
+          Once <code>SELECT</code> drops unique columns like <code>order_id</code>, identical rows can appear in the output. Unlike strict mathematical sets, SQL tables and query results are <strong>multisets</strong> (also called <em>bags</em>), meaning duplicates remain unless you explicitly remove them with <strong><code>DISTINCT</code></strong>.
+        </p>
+        <p>
+          <code>DISTINCT</code> checks the entire projected <strong>tuple</strong>, so every column listed after <code>SELECT</code> participates in deciding whether two rows match. Step through the animation below on 6 sample rows from <code>dbo.Orders</code>.
+        </p>
+
+        <div class="anim-stage" data-anim="anim-tsql-m1-distinct"></div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Deduplicating Pairs (8 Rows) and Single Column (4 Rows)</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Returns 8 unique (region, order_status) pairs out of 10 rows
+SELECT DISTINCT region, order_status
+FROM dbo.Orders;
+
+-- Returns 4 unique regions: East, North, South, West
+SELECT DISTINCT region
+FROM dbo.Orders;</code></pre>
+        </figure>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-distinct-out" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-distinct-out">Preview of Deduplicated (region, order_status) Pairs (showing 4 of 8 rows; sorted alphabetically here for readability)</caption>
+            <thead>
+              <tr><th>region</th><th>order_status</th><th>Source order_id(s)</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>East</th><td data-label="order_status">Cancelled</td><td data-label="Source order_id(s)">1005</td></tr>
+              <tr><th>East</th><td data-label="order_status">Pending</td><td data-label="Source order_id(s)">1009</td></tr>
+              <tr><th>East</th><td data-label="order_status">Shipped</td><td data-label="Source order_id(s)">1002</td></tr>
+              <tr><th>South</th><td data-label="order_status">Shipped</td><td data-label="Source order_id(s)">1004, 1008 (collapsed)</td></tr>
+              <tr><th>...</th><td colspan="2" style="color: var(--text-muted); font-style: italic;">4 more unique pairs (8 rows total; West/Shipped also collapses 1001 and 1006)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Aliasing standards and when to be cautious with DISTINCT</summary>
+          <div class="disclosure-body">
+            <ul>
+              <li><strong>Prefer <code>expr AS alias</code>:</strong> It stays portable across SQL dialects and prevents the silent missing-comma bug that turns a forgotten separator into an unexpected column rename.</li>
+              <li><strong>Diagnose duplicates before reaching for <code>DISTINCT</code>:</strong> When a multi-table query produces unexpected duplicate rows, adding <code>DISTINCT</code> can mask a missing join condition or mismatched table grain.</li>
+            </ul>
+          </div>
+        </details>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            What does <code>SELECT order_id region FROM dbo.Orders;</code> return (notice the missing comma)?
+          </p>
+          <div class="predict-options" role="group" aria-label="Missing comma prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Space-separated aliases are valid T-SQL syntax, so SQL Server does not reject the statement.">A syntax error near region</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="SQL Server parses region as an alias for order_id and returns 10 rows of numeric order IDs under the column header region.">One column named region containing the numeric order_id values</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Adjacent column names without + or CONCAT() never concatenate values.">One column concatenating order_id and region</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take: Make Aliases Explicit and DISTINCT Intentional</div>
+          <p>
+            Always write <code>AS</code> when naming expressions so missing commas become immediate syntax errors instead of silent renames. Use <code>DISTINCT</code> when the business question genuinely asks for unique combinations, not as a bandage for unexpected duplicates.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c13">
+          <h2 id="h-c13">Conclusion</h2>
+          <p>
+            Aliases give calculated expressions readable output names, and repeating the base expression avoids referencing an alias in the same <code>SELECT</code> list. Adding <code>DISTINCT</code> collapses duplicate tuples across every projected column.
+          </p>
+          <p>
+            At this point the query returns the right columns, filtered rows, and unique values, yet output row order is still unguaranteed. Lesson 1.4 covers sorting results deterministically with <code>ORDER BY</code>.
+          </p>
+
+          <details class="disclosure is-key-terms">
+            <summary>Key terms: Scalar Expression, Alias, Multiset</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Scalar expression:</strong> An expression that returns a single value per row (for example <code>qty * unit_price</code>).</li>
+                <li><strong>Alias:</strong> A temporary output name assigned to a column or calculated expression in a query result.</li>
+                <li><strong>Multiset (bag):</strong> A collection that allows duplicate rows, unlike a strict mathematical set.</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc13">
+          <div class="quick-check-head">
+            <h2 id="h-qc13">Quick Check · 1.3</h2>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="DISTINCT collapses duplicate (region, order_status) pairs, and AS assigns an explicit alias safely."
+            data-wrong-hint="Use the duplicate-removal keyword after SELECT and the standard aliasing keyword.">
+            <p class="quiz-prompt">Complete the query to return unique regions labeled <code>sales_region</code>.</p>
+            <div class="fill-code">SELECT <button type="button" class="fill-slot" data-blank="0" data-answer="DISTINCT"></button> region <button type="button" class="fill-slot" data-blank="1" data-answer="AS"></button> sales_region
+FROM dbo.Orders;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="AS">AS</button>
+              <button type="button" class="fill-chip" data-token="DISTINCT">DISTINCT</button>
+              <button type="button" class="fill-chip" data-token="UNIQUE">UNIQUE</button>
+              <button type="button" class="fill-chip" data-token="WHERE">WHERE</button>
+            </div>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="DISTINCT applies to the full tuple (region, order_status). In dbo.Orders, 2 pairs repeat (West/Shipped and South/Shipped), leaving 8 unique pairs.">
+            <p class="quiz-prompt">How many rows does <code>SELECT DISTINCT region, order_status FROM dbo.Orders;</code> return against the 10-row seed table?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 1.3 Question 2</legend>
+              <label class="quiz-option" data-feedback="4 is the number of distinct regions alone; DISTINCT applies to both region and order_status together."><input type="radio" name="qc13-2" value="a"> 4 rows (one per region)</label>
+              <label class="quiz-option" data-feedback="10 rows would be returned without DISTINCT; West/Shipped and South/Shipped each appear twice."><input type="radio" name="qc13-2" value="b"> 10 rows (all orders)</label>
+              <label class="quiz-option"><input type="radio" name="qc13-2" value="c"> 8 rows (unique <code>region</code> + <code>order_status</code> pairs)</label>
+              <label class="quiz-option" data-feedback="There are 3 distinct order_status values (Shipped, Pending, Cancelled), not 3 distinct pairs."><input type="radio" name="qc13-2" value="d"> 3 rows (one per status)</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+      </section>
+
+      <nav class="unit-pager" aria-label="Lesson navigation">
+        <a class="pager-card" href="02-filtering-with-where.html"><span class="pager-dir">Previous</span><span class="pager-title">1.2 Filtering Rows with WHERE</span></a>
+        <a class="pager-card is-next" href="04-ordering-results.html" data-complete-unit="unit-1-3"><span class="pager-dir">Next</span><span class="pager-title">1.4 Ordering Results with ORDER BY</span></a>
+      </nav>
+
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/animations.js"></script>
+  <script src="../../animations.js"></script>
+</body>
+</html>

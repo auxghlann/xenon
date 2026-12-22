@@ -47,16 +47,16 @@ window.LM_PRACTICE.register({
   },
   hints: [
     {
-      title: "Hint 1 — Single-pass conditional aggregation",
-      body: "Compute sale_count, return_count, sale_gross, return_gross, net_revenue, and net_cost in a single CTE grouped by category using SUM(CASE WHEN txn_type = ... THEN ... ELSE 0 END)."
+      title: "Hint 1 · Single-pass conditional aggregation",
+      body: "Compute `sale_count`, `return_count`, `sale_gross`, `return_gross`, `net_revenue`, and `net_cost` in a **single CTE** grouped by `category` using `SUM(CASE WHEN txn_type = ... THEN ... ELSE 0 END)`."
     },
     {
-      title: "Hint 2 — Why Accessories and Audio are excluded",
-      body: "Accessories has 4 sales but only 310.00 net_revenue (< 500.00). Audio has 750.00 net_revenue but only 2 sales (< 3). Filter both in HAVING or in the outer WHERE after the aggregation CTE."
+      title: "Hint 2 · Why Accessories and Audio are excluded",
+      body: "*Accessories* has `4` sales but only `310.00` `net_revenue` (`< 500.00`). *Audio* has `750.00` `net_revenue` but only `2` sales (`< 3`). Filter both in `HAVING` or in the outer `WHERE` after the aggregation CTE."
     },
     {
-      title: "Hint 3 — Avoid integer truncation",
-      body: "Multiply numerators by 100.0 (not integer 100) before dividing so engines that default to integer division do not truncate percentages to whole numbers."
+      title: "Hint 3 · Avoid integer truncation",
+      body: "Multiply numerators by `100.0` (*not* integer `100`) before dividing so engines that default to **integer division** do not truncate percentages to whole numbers."
     }
   ]
 });

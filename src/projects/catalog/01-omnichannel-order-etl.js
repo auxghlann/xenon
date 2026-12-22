@@ -1,4 +1,4 @@
-window.LM_PRACTICE.register({
+window.LM_PROJECTS.register({
   id: "omnichannel-order-etl",
   datasets: [
     { file: "datasets/raw_customers.csv", label: "Download raw_customers.csv", meta: "10 rows" },
@@ -78,16 +78,16 @@ window.LM_PRACTICE.register({
   },
   hints: [
     {
-      title: "Hint 1 — Window functions for deterministic deduplication",
-      body: "Rank raw_customers and raw_products with ROW_NUMBER() OVER (PARTITION BY natural_key ORDER BY updated_at DESC) = 1. For raw_orders, deduplicate on (order_id, line_number) ordered by ingested_at ASC so the original event wins."
+      title: "Hint 1 · Window functions for deterministic deduplication",
+      body: "Rank `raw_customers` and `raw_products` with `ROW_NUMBER() OVER (PARTITION BY natural_key ORDER BY updated_at DESC) = 1`. For `raw_orders`, deduplicate on `(order_id, line_number)` ordered by `ingested_at ASC` so the **original event wins**."
     },
     {
-      title: "Hint 2 — Preserving late-arriving facts",
-      body: "LEFT JOIN stg_orders to dim_product on sku, then coalesce missing keys with COALESCE(dp.product_sk, -1) and COALESCE(dp.unit_cost, 0.00). Never INNER JOIN facts to dimensions during ETL load if late arrivals are possible."
+      title: "Hint 2 · Preserving late-arriving facts",
+      body: "`LEFT JOIN` `stg_orders` to `dim_product` on `sku`, then coalesce missing keys with `COALESCE(dp.product_sk, -1)` and `COALESCE(dp.unit_cost, 0.00)`. **Never `INNER JOIN` facts to dimensions** during ETL load if late arrivals are possible."
     },
     {
-      title: "Hint 3 — Separate raw-to-fact reconciliation test",
-      body: "After loading fct_order_lines, write an audit query verifying zero NULL foreign keys, zero duplicate (order_id, line_number) keys, and exact dollar parity against deduplicated stg_orders."
+      title: "Hint 3 · Separate raw-to-fact reconciliation test",
+      body: "After loading `fct_order_lines`, write an audit query verifying zero `NULL` foreign keys, zero duplicate `(order_id, line_number)` keys, and *exact dollar parity* against deduplicated `stg_orders`."
     }
   ]
 });

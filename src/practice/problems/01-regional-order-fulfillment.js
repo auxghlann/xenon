@@ -83,12 +83,12 @@ INSERT INTO shipments (shipment_id, account_id, ship_date, status, net_amount) V
   },
   hints: [
     {
-      title: "Hint 1 — Why accounts 102 and 103 disappear",
-      body: "Placing s.status = 'DELIVERED' in the WHERE clause discards every outer-joined row where s.status is NULL, turning your LEFT JOIN into an INNER JOIN."
+      title: "Hint 1 · Why accounts 102 and 103 disappear",
+      body: "Placing `s.status = 'DELIVERED'` in the `WHERE` clause discards every outer-joined row where `s.status` is `NULL`, **silently turning your `LEFT JOIN` into an `INNER JOIN`**."
     },
     {
-      title: "Hint 2 — Predicate placement and safe counting",
-      body: "Keep a.is_active = 1 in WHERE, move s.status = 'DELIVERED' into the LEFT JOIN ... ON predicate, count s.shipment_id (not *), and wrap SUM(s.net_amount) in COALESCE(..., 0.00)."
+      title: "Hint 2 · Predicate placement and safe counting",
+      body: "Keep `a.is_active = 1` in `WHERE`, move `s.status = 'DELIVERED'` into the `LEFT JOIN ... ON` predicate, count `s.shipment_id` (*not* `*`), and wrap `SUM(s.net_amount)` in `COALESCE(..., 0.00)`."
     }
   ]
 });

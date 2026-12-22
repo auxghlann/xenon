@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>2.2 Shorthand Filters (IN, BETWEEN, LIKE) | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-2" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-2">
+        <div class="unit-meta-line"><span>~9 min read</span></div>
+        <h1 id="h-unit-2-2">Shorthand Filters (IN, BETWEEN, LIKE)</h1>
+
+        <p class="lede">
+          This lesson covers three compact filtering operators: <code>IN</code> for value lists, <code>BETWEEN</code> for inclusive ranges, and <code>LIKE</code> for basic text pattern matching with wildcards.
+        </p>
+
+        <h2 class="unit-subhead">1. Matching Value Lists with IN</h2>
+        <p>
+          In Lesson 2.1 you wrote <code>region = 'East' OR region = 'West'</code>. When checking one column against several candidate values, <strong><code>IN</code></strong> expresses the same filter cleanly as a comma-separated list (and <code>NOT IN</code> negates the list).
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · IN and NOT IN Against dbo.Orders</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Equivalent to region = 'East' OR region = 'North' (returns 4 rows)
+SELECT order_id, region
+FROM dbo.Orders
+WHERE region IN ('East', 'North')
+ORDER BY order_id;
+
+-- Excludes listed regions (returns 3 West rows: 1001, 1003, 1006)
+SELECT order_id, region
+FROM dbo.Orders
+WHERE region NOT IN ('East', 'North', 'South')
+ORDER BY order_id;</code></pre>
+        </figure>
+
+        <p>
+          Note that when a list contains missing (<code>NULL</code>) values, <code>NOT IN</code> behaves surprisingly. Module 3 covers that edge case in full once we introduce <code>NULL</code>.
+        </p>
+
+        <h2 class="unit-subhead">2. Matching Inclusive Ranges with BETWEEN</h2>
+        <p>
+          To test whether a value sits between two endpoints, <strong><code>BETWEEN low AND high</code></strong> acts as shorthand for <code>col &gt;= low AND col &lt;= high</code>. Both endpoints are <strong>inclusive</strong>, meaning values sitting right on the lower or upper boundary are kept.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 2.1 · BETWEEN Includes Both Endpoints (300 and 500)</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 156" role="img" aria-labelledby="svg-t-21 svg-d-21">
+              <title id="svg-t-21">BETWEEN Inclusive Range Diagram</title>
+              <desc id="svg-d-21">Number line from 200 to 750 showing orders between 300 and 500 inclusive, highlighting 1008 at 500.00 as included.</desc>
+
+              <line x1="60" y1="90" x2="700" y2="90" class="svg-line-subtle"/>
+              <rect x="200" y="68" width="260" height="44" rx="6" class="svg-box-ok"/>
+              <text x="330" y="54" text-anchor="middle" class="svg-title svg-text-ok">BETWEEN 300 AND 500 (inclusive)</text>
+
+              <circle cx="110" cy="90" r="6" class="svg-box"/>
+              <text x="110" y="124" text-anchor="middle" class="svg-mono-sm">240</text>
+              <text x="110" y="140" text-anchor="middle" class="svg-sub">1001</text>
+
+              <circle cx="200" cy="90" r="6" class="svg-box-ok"/>
+              <text x="200" y="124" text-anchor="middle" class="svg-mono-sm">300</text>
+              <text x="200" y="140" text-anchor="middle" class="svg-sub">lower edge</text>
+
+              <circle cx="330" cy="90" r="6" class="svg-box-ok"/>
+              <text x="330" y="124" text-anchor="middle" class="svg-mono-sm">320..420</text>
+              <text x="330" y="140" text-anchor="middle" class="svg-sub">1009, 1003, 1002, 1007</text>
+
+              <circle cx="460" cy="90" r="6" class="svg-box-ok"/>
+              <text x="460" y="124" text-anchor="middle" class="svg-mono-sm">500</text>
+              <text x="460" y="140" text-anchor="middle" class="svg-sub">1008 (kept!)</text>
+
+              <circle cx="590" cy="90" r="6" class="svg-box"/>
+              <text x="590" y="124" text-anchor="middle" class="svg-mono-sm">600</text>
+              <text x="590" y="140" text-anchor="middle" class="svg-sub">1004</text>
+
+              <circle cx="670" cy="90" r="6" class="svg-box"/>
+              <text x="670" y="124" text-anchor="middle" class="svg-mono-sm">720</text>
+              <text x="670" y="140" text-anchor="middle" class="svg-sub">1006</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Because <code>BETWEEN</code> includes both edges, always put the smaller value first (<code>BETWEEN 300 AND 500</code>, never <code>BETWEEN 500 AND 300</code>, which returns zero rows).
+          </figcaption>
+        </figure>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Inclusive Range Query (5 Matching Rows)</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Returns 5 rows: 1002 (400), 1003 (350), 1007 (420), 1008 (500), 1009 (320)
+SELECT order_id, qty * unit_price AS line_total
+FROM dbo.Orders
+WHERE qty * unit_price BETWEEN 300 AND 500
+ORDER BY order_id;</code></pre>
+        </figure>
+
+        <h2 class="unit-subhead">3. Basic Pattern Matching with LIKE</h2>
+        <p>
+          When you only know part of a text string, <strong><code>LIKE</code></strong> matches patterns using <strong>wildcard</strong> characters instead of exact equality.
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-like-cards" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-like-cards">Common T-SQL LIKE Wildcards</caption>
+            <thead>
+              <tr><th>Wildcard</th><th>Matches</th><th>Example Pattern</th><th>Matches in dbo.Orders</th></tr>
+            </thead>
+            <tbody>
+              <tr><th><code>%</code></th><td data-label="Matches">Zero or more characters</td><td data-label="Example"><code>'North%'</code></td><td data-label="Result"><code>Northwind Supply</code> (1001, 1006)</td></tr>
+              <tr><th><code>_</code></th><td data-label="Matches">Exactly one character</td><td data-label="Example"><code>'_e%'</code></td><td data-label="Result"><code>Redwood Logistics</code>, <code>Metro Foods</code></td></tr>
+              <tr><th><code>[CR]</code></th><td data-label="Matches">One character from list (T-SQL)</td><td data-label="Example"><code>'[CR]%'</code></td><td data-label="Result"><code>Crestline Medical</code>, <code>Redwood Logistics</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Pattern Matching with % and _</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Ends with 'Supply' (returns 1001 and 1006)
+SELECT order_id, customer_name
+FROM dbo.Orders
+WHERE customer_name LIKE '%Supply'
+ORDER BY order_id;
+
+-- Second letter is 'e' (returns 1004, 1008, 1010)
+SELECT order_id, customer_name
+FROM dbo.Orders
+WHERE customer_name LIKE '_e%'
+ORDER BY order_id;</code></pre>
+        </figure>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Escaping literal wildcards and choosing ranges safely</summary>
+          <div class="disclosure-body">
+            <ul>
+              <li><strong>Searching for a literal <code>%</code> or <code>_</code>:</strong> Use <code>ESCAPE '\'</code> (for example <code>WHERE note LIKE '%10\%%' ESCAPE '\'</code>) so the engine treats <code>%</code> as a plain character rather than a wildcard.</li>
+              <li><strong><code>BETWEEN</code> vs. explicit <code>&gt;=</code> / <code>&lt;</code>:</strong> Inclusive <code>BETWEEN</code> works cleanly on whole numbers. For timestamps with time-of-day fractions (covered in Module 5), explicit half-open ranges (<code>&gt;= start AND &lt; next_day</code>) prevent missing rows or grabbing midnight from the next day.</li>
+              <li><strong>Keep <code>IN</code> lists readable:</strong> Long hardcoded lists belong in a lookup table once you cover joins in Module 6.</li>
+            </ul>
+          </div>
+        </details>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            What does <code>WHERE qty * unit_price BETWEEN 500 AND 300</code> return on <code>dbo.Orders</code>?
+          </p>
+          <div class="predict-options" role="group" aria-label="Reversed BETWEEN prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server never flips BETWEEN endpoints automatically; low must come before high.">The same 5 rows as BETWEEN 300 AND 500</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="BETWEEN translates to x >= 500 AND x <= 300, which no number can satisfy, so it returns 0 rows.">0 rows because no number is both &gt;= 500 and &lt;= 300</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Reversed endpoints are valid syntax and return an empty set silently rather than raising an error.">An error saying the range is reversed</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take: Put Smaller Endpoints First</div>
+          <p>
+            Use <code>IN</code> instead of long chains of <code>OR</code>, remember both ends of <code>BETWEEN</code> are inclusive with the smaller value first, and reserve <code>LIKE</code> for partial text matches rather than exact equality.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c22">
+          <h2 id="h-c22">Conclusion</h2>
+          <p>
+            <code>IN</code> simplifies equality lists, <code>BETWEEN</code> covers inclusive ranges, and <code>LIKE</code> matches flexible text patterns with <code>%</code>, <code>_</code>, and character sets.
+          </p>
+          <p>
+            So far most examples have filtered on existing values. Next, Lesson 2.3 covers arithmetic expressions, the integer division trap, and comparing multiple values side by side with <code>GREATEST</code> and <code>LEAST</code>.
+          </p>
+
+          <details class="disclosure is-key-terms">
+            <summary>Key terms: IN, Inclusive Range, Wildcard</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong><code>IN</code> predicate:</strong> Tests whether a column matches any value inside a comma-separated list (shorthand for multiple <code>OR</code> equalities).</li>
+                <li><strong>Inclusive range:</strong> A range where both boundary endpoints are included in the match (<code>col &gt;= low AND col &lt;= high</code>).</li>
+                <li><strong>Wildcard:</strong> A placeholder character inside a <code>LIKE</code> pattern (such as <code>%</code> for any length or <code>_</code> for a single character).</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc22">
+          <div class="quick-check-head">
+            <h2 id="h-qc22">Quick Check · 2.2</h2>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="BETWEEN is inclusive on both sides, so order 1008 (500.00) is kept along with 1002, 1003, 1007, and 1009 (5 rows total).">
+            <p class="quiz-prompt">How many rows match <code>WHERE qty * unit_price BETWEEN 300 AND 500</code> on <code>dbo.Orders</code>?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 2.2 Question 1</legend>
+              <label class="quiz-option" data-feedback="4 rows leaves out order 1008 (500.00), which is included because BETWEEN includes both endpoints."><input type="radio" name="qc22-1" value="a"> 4 rows (excluding 500.00)</label>
+              <label class="quiz-option" data-feedback="Order 1004 totals 600.00 and order 1006 totals 720.00; both exceed the upper bound 500."><input type="radio" name="qc22-1" value="b"> 7 rows</label>
+              <label class="quiz-option"><input type="radio" name="qc22-1" value="c"> 5 rows (including order 1008 at 500.00)</label>
+              <label class="quiz-option" data-feedback="BETWEEN works cleanly on numeric calculations like qty * unit_price."><input type="radio" name="qc22-1" value="d"> 0 rows</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="LIKE uses _ to match exactly one leading character, followed by e, followed by % for the rest of the name."
+            data-wrong-hint="Pick the pattern-matching keyword and the pattern with a single leading underscore.">
+            <p class="quiz-prompt">Complete the filter to match customer names whose <strong>second</strong> letter is <code>e</code>.</p>
+            <div class="fill-code">WHERE customer_name <button type="button" class="fill-slot" data-blank="0" data-answer="LIKE"></button> <button type="button" class="fill-slot" data-blank="1" data-answer="'_e%'"></button>;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="'%e%'">'%e%'</button>
+              <button type="button" class="fill-chip" data-token="LIKE">LIKE</button>
+              <button type="button" class="fill-chip" data-token="'_e%'">'_e%'</button>
+              <button type="button" class="fill-chip" data-token="IN">IN</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+      </section>
+
+      <nav class="unit-pager" aria-label="Lesson navigation">
+        <a class="pager-card" href="01-compound-filters.html"><span class="pager-dir">Previous</span><span class="pager-title">2.1 Compound Filters (AND, OR, NOT)</span></a>
+        <a class="pager-card is-next" href="03-arithmetic-and-expressions.html" data-complete-unit="unit-2-2"><span class="pager-dir">Next</span><span class="pager-title">2.3 Arithmetic, Expressions, and GREATEST / LEAST</span></a>
+      </nav>
+
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

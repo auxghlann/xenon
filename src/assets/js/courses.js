@@ -10,403 +10,147 @@
     "title": "T-SQL Fundamentals",
     "icon": "db",
     "storageKey": "tsql4e_progress_v1",
-    "totalChapters": 12,
+    "totalChapters": 10,
     "chapters": [
       {
         "id": "ch01",
         "num": 1,
-        "title": "Chapter 1: Background to T-SQL",
-        "exerciseCount": 3,
-        "quizCount": 8,
+        "title": "Module 1: Querying Your First Table",
+        "estMinutes": 42,
+        "exerciseCount": 0,
+        "quizCount": 6,
         "nav": [
           {
             "id": "unit-1-1",
-            "href": "01-sql-set-theory-logic.html",
-            "label": "1.1 SQL, Set Theory & Predicate Logic",
-            "crumb": "Unit 1.1",
-            "pageLabel": "CH 01 · Unit 1.1"
+            "href": "01-tables-rows-and-select.html",
+            "label": "1.1 Tables, Rows, and Your First SELECT",
+            "crumb": "1.1 First SELECT",
+            "pageLabel": "M01 · 1.1"
           },
           {
             "id": "unit-1-2",
-            "href": "02-relational-model-3vl-normalization.html",
-            "label": "1.2 Relational Model, 3VL & Normalization",
-            "crumb": "Unit 1.2",
-            "pageLabel": "CH 01 · Unit 1.2"
+            "href": "02-filtering-with-where.html",
+            "label": "1.2 Filtering Rows with WHERE",
+            "crumb": "1.2 WHERE",
+            "pageLabel": "M01 · 1.2"
           },
           {
             "id": "unit-1-3",
-            "href": "03-sql-server-architecture.html",
-            "label": "1.3 SQL Server & Azure SQL Architecture",
-            "crumb": "Unit 1.3",
-            "pageLabel": "CH 01 · Unit 1.3"
+            "href": "03-aliases-expressions-and-distinct.html",
+            "label": "1.3 Aliases, Expressions, and DISTINCT",
+            "crumb": "1.3 Aliases & DISTINCT",
+            "pageLabel": "M01 · 1.3"
           },
           {
             "id": "unit-1-4",
-            "href": "04-tables-and-data-integrity.html",
-            "label": "1.4 Creating Tables & Data Integrity",
-            "crumb": "Unit 1.4",
-            "pageLabel": "CH 01 · Unit 1.4"
+            "href": "04-ordering-results.html",
+            "label": "1.4 Ordering Results with ORDER BY",
+            "crumb": "1.4 ORDER BY",
+            "pageLabel": "M01 · 1.4"
           },
           {
             "id": "quiz-practice",
             "href": "05-quiz-and-practice.html",
-            "label": "1.5 Knowledge Check & Practice",
-            "crumb": "Quiz & Practice",
-            "pageLabel": "CH 01 · Quiz & Practice"
+            "label": "1.5 Knowledge Check",
+            "crumb": "Knowledge Check",
+            "pageLabel": "M01 · 1.5"
           }
         ]
       },
       {
         "id": "ch02",
         "num": 2,
-        "title": "Chapter 2: Single-Table Queries",
-        "exerciseCount": 10,
-        "quizCount": 8,
+        "title": "Module 2: Filtering, Expressions, and Conditional Logic",
+        "estMinutes": 54,
+        "exerciseCount": 0,
+        "quizCount": 6,
         "nav": [
           {
-            "group": "2.1 Logical Query Processing",
-            "items": [
-              {
-                "id": "unit-2-1a",
-                "href": "01a-from-where-group-having.html",
-                "label": "2.1a FROM, WHERE, GROUP BY & HAVING",
-                "crumb": "2.1a FROM–HAVING",
-                "pageLabel": "CH 02 · 2.1a"
-              },
-              {
-                "id": "unit-2-1b",
-                "href": "01b-select-distinct-order-by.html",
-                "label": "2.1b SELECT, DISTINCT & ORDER BY",
-                "crumb": "2.1b SELECT–ORDER BY",
-                "pageLabel": "CH 02 · 2.1b"
-              }
-            ]
+            "id": "unit-2-1",
+            "href": "01-compound-filters.html",
+            "label": "2.1 Compound Filters (AND, OR, NOT)",
+            "crumb": "2.1 Compound Filters",
+            "pageLabel": "M02 · 2.1"
           },
           {
             "id": "unit-2-2",
-            "href": "02-top-offset-fetch-windows.html",
-            "label": "2.2 TOP, OFFSET-FETCH & Windows",
-            "crumb": "Unit 2.2",
-            "pageLabel": "CH 02 · Unit 2.2"
+            "href": "02-shorthand-filters.html",
+            "label": "2.2 Shorthand Filters (IN, BETWEEN, LIKE)",
+            "crumb": "2.2 IN, BETWEEN, LIKE",
+            "pageLabel": "M02 · 2.2"
           },
           {
-            "group": "2.3 Expressions, CASE & NULLs",
-            "items": [
-              {
-                "id": "unit-2-3a",
-                "href": "03a-predicates-and-operators.html",
-                "label": "2.3a Predicates & Operators",
-                "crumb": "2.3a Predicates & Operators",
-                "pageLabel": "CH 02 · 2.3a"
-              },
-              {
-                "id": "unit-2-3b",
-                "href": "03b-case-expressions.html",
-                "label": "2.3b CASE Expressions & Abbreviations",
-                "crumb": "2.3b CASE Expressions",
-                "pageLabel": "CH 02 · 2.3b"
-              },
-              {
-                "id": "unit-2-3c",
-                "href": "03c-nulls-and-distinct-predicate.html",
-                "label": "2.3c NULLs & Distinct Predicate",
-                "crumb": "2.3c NULLs & Distinct",
-                "pageLabel": "CH 02 · 2.3c"
-              },
-              {
-                "id": "unit-2-3d",
-                "href": "03d-greatest-least-all-at-once.html",
-                "label": "2.3d GREATEST, LEAST & All-at-Once",
-                "crumb": "2.3d GREATEST & All-at-Once",
-                "pageLabel": "CH 02 · 2.3d"
-              }
-            ]
+            "id": "unit-2-3",
+            "href": "03-arithmetic-and-expressions.html",
+            "label": "2.3 Arithmetic, Expressions, and GREATEST / LEAST",
+            "crumb": "2.3 Expressions",
+            "pageLabel": "M02 · 2.3"
           },
           {
-            "group": "2.4 Working with Character Data",
-            "items": [
-              {
-                "id": "unit-2-4a",
-                "href": "04a-character-types-and-collation.html",
-                "label": "2.4a Character Types & Collation",
-                "crumb": "2.4a Types & Collation",
-                "pageLabel": "CH 02 · 2.4a"
-              },
-              {
-                "id": "unit-2-4b",
-                "href": "04b-string-operators-and-functions.html",
-                "label": "2.4b String Operators & Functions",
-                "crumb": "2.4b String Functions",
-                "pageLabel": "CH 02 · 2.4b"
-              },
-              {
-                "id": "unit-2-4c",
-                "href": "04c-pattern-matching-like.html",
-                "label": "2.4c Pattern Matching with LIKE",
-                "crumb": "2.4c Pattern Matching",
-                "pageLabel": "CH 02 · 2.4c"
-              }
-            ]
+            "id": "unit-2-4",
+            "href": "04-conditional-logic-case.html",
+            "label": "2.4 Conditional Logic (CASE, IIF, CHOOSE)",
+            "crumb": "2.4 CASE & Helpers",
+            "pageLabel": "M02 · 2.4"
           },
           {
-            "group": "2.5 Working with Date & Time Data",
-            "items": [
-              {
-                "id": "unit-2-5a",
-                "href": "05a-date-time-types-literals-ranges.html",
-                "label": "2.5a Types, Literals & Date Ranges",
-                "crumb": "2.5a Types & Literals",
-                "pageLabel": "CH 02 · 2.5a"
-              },
-              {
-                "id": "unit-2-5b",
-                "href": "05b-date-time-functions-and-zones.html",
-                "label": "2.5b Date/Time Functions & Time Zones",
-                "crumb": "2.5b Functions & Zones",
-                "pageLabel": "CH 02 · 2.5b"
-              }
-            ]
-          },
-          {
-            "id": "unit-2-6",
-            "href": "06-metadata-queries.html",
-            "label": "2.6 Querying Metadata",
-            "crumb": "Unit 2.6",
-            "pageLabel": "CH 02 · Unit 2.6"
+            "id": "unit-2-5",
+            "href": "05-controlling-result-sets.html",
+            "label": "2.5 Controlling Result Sets (TOP & OFFSET-FETCH)",
+            "crumb": "2.5 TOP & Pagination",
+            "pageLabel": "M02 · 2.5"
           },
           {
             "id": "quiz-practice",
-            "href": "07-quiz-and-exercises.html",
-            "label": "2.7 Quiz & Practice Exercises (1–10)",
-            "crumb": "Quiz & Exercises",
-            "pageLabel": "CH 02 · Quiz & Exercises"
+            "href": "06-quiz-and-exercises.html",
+            "label": "2.6 Knowledge Check",
+            "crumb": "Knowledge Check",
+            "pageLabel": "M02 · 2.6"
           }
         ]
       },
       {
         "id": "ch03",
         "num": 3,
-        "title": "Chapter 3: Joins",
-        "exerciseCount": 10,
-        "quizCount": 8,
+        "title": "Module 3: Understanding NULL",
+        "estMinutes": 48,
+        "exerciseCount": 0,
+        "quizCount": 6,
         "nav": [
           {
             "id": "unit-3-1",
-            "href": "01-cross-and-inner-joins.html",
-            "label": "3.1 Cross Joins & Inner Joins",
-            "crumb": "Unit 3.1",
-            "pageLabel": "CH 03 · Unit 3.1"
+            "href": "01-why-null-breaks-equality.html",
+            "label": "3.1 Why = NULL Returns Zero Rows",
+            "crumb": "3.1 = NULL & IS NULL",
+            "pageLabel": "M03 · 3.1"
           },
           {
             "id": "unit-3-2",
-            "href": "02-composite-non-equi-multi-joins.html",
-            "label": "3.2 Composite, Non-Equi & Multi-Joins",
-            "crumb": "Unit 3.2",
-            "pageLabel": "CH 03 · Unit 3.2"
+            "href": "02-three-valued-logic.html",
+            "label": "3.2 Three-Valued Logic",
+            "crumb": "3.2 Three-Valued Logic",
+            "pageLabel": "M03 · 3.2"
           },
           {
             "id": "unit-3-3",
-            "href": "03-outer-joins.html",
-            "label": "3.3 Outer Joins & Subtle Traps",
-            "crumb": "Unit 3.3",
-            "pageLabel": "CH 03 · Unit 3.3"
+            "href": "03-replacing-and-comparing-nulls.html",
+            "label": "3.3 Replacing and Comparing NULLs",
+            "crumb": "3.3 COALESCE & NULLIF",
+            "pageLabel": "M03 · 3.3"
+          },
+          {
+            "id": "unit-3-4",
+            "href": "04-null-in-grouping-sorting-constraints.html",
+            "label": "3.4 NULL in Grouping, Sorting, and Constraints",
+            "crumb": "3.4 Grouping & Constraints",
+            "pageLabel": "M03 · 3.4"
           },
           {
             "id": "quiz-practice",
-            "href": "04-quiz-and-exercises.html",
-            "label": "3.4 Quiz & Practice Exercises (1–9)",
-            "crumb": "Unit 3.4",
-            "pageLabel": "CH 03 · Quiz & Exercises"
-          }
-        ]
-      },
-      {
-        "id": "ch04",
-        "num": 4,
-        "title": "Chapter 4: Subqueries",
-        "exerciseCount": 10,
-        "quizCount": 8,
-        "nav": [
-          {
-            "id": "unit-4-1",
-            "href": "01-self-contained-subqueries.html",
-            "label": "4.1 Self-Contained Subqueries",
-            "crumb": "Unit 4.1",
-            "pageLabel": "CH 04 · Unit 4.1"
-          },
-          {
-            "id": "unit-4-2",
-            "href": "02-correlated-subqueries-and-exists.html",
-            "label": "4.2 Correlated Subqueries & EXISTS",
-            "crumb": "Unit 4.2",
-            "pageLabel": "CH 04 · Unit 4.2"
-          },
-          {
-            "id": "unit-4-3",
-            "href": "03-previous-next-and-running-aggregates.html",
-            "label": "4.3 Previous, Next & Running Totals",
-            "crumb": "Unit 4.3",
-            "pageLabel": "CH 04 · Unit 4.3"
-          },
-          {
-            "id": "unit-4-4",
-            "href": "04-misbehaving-subqueries.html",
-            "label": "4.4 Misbehaving Subqueries",
-            "crumb": "Unit 4.4",
-            "pageLabel": "CH 04 · Unit 4.4"
-          },
-          {
-            "id": "quiz-practice",
-            "href": "05-quiz-and-exercises.html",
-            "label": "4.5 Quiz & Practice Exercises (1–10)",
-            "crumb": "Unit 4.5",
-            "pageLabel": "CH 04 · Quiz & Exercises"
-          }
-        ]
-      },
-      {
-        "id": "ch05",
-        "num": 5,
-        "title": "Chapter 5: Table Expressions",
-        "exerciseCount": 10,
-        "quizCount": 8,
-        "nav": [
-          {
-            "id": "unit-5-1",
-            "href": "01-derived-tables.html",
-            "label": "5.1 Derived Tables",
-            "crumb": "5.1 Derived Tables",
-            "pageLabel": "Unit 5.1"
-          },
-          {
-            "id": "unit-5-2",
-            "href": "02-common-table-expressions.html",
-            "label": "5.2 Common Table Expressions",
-            "crumb": "5.2 Common Table Expressions",
-            "pageLabel": "Unit 5.2"
-          },
-          {
-            "id": "unit-5-3",
-            "href": "03-views.html",
-            "label": "5.3 Views & View Options",
-            "crumb": "5.3 Views & View Options",
-            "pageLabel": "Unit 5.3"
-          },
-          {
-            "id": "unit-5-4",
-            "href": "04-inline-tvfs.html",
-            "label": "5.4 Inline Table-Valued Functions",
-            "crumb": "5.4 Inline TVFs",
-            "pageLabel": "Unit 5.4"
-          },
-          {
-            "id": "unit-5-5",
-            "href": "05-apply-operator.html",
-            "label": "5.5 The APPLY Operator",
-            "crumb": "5.5 The APPLY Operator",
-            "pageLabel": "Unit 5.5"
-          },
-          {
-            "id": "quiz-practice",
-            "href": "06-quiz-and-exercises.html",
-            "label": "5.6 Quiz & Practice Exercises (1–6)",
-            "crumb": "5.6 Quiz & Practice",
-            "pageLabel": "Unit 5.6 Quiz & Practice"
-          }
-        ]
-      },
-      {
-        "id": "ch06",
-        "num": 6,
-        "title": "Chapter 6: Set Operators",
-        "exerciseCount": 6,
-        "quizCount": 8,
-        "nav": [
-          {
-            "id": "unit-6-1",
-            "href": "01-set-operator-rules-and-union.html",
-            "label": "6.1 Rules & UNION / UNION ALL",
-            "crumb": "6.1 Rules & UNION",
-            "pageLabel": "Unit 6.1"
-          },
-          {
-            "id": "unit-6-2",
-            "href": "02-intersect-and-intersect-all.html",
-            "label": "6.2 INTERSECT & INTERSECT ALL",
-            "crumb": "6.2 INTERSECT",
-            "pageLabel": "Unit 6.2"
-          },
-          {
-            "id": "unit-6-3",
-            "href": "03-except-and-except-all.html",
-            "label": "6.3 EXCEPT & EXCEPT ALL",
-            "crumb": "6.3 EXCEPT",
-            "pageLabel": "Unit 6.3"
-          },
-          {
-            "id": "unit-6-4",
-            "href": "04-precedence-and-logical-phases.html",
-            "label": "6.4 Precedence & Logical Phases",
-            "crumb": "6.4 Precedence & Phases",
-            "pageLabel": "Unit 6.4"
-          },
-          {
-            "id": "quiz-practice",
-            "href": "05-quiz-and-exercises.html",
-            "label": "6.5 Quiz & Practice Exercises (1–6)",
-            "crumb": "6.5 Quiz & Practice",
-            "pageLabel": "Unit 6.5 Quiz & Practice"
-          }
-        ]
-      },
-      {
-        "id": "ch07",
-        "num": 7,
-        "title": "Chapter 7: T-SQL for Data Analysis",
-        "exerciseCount": 8,
-        "quizCount": 8,
-        "nav": [
-          {
-            "id": "unit-7-1",
-            "href": "01-window-functions.html",
-            "label": "7.1 Window Functions",
-            "crumb": "Unit 7.1",
-            "pageLabel": "CH 07 · Unit 7.1"
-          },
-          {
-            "id": "unit-7-2",
-            "href": "02-pivoting-data.html",
-            "label": "7.2 Pivoting Data",
-            "crumb": "Unit 7.2",
-            "pageLabel": "CH 07 · Unit 7.2"
-          },
-          {
-            "id": "unit-7-3",
-            "href": "03-unpivoting-data.html",
-            "label": "7.3 Unpivoting Data",
-            "crumb": "Unit 7.3",
-            "pageLabel": "CH 07 · Unit 7.3"
-          },
-          {
-            "id": "unit-7-4",
-            "href": "04-grouping-sets.html",
-            "label": "7.4 Grouping Sets",
-            "crumb": "Unit 7.4",
-            "pageLabel": "CH 07 · Unit 7.4"
-          },
-          {
-            "id": "unit-7-5",
-            "href": "05-time-series.html",
-            "label": "7.5 Time Series",
-            "crumb": "Unit 7.5",
-            "pageLabel": "CH 07 · Unit 7.5"
-          },
-          {
-            "id": "quiz-practice",
-            "href": "06-quiz-and-exercises.html",
-            "label": "7.6 Quiz & Practice Exercises (1–8)",
-            "crumb": "Quiz & Exercises",
-            "pageLabel": "CH 07 · Quiz & Exercises"
+            "href": "05-quiz-and-practice.html",
+            "label": "3.5 Knowledge Check",
+            "crumb": "Knowledge Check",
+            "pageLabel": "M03 · 3.5"
           }
         ]
       }
@@ -423,6 +167,7 @@
         "id": "ch01",
         "num": 1,
         "title": "Chapter 1: Data Engineering Described",
+        "estMinutes": 40,
         "exerciseCount": 5,
         "quizCount": 8,
         "nav": [
@@ -460,6 +205,7 @@
         "id": "ch02",
         "num": 2,
         "title": "Chapter 2: The Data Engineering Lifecycle",
+        "estMinutes": 45,
         "exerciseCount": 5,
         "quizCount": 8,
         "nav": [

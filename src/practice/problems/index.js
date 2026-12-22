@@ -1,6 +1,5 @@
-/* xenon Practice Problem Manifest & Lazy Loader
- * Catalog metadata lives here; full problem specs load on demand via <script>
- * so both file:// and GitHub Pages work without fetch() CORS or a build step.
+/* xenon Practice Problem Manifest & Lazy Loader (Query Problems Only)
+ * Case Studies live under src/projects/.
  */
 (function () {
   "use strict";
@@ -10,7 +9,6 @@
       id: "regional-order-fulfillment",
       num: "01",
       title: "Regional Order Fulfillment & Unmatched Accounts",
-      format: "Query",
       topic: "SQL",
       difficulty: "Easy",
       summary: "Report delivered shipment counts and revenue for every active B2B account without dropping zero-activity accounts.",
@@ -21,7 +19,6 @@
       id: "store-margin-return-audit",
       num: "02",
       title: "Store Margin & High-Return Category Audit",
-      format: "Query",
       topic: "SQL",
       difficulty: "Medium",
       summary: "Aggregate point-of-sale sales and returns into net revenue, net margin percentage, and return rate per category.",
@@ -32,7 +29,6 @@
       id: "support-ticket-sla-windows",
       num: "03",
       title: "Support Ticket Response SLA & Same-Day Escalations",
-      format: "Query",
       topic: "SQL",
       difficulty: "Medium",
       summary: "Filter March UTC timestamps cleanly, compute whole-minute first-response latency, classify SLA breaches, and detect midnight rollovers.",
@@ -43,7 +39,6 @@
       id: "vendor-sku-normalization",
       num: "04",
       title: "Dirty Catalog SKU Parsing & Contact Standardization",
-      format: "Query",
       topic: "SQL",
       difficulty: "Easy",
       summary: "Trim, normalize case, split variable-segment SKU codes, extract email domains, and safely cast dirty price strings.",
@@ -54,34 +49,11 @@
       id: "monthly-cohort-retention",
       num: "05",
       title: "Monthly Subscription Cohort Revenue & Active Renewal Rate",
-      format: "Query",
       topic: "SQL",
       difficulty: "Hard",
       summary: "Compute month-0 activation, month-1 renewal rate, and 60-day paid cohort revenue across a year boundary without join fan-out.",
       prerequisites: ["COUNT(DISTINCT)", "Calendar month arithmetic", "Multi-table LEFT JOIN"],
       file: "05-monthly-cohort-retention.js"
-    },
-    {
-      id: "omnichannel-order-etl",
-      num: "06",
-      title: "Omnichannel Order ETL: Raw Extracts to Dimensional Star Schema",
-      format: "Case Study",
-      topic: "Data Engineering",
-      difficulty: "Medium",
-      summary: "Build an end-to-end ETL pipeline from three messy raw CSV extracts into a deduplicated Kimball star schema (dim_customer, dim_product, dim_date, fct_order_lines).",
-      prerequisites: ["Staging deduplication", "Kimball grain & surrogate keys", "Late-arriving dimension handling"],
-      file: "06-omnichannel-order-etl.js"
-    },
-    {
-      id: "billing-webhook-scd2-etl",
-      num: "07",
-      title: "Event-Driven Billing ETL: Webhook Logs to SCD2 dim_account & fct_mrr_monthly",
-      format: "Case Study",
-      topic: "Data Engineering",
-      difficulty: "Hard",
-      summary: "Transform an append-only subscription webhook stream into an SCD Type 2 account history dimension and a periodic monthly MRR snapshot fact table.",
-      prerequisites: ["LEAD window intervals (SCD2)", "As-of temporal range joins", "Periodic snapshot facts"],
-      file: "07-billing-webhook-scd2-etl.js"
     }
   ];
 

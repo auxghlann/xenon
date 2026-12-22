@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>2.4 Conditional Logic (CASE, IIF, CHOOSE) | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-4" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-4">
+        <div class="unit-meta-line"><span>~9 min read</span></div>
+        <h1 id="h-unit-2-4">Conditional Logic (CASE, IIF, CHOOSE)</h1>
+
+        <p class="lede">
+          This lesson covers adding if/then-style branching inside SQL queries using searched and simple <code>CASE</code> expressions, how top-down matching picks the first true branch, and T-SQL's shorter <code>IIF</code> and <code>CHOOSE</code> helpers.
+        </p>
+
+        <h2 class="unit-subhead">1. Searched CASE: First Matching WHEN Wins</h2>
+        <p>
+          In Lesson 2.3 you calculated <code>line_total</code> for every order. Often you also want to translate numbers or codes into human-readable labels such as <code>'Large'</code>, <code>'Medium'</code>, or <code>'Small'</code>. SQL handles this with a <strong><code>CASE</code> expression</strong>, which evaluates conditions strictly from top to bottom and stops at the first branch that matches.
+        </p>
+
+        <div class="anim-stage" data-anim="anim-tsql-m2-case"></div>
+
+        <p>
+          Because SQL stops at the first match, order threshold tests from highest to lowest (<code>&gt;= 500</code> before <code>&gt;= 300</code>). If you flipped those two lines, orders <code>1004</code> and <code>1008</code> would both match <code>&gt;= 300</code> and get labeled <code>'Medium'</code> instead of <code>'Large'</code>.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Searched CASE Expression (Order Tier Classification)</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Buckets every order into Large, Medium, or Small
+SELECT order_id,
+  qty * unit_price AS line_total,
+  CASE
+    WHEN qty * unit_price &gt;= 500 THEN 'Large'
+    WHEN qty * unit_price &gt;= 300 THEN 'Medium'
+    ELSE 'Small'
+  END AS order_tier
+FROM dbo.Orders
+ORDER BY order_id;</code></pre>
+        </figure>
+
+        <h2 class="unit-subhead">2. Simple CASE: Matching One Column Against Values</h2>
+        <p>
+          When every branch checks the exact same column for equality, the <strong>simple <code>CASE</code></strong> form lets you write that column once right after <code>CASE</code>.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Simple CASE Mapping order_status</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT order_id, order_status,
+  CASE order_status
+    WHEN 'Shipped' THEN 'Closed'
+    WHEN 'Pending' THEN 'Open'
+    ELSE 'Void'
+  END AS status_bucket
+FROM dbo.Orders
+WHERE order_id &lt;= 1005
+ORDER BY order_id;</code></pre>
+        </figure>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-case-out" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-case-out">Preview of Simple CASE Output (showing 4 of 10 rows)</caption>
+            <thead>
+              <tr><th>order_id</th><th>order_status</th><th>status_bucket</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>1001</th><td data-label="order_status">Shipped</td><td data-label="status_bucket">Closed</td></tr>
+              <tr><th>1002</th><td data-label="order_status">Shipped</td><td data-label="status_bucket">Closed</td></tr>
+              <tr><th>1003</th><td data-label="order_status">Pending</td><td data-label="status_bucket">Open</td></tr>
+              <tr><th>1005</th><td data-label="order_status">Cancelled</td><td data-label="status_bucket">Void</td></tr>
+              <tr><th>...</th><td colspan="2" style="color: var(--text-muted); font-style: italic;">6 more rows in dbo.Orders</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Shorthand Helpers: IIF and CHOOSE</h2>
+        <p>
+          T-SQL also provides two compact helpers: <strong><code>IIF(condition, true_value, false_value)</code></strong> for a single two-way branch, and <strong><code>CHOOSE(index, val1, val2, ...)</code></strong> to pick an item by its 1-based position.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Two-Way IIF and 1-Based CHOOSE</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT order_id, qty,
+  IIF(qty &gt;= 4, 'Bulk', 'Standard') AS order_size,
+  CHOOSE(2, 'Low', 'Normal', 'High') AS priority_label
+FROM dbo.Orders
+WHERE order_id &lt;= 1004
+ORDER BY order_id;</code></pre>
+        </figure>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: CASE standards and missing ELSE behavior</summary>
+          <div class="disclosure-body">
+            <ul>
+              <li><strong>Prefer <code>CASE</code> over nested <code>IIF</code>:</strong> Standard ANSI <code>CASE</code> works in every SQL database and stays readable with 3 or more branches, whereas nested <code>IIF(...)</code> quickly turns brittle.</li>
+              <li><strong>Always decide what happens without <code>ELSE</code>:</strong> If no <code>WHEN</code> branch matches and you omit <code>ELSE</code>, SQL Server silently returns <code>NULL</code>. Writing an explicit <code>ELSE</code> makes unexpected values obvious.</li>
+              <li><strong><code>CASE</code> is an expression, not a control-flow statement:</strong> All <code>THEN</code> and <code>ELSE</code> results must share a compatible data type (for example, do not mix dates and free text inside the same <code>CASE</code>).</li>
+            </ul>
+          </div>
+        </details>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Suppose someone flips the branches to:<br>
+            <code>CASE WHEN qty * unit_price &gt;= 300 THEN 'Medium' WHEN qty * unit_price &gt;= 500 THEN 'Large' ELSE 'Small' END</code><br>
+            What label does order <code>1006</code> (<code>line_total = 720.00</code>) receive?
+          </p>
+          <div class="predict-options" role="group" aria-label="Flipped CASE branch prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="CASE stops at the first matching branch; it does not keep scanning for a more specific condition below."><code>'Large'</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="720.00 >= 300 is TRUE on the very first WHEN branch, so CASE returns 'Medium' immediately and never checks >= 500."><code>'Medium'</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Overlapping WHEN ranges are valid syntax in SQL Server; it silently returns the first match.">An overlapping-condition error</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take: Order CASE Branches Narrowest-to-Broadest</div>
+          <p>
+            Put the strictest thresholds at the top of a searched <code>CASE</code>, keep <code>ELSE</code> explicit, and reach for <code>CASE</code> instead of nested <code>IIF</code> whenever there are more than two outcomes.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c24">
+          <h2 id="h-c24">Conclusion</h2>
+          <p>
+            <code>CASE</code> evaluates branches top to bottom and returns the first match (or <code>ELSE</code> / <code>NULL</code> if none match). Use simple <code>CASE</code> for single-column equality mappings, searched <code>CASE</code> for ranges and compound rules, and <code>IIF</code> only for concise two-way checks.
+          </p>
+          <p>
+            You can now filter, calculate, and label rows cleanly. Next, Lesson 2.5 finishes Module 2 by limiting and paging sorted results with <code>TOP</code> and <code>OFFSET-FETCH</code>.
+          </p>
+
+          <details class="disclosure is-key-terms">
+            <summary>Key terms: Searched CASE, Simple CASE, IIF / CHOOSE</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Searched <code>CASE</code>:</strong> A <code>CASE</code> expression where each <code>WHEN</code> contains its own full boolean predicate (such as <code>&gt;= 500</code>).</li>
+                <li><strong>Simple <code>CASE</code>:</strong> A <code>CASE</code> expression that compares one expression listed after <code>CASE</code> for equality against each <code>WHEN</code> value.</li>
+                <li><strong><code>IIF</code> / <code>CHOOSE</code>:</strong> T-SQL shorthand expressions for binary conditions (<code>IIF</code>) and 1-based positional lookup (<code>CHOOSE</code>).</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc24">
+          <div class="quick-check-head">
+            <h2 id="h-qc24">Quick Check · 2.4</h2>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="When no WHEN branch matches and ELSE is omitted, a CASE expression returns NULL.">
+            <p class="quiz-prompt">What does a <code>CASE</code> expression return when no <code>WHEN</code> matches and there is no <code>ELSE</code> branch?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 2.4 Question 1</legend>
+              <label class="quiz-option" data-feedback="CASE never defaults to an empty string unless you explicitly write ELSE ''."><input type="radio" name="qc24-1" value="a"> An empty string (<code>''</code>)</label>
+              <label class="quiz-option"><input type="radio" name="qc24-1" value="b"> <code>NULL</code></label>
+              <label class="quiz-option" data-feedback="SQL Server allows omitting ELSE; it does not raise a runtime error on unmatched rows."><input type="radio" name="qc24-1" value="c"> A runtime error</label>
+              <label class="quiz-option" data-feedback="Unmatched rows are still returned with NULL in the CASE column; CASE never filters rows out."><input type="radio" name="qc24-1" value="d"> The row is dropped from the output</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="reorder"
+            data-explanation="Check the highest threshold (>= 500) before >= 300 so Large orders never get caught by Medium first."
+            data-wrong-hint="Start with CASE, list >= 500 before >= 300, and end with ELSE / END.">
+            <p class="quiz-prompt">Drag the branches so <code>500+</code> returns <code>'Large'</code>, <code>300+</code> returns <code>'Medium'</code>, and lower values return <code>'Small'</code>.</p>
+            <ol class="reorder-list" data-reorder-list>
+              <li class="reorder-item" data-order="3"><code>  WHEN qty * unit_price &gt;= 300 THEN 'Medium'</code></li>
+              <li class="reorder-item" data-order="1"><code>CASE</code></li>
+              <li class="reorder-item" data-order="4"><code>  ELSE 'Small' END AS order_tier</code></li>
+              <li class="reorder-item" data-order="2"><code>  WHEN qty * unit_price &gt;= 500 THEN 'Large'</code></li>
+            </ol>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+      </section>
+
+      <nav class="unit-pager" aria-label="Lesson navigation">
+        <a class="pager-card" href="03-arithmetic-and-expressions.html"><span class="pager-dir">Previous</span><span class="pager-title">2.3 Arithmetic, Expressions, and GREATEST / LEAST</span></a>
+        <a class="pager-card is-next" href="05-controlling-result-sets.html" data-complete-unit="unit-2-4"><span class="pager-dir">Next</span><span class="pager-title">2.5 Controlling Result Sets (TOP &amp; OFFSET-FETCH)</span></a>
+      </nav>
+
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/animations.js"></script>
+  <script src="../../animations.js"></script>
+</body>
+</html>

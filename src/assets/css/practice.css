@@ -2,26 +2,6 @@
  * Consumes base.css tokens; zero external dependencies.
  */
 
-.practice-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-  margin-block: var(--sp-4) var(--sp-5);
-}
-
-.practice-search {
-  flex: 1 1 13rem;
-  min-height: 2.2rem;
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font-family: var(--font-body);
-  font-size: 0.86rem;
-}
-
 .practice-select {
   min-height: 2.2rem;
   padding: 0.3rem 0.65rem;
@@ -31,6 +11,384 @@
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: 0.84rem;
+}
+
+/* Inline Practice Toolbar + Compact Filter Popover + Projects Grid */
+.hub-hero.is-compact {
+  margin-block-end: var(--sp-6);
+}
+
+.ptoolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-block: 0 var(--sp-5);
+}
+
+.ptoolbar-left,
+.ptoolbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.ptoolbar-left {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.ptoolbar-right {
+  flex-shrink: 0;
+}
+
+.ptoolbar-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 0 1 17rem;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background-color: var(--bg-elevated);
+  color: var(--text-muted);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.ptoolbar-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.ptoolbar-search input {
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  outline: none;
+  width: 100%;
+  min-width: 0;
+}
+
+.ptoolbar-anchor {
+  position: relative;
+}
+
+.ptoolbar-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.ptoolbar-icon-btn:hover,
+.ptoolbar-icon-btn.is-active {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ptoolbar-dot {
+  position: absolute;
+  inset-block-start: -0.22rem;
+  inset-inline-end: -0.22rem;
+  min-width: 1rem;
+  height: 1rem;
+  padding-inline: 0.25rem;
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: var(--accent-fg);
+  font-size: 0.65rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ptoolbar-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  padding-inline: var(--sp-2);
+}
+
+.ptoolbar-progress strong {
+  color: var(--text-primary);
+}
+
+/* Filter & Sort Popover */
+.pf-popover {
+  position: absolute;
+  inset-block-start: calc(100% + 0.45rem);
+  inset-inline-start: 0;
+  z-index: 45;
+  width: min(92vw, 24rem);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.pf-popover.is-compact {
+  width: 13.5rem;
+  padding: 0.35rem;
+}
+
+.pf-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.7rem var(--sp-4);
+  border-block-end: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pf-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.pf-row {
+  display: grid;
+  grid-template-columns: 6.2rem 4.8rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.pf-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.pf-op,
+.pf-val {
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+}
+
+.pf-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 0.6rem var(--sp-4);
+  border-block-start: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+}
+
+.pf-sort-opt {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.48rem 0.65rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.pf-sort-opt:hover {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.pf-sort-opt.is-active {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Projects Card Grid */
+.proj-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+  border-block-end: 1px solid var(--border-subtle);
+  margin-block-end: var(--sp-4);
+}
+
+.proj-tab {
+  position: relative;
+  padding: 0.55rem 0.1rem;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.proj-tab:hover {
+  color: var(--text-primary);
+}
+
+.proj-tab[aria-selected="true"] {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.proj-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1px;
+  height: 2px;
+  background-color: var(--accent);
+}
+
+.proj-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-block-end: var(--sp-5);
+}
+
+.proj-toolbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.proj-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--sp-5);
+}
+
+.proj-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-elevated);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
+}
+
+.proj-card:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.proj-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.proj-icon-tile {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background-color: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.proj-card-title {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.proj-card-title a {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.proj-card:hover .proj-card-title a {
+  color: var(--accent);
+}
+
+.proj-card-summary {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.proj-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-block-start: auto;
+  padding-block-start: var(--sp-1);
+}
+
+.proj-card-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding-block-start: var(--sp-2);
+  border-block-start: 1px solid var(--border-subtle);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.proj-diff.is-easy { color: var(--status-ok); }
+.proj-diff.is-medium { color: var(--status-warn); }
+.proj-diff.is-hard { color: var(--status-err); }
+
+.proj-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .practice-badge {

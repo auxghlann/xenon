@@ -13,6 +13,11 @@
   padding-inline: var(--sp-4);
   background-color: var(--bg-canvas);
   border-block-end: 1px solid var(--border-subtle);
+  transition: transform 0.22s ease;
+}
+
+body.header-hidden .topbar {
+  transform: translateY(-100%);
 }
 
 .topbar-left,
@@ -102,8 +107,20 @@ a.topbar-nav-link[aria-current="page"]::after {
 
 /* Dedicated Jakob's Law Breadcrumb Bar Below Header */
 .breadcrumb-bar {
+  position: relative;
   background-color: var(--bg-subtle);
   border-block-end: 1px solid var(--border-subtle);
+}
+
+body[data-chapter] .breadcrumb-bar {
+  position: sticky;
+  inset-block-start: var(--topbar-h);
+  z-index: 35;
+  transition: inset-block-start 0.22s ease;
+}
+
+body[data-chapter].header-hidden .breadcrumb-bar {
+  inset-block-start: 0;
 }
 
 .breadcrumb-list {
@@ -151,13 +168,13 @@ a.topbar-nav-link[aria-current="page"]::after {
   font-weight: 500;
 }
 
-/* Reading progress hairline */
+/* Reading progress hairline anchored beneath breadcrumb bar */
 .read-progress {
-  position: fixed;
-  inset-block-start: var(--topbar-h);
+  position: absolute;
+  inset-block-end: -1px;
   inset-inline: 0;
   height: 2px;
-  z-index: 39;
+  z-index: 2;
   pointer-events: none;
 }
 
@@ -166,6 +183,45 @@ a.topbar-nav-link[aria-current="page"]::after {
   width: 0%;
   background-color: var(--accent);
   transition: width 0.1s linear;
+}
+
+/* Circular SVG Progress Ring (Dashboard, Practice, Projects) */
+.progress-ring {
+  flex-shrink: 0;
+  display: block;
+}
+
+.progress-ring-track {
+  fill: none;
+  stroke: var(--border-default);
+}
+
+.progress-ring-fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.3s ease;
+}
+
+.progress-ring.is-complete .progress-ring-fill {
+  stroke: var(--status-ok);
+}
+
+/* Compact Icon-Only Utility Buttons */
+.icon-btn-sm,
+.icon-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+}
+
+.icon-btn-sm.is-copied {
+  color: var(--status-ok);
+  border-color: var(--status-ok-border);
+  background-color: var(--status-ok-bg);
 }
 
 /* ==================================================================
@@ -357,8 +413,8 @@ a.topbar-nav-link[aria-current="page"]::after {
 
 .side-rail {
   position: sticky;
-  inset-block-start: var(--topbar-h);
-  height: calc(100dvh - var(--topbar-h));
+  inset-block-start: calc(var(--topbar-h) + var(--crumb-h, 2.15rem));
+  height: calc(100dvh - var(--topbar-h) - var(--crumb-h, 2.15rem));
   overflow-y: auto;
   overflow-x: hidden;
   background-color: var(--bg-subtle);
@@ -367,7 +423,12 @@ a.topbar-nav-link[aria-current="page"]::after {
   display: flex;
   flex-direction: column;
   gap: var(--sp-5);
-  transition: opacity 0.15s ease, padding 0.2s ease;
+  transition: opacity 0.15s ease, padding 0.2s ease, inset-block-start 0.22s ease, height 0.22s ease;
+}
+
+body.header-hidden .side-rail {
+  inset-block-start: var(--crumb-h, 2.15rem);
+  height: calc(100dvh - var(--crumb-h, 2.15rem));
 }
 
 
@@ -576,66 +637,71 @@ a.topbar-nav-link[aria-current="page"]::after {
   padding: 0.36rem var(--sp-2);
 }
 
-/* Sub-lesson links inside grouped Chapter Overview stepper cards */
-.subtopic-sublinks {
-  list-style: none;
-  margin: 0.55rem 0 0;
-  padding: 0.5rem 0 0;
-  border-block-start: 1px solid var(--border-subtle);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.75rem;
-}
-
-.subtopic-sublinks li {
-  margin: 0;
-}
-
-.subtopic-sublink {
-  position: relative;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  text-decoration: none;
-}
-
-.subtopic-sublink:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-.subtopic-sublink.is-done {
-  color: var(--status-ok);
-}
-
-.subtopic-sublink .icon-check { display: none; }
-.subtopic-sublink.is-done .icon-circle { display: none; }
-.subtopic-sublink.is-done .icon-check { display: inline-block; }
-
 .rail-footer-links {
   margin-block-start: auto;
   padding-block-start: var(--sp-4);
   border-block-start: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--sp-2);
 }
 
-.rail-footer-links a {
-  padding: 0.35rem var(--sp-2);
-  border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
-  color: var(--text-secondary);
-}
-
-.rail-footer-links a:hover {
-  background-color: var(--bg-muted);
+.rail-mod-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.65rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-elevated);
   color: var(--text-primary);
   text-decoration: none;
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.rail-mod-link:hover {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.rail-mod-link.is-next {
+  justify-content: space-between;
+  text-align: right;
+}
+
+.rail-mod-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.08rem;
+}
+
+.rail-mod-text small {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rail-mod-text strong {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.rail-mod-icon {
+  flex-shrink: 0;
+  color: var(--accent);
 }
 
 .rail-scrim {

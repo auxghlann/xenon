@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>3.5 Knowledge Check | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch03" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span>~8 min</span></div>
+        <h1>Module 3 Knowledge Check</h1>
+        <p class="lede">
+          Predict output, complete missing expressions, and drag SQL clauses into order across <code>IS NULL</code>, three-valued logic, <code>COALESCE</code>, <code>NULLIF</code>, <code>IS DISTINCT FROM</code>, grouping, sorting, and constraints.
+        </p>
+      </header>
+
+      <section aria-labelledby="h-quiz">
+        <div class="quiz-summary-bar">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);">
+            <h2 id="h-quiz" style="margin: 0; font-size: 1.2rem;">6 Challenges</h2>
+            <span class="chapter-meta-line" data-quiz-score aria-live="polite">Complete all 6 items, then check.</span>
+          </div>
+          <div style="display: flex; gap: var(--sp-2);">
+            <button type="button" class="btn btn-primary btn-sm" data-quiz-grade>
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check-sm"/></svg>
+              <span>Check</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm icon-action-btn" data-quiz-reset aria-label="Reset quiz" title="Reset quiz">
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-reset"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="c"
+          data-explanation="WHERE keeps only TRUE rows. Rows 203 and 206 have NULL region, so NOT (region = 'East') evaluates to UNKNOWN and drops them, returning 4 rows.">
+          <div class="quiz-q-num">1 · Predict Output</div>
+          <p class="quiz-prompt">How many rows does this query return against the 8-row <code>dbo.Shipments</code> table?</p>
+          <figure class="code-figure" style="margin-block:0 var(--sp-4)">
+            <pre><code class="lang-tsql">SELECT shipment_id, region
+FROM dbo.Shipments
+WHERE NOT (region = 'East');</code></pre>
+          </figure>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1</legend>
+            <label class="quiz-option" data-feedback="Only 2 rows have region = 'East', which evaluate FALSE and are dropped."><input type="radio" name="m3-q1" value="a"> 2 rows</label>
+            <label class="quiz-option" data-feedback="6 rows would include NULL regions 203 and 206, which become UNKNOWN under NOT."><input type="radio" name="m3-q1" value="b"> 6 rows</label>
+            <label class="quiz-option"><input type="radio" name="m3-q1" value="c"> 4 rows (201, 204, 207, 208)</label>
+            <label class="quiz-option" data-feedback="Known non-East rows evaluate NOT (FALSE) = TRUE and still return."><input type="radio" name="m3-q1" value="d"> 0 rows</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="COALESCE picks the first non-NULL fallback value, and NULLIF prevents dividing by zero when box_count is 0."
+          data-wrong-hint="Use COALESCE to replace a NULL result and NULLIF to turn 0 into NULL.">
+          <div class="quiz-q-num">2 · Complete the Code</div>
+          <p class="quiz-prompt">Fill the blanks to compute freight per box safely and default missing results to <code>0.00</code>.</p>
+          <div class="fill-code">SELECT shipment_id,
+  <button type="button" class="fill-slot" data-blank="0" data-answer="COALESCE"></button>(freight / <button type="button" class="fill-slot" data-blank="1" data-answer="NULLIF"></button>(box_count, 0), 0.00) AS per_box
+FROM dbo.Shipments;</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="NULLIF">NULLIF</button>
+            <button type="button" class="fill-chip" data-token="ISNULL">ISNULL</button>
+            <button type="button" class="fill-chip" data-token="COALESCE">COALESCE</button>
+            <button type="button" class="fill-chip" data-token="IS">IS</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="a"
+          data-explanation="In SQL, NOT IN expands to a chain of AND comparisons. A single NULL makes every non-matching row UNKNOWN, returning 0 rows.">
+          <div class="quiz-q-num">3 · Predict Output</div>
+          <p class="quiz-prompt">What does <code>SELECT shipment_id FROM dbo.Shipments WHERE carrier NOT IN ('Apex', NULL);</code> return?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 3</legend>
+            <label class="quiz-option"><input type="radio" name="m3-q3" value="a"> 0 rows</label>
+            <label class="quiz-option" data-feedback="Swift rows still fail carrier <> NULL (UNKNOWN), so AND drops them."><input type="radio" name="m3-q3" value="b"> 3 rows (Swift shipments only)</label>
+            <label class="quiz-option" data-feedback="NULL carrier rows also evaluate UNKNOWN and are dropped."><input type="radio" name="m3-q3" value="c"> 5 rows (Swift plus NULL carriers)</label>
+            <label class="quiz-option" data-feedback="SQL accepts NULL in a NOT IN list without throwing an error."><input type="radio" name="m3-q3" value="d"> Syntax error</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="d"
+          data-explanation="GROUP BY uses distinctness, collapsing both NULL region rows into a single NULL group alongside East, North, South, and West (5 groups total).">
+          <div class="quiz-q-num">4 · Predict Output</div>
+          <p class="quiz-prompt">How many rows does <code>SELECT region, COUNT(*) FROM dbo.Shipments GROUP BY region;</code> return?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 4</legend>
+            <label class="quiz-option" data-feedback="GROUP BY does not drop NULL rows."><input type="radio" name="m3-q4" value="a"> 4 rows (NULLs excluded)</label>
+            <label class="quiz-option" data-feedback="Distinctness places both NULL rows into one group, not two separate groups."><input type="radio" name="m3-q4" value="b"> 6 rows (each NULL gets its own group)</label>
+            <label class="quiz-option" data-feedback="Repeated regions collapse into groups."><input type="radio" name="m3-q4" value="c"> 8 rows</label>
+            <label class="quiz-option"><input type="radio" name="m3-q4" value="d"> 5 rows (one NULL group plus 4 named regions)</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="IS DISTINCT FROM treats NULL as different from 'East', returning TRUE for rows 203 and 206 as well as West, South, and North."
+          data-wrong-hint="Use the null-safe comparison keywords introduced in Lesson 3.3.">
+          <div class="quiz-q-num">5 · Complete the Code</div>
+          <p class="quiz-prompt">Complete the predicate so rows where <code>region</code> is <code>NULL</code> or anything other than <code>'East'</code> are returned.</p>
+          <div class="fill-code">SELECT shipment_id, region
+FROM dbo.Shipments
+WHERE region <button type="button" class="fill-slot" data-blank="0" data-answer="IS"></button> <button type="button" class="fill-slot" data-blank="1" data-answer="DISTINCT"></button> <button type="button" class="fill-slot" data-blank="2" data-answer="FROM"></button> 'East';</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="FROM">FROM</button>
+            <button type="button" class="fill-chip" data-token="NOT">NOT</button>
+            <button type="button" class="fill-chip" data-token="IS">IS</button>
+            <button type="button" class="fill-chip" data-token="DISTINCT">DISTINCT</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="reorder"
+          data-explanation="Valid clause order is SELECT, FROM, WHERE (filter before grouping), GROUP BY, and ORDER BY."
+          data-wrong-hint="Place SELECT first, WHERE before GROUP BY, and ORDER BY last.">
+          <div class="quiz-q-num">6 · Drag to Reorder</div>
+          <p class="quiz-prompt">Drag the SQL lines into valid order to count shipments with known freight per region.</p>
+          <ol class="reorder-list" data-reorder-list>
+            <li class="reorder-item" data-order="4"><code>GROUP BY region</code></li>
+            <li class="reorder-item" data-order="2"><code>FROM dbo.Shipments</code></li>
+            <li class="reorder-item" data-order="5"><code>ORDER BY region;</code></li>
+            <li class="reorder-item" data-order="3"><code>WHERE freight IS NOT NULL</code></li>
+            <li class="reorder-item" data-order="1"><code>SELECT region, COUNT(*) AS priced_count</code></li>
+          </ol>
+        </article>
+      </section>
+
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card is-prev" href="04-null-in-grouping-sorting-constraints.html"><span class="pager-dir">Previous</span><span class="pager-title">3.4 Grouping, Sorting, and Constraints</span></a>
+        <a class="pager-card is-next" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">All Modules</span></a>
+      </nav>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

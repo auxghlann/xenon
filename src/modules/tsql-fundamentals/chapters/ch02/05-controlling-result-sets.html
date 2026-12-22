@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>2.5 Controlling Result Sets (TOP &amp; OFFSET-FETCH) | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch02" data-unit="unit-2-5" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-5">
+        <div class="unit-meta-line"><span>~9 min read</span></div>
+        <h1 id="h-unit-2-5">Controlling Result Sets (TOP &amp; OFFSET-FETCH)</h1>
+
+        <p class="lede">
+          This lesson covers limiting returned rows with <code>TOP</code>, handling tied boundary rows with <code>WITH TIES</code>, and standard SQL pagination using <code>OFFSET ... ROWS FETCH NEXT ... ROWS ONLY</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. Limiting Rows with TOP and WITH TIES</h2>
+        <p>
+          In Lesson 1.4 you sorted rows deterministically with <code>ORDER BY</code>. To return only the first few rows from that sorted result, T-SQL provides <strong><code>TOP (N)</code></strong> right after <code>SELECT</code>.
+        </p>
+        <p>
+          When the sort column has ties at the cutoff, <code>TOP (N)</code> cuts right through the tie unless you add <strong><code>WITH TIES</code></strong>. On <code>dbo.Orders</code>, orders <code>1002</code> and <code>1003</code> both fall on <code>2025-01-06</code>, so <code>TOP (2) WITH TIES</code> ordered by <code>order_date</code> returns <strong>3 rows</strong> instead of 2.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · TOP (N) vs. TOP (N) WITH TIES</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Returns top 3 highest-value orders (1006: 720, 1004: 600, 1008: 500)
+SELECT TOP (3) order_id, qty * unit_price AS line_total
+FROM dbo.Orders
+ORDER BY line_total DESC, order_id ASC;
+
+-- Returns 3 rows (1001, 1002, 1003) because 1003 ties 1002 on 2025-01-06
+SELECT TOP (2) WITH TIES order_id, order_date
+FROM dbo.Orders
+ORDER BY order_date ASC;</code></pre>
+        </figure>
+
+        <h2 class="unit-subhead">2. Standard Pagination with OFFSET-FETCH</h2>
+        <p>
+          <code>TOP</code> always starts at row 1, so it cannot skip earlier pages. Standard SQL uses <strong><code>OFFSET ... ROWS FETCH NEXT ... ROWS ONLY</code></strong> directly after <code>ORDER BY</code> to skip a fixed number of rows and return the next slice.
+        </p>
+
+        <div class="anim-stage" data-anim="anim-tsql-m2-paging"></div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Skipping 2 Rows and Fetching the Next 3</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Returns rows #3, #4, and #5 (orders 1003, 1004, 1005)
+SELECT order_id, order_date, customer_name
+FROM dbo.Orders
+ORDER BY order_date ASC, order_id ASC
+OFFSET 2 ROWS
+FETCH NEXT 3 ROWS ONLY;</code></pre>
+        </figure>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-top-vs-of" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-top-vs-of">Comparing TOP and OFFSET-FETCH</caption>
+            <thead>
+              <tr><th>Feature</th><th><code>TOP (N)</code></th><th><code>OFFSET-FETCH</code></th></tr>
+            </thead>
+            <tbody>
+              <tr><th>Standard ANSI SQL?</th><td data-label="TOP">No (T-SQL specific)</td><td data-label="OFFSET-FETCH">Yes</td></tr>
+              <tr><th>Can skip rows?</th><td data-label="TOP">No (always starts at row 1)</td><td data-label="OFFSET-FETCH">Yes (<code>OFFSET N ROWS</code>)</td></tr>
+              <tr><th>Supports <code>WITH TIES</code>?</th><td data-label="TOP">Yes</td><td data-label="OFFSET-FETCH">No</td></tr>
+              <tr><th>Supports <code>PERCENT</code>?</th><td data-label="TOP">Yes (<code>TOP (10) PERCENT</code>)</td><td data-label="OFFSET-FETCH">No</td></tr>
+              <tr><th>Requires <code>ORDER BY</code>?</th><td data-label="TOP">Optional (unless <code>WITH TIES</code>)</td><td data-label="OFFSET-FETCH">Yes (mandatory)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Pagination reliability habits</summary>
+          <div class="disclosure-body">
+            <ul>
+              <li><strong>Prefer <code>OFFSET-FETCH</code> over <code>TOP</code> for new queries:</strong> It is standard SQL, supports skipping pages cleanly, and forces you to write an explicit <code>ORDER BY</code>.</li>
+              <li><strong>Always include a unique tiebreaker in pagination:</strong> Without <code>order_id ASC</code> after <code>order_date ASC</code>, tied row <code>1002</code> or <code>1003</code> could appear on both Page 1 and Page 2 (or vanish from both).</li>
+              <li><strong>Put parentheses around <code>TOP (N)</code>:</strong> T-SQL accepts bare <code>TOP 3</code> in older queries, but <code>TOP (3)</code> is the required modern syntax for expressions and parameters.</li>
+            </ul>
+          </div>
+        </details>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            How many rows does <code>SELECT TOP (2) WITH TIES order_id, order_date FROM dbo.Orders ORDER BY order_date ASC;</code> return?
+          </p>
+          <div class="predict-options" role="group" aria-label="TOP WITH TIES prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Plain TOP (2) cuts at 2 rows, but WITH TIES includes every row sharing the cutoff value (2025-01-06).">2 rows (1001 and 1002)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Row 2 is 2025-01-06 (order 1002) and order 1003 shares the exact same date, so WITH TIES returns all 3 rows.">3 rows (1001, 1002, and 1003)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="WITH TIES only adds rows matching the final row's sort key (2025-01-06), not the whole table.">All 10 rows</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
+        <div class="callout callout-take">
+          <div class="callout-title">Practical Take: Never Page Without a Tiebreaker</div>
+          <p>
+            Every <code>OFFSET-FETCH</code> query should end its <code>ORDER BY</code> with a unique column (like the primary key). Otherwise ties can shuffle rows across page boundaries while a user clicks Next Page.
+          </p>
+        </div>
+
+        <section class="subtopic-conclusion" aria-labelledby="h-c25">
+          <h2 id="h-c25">Conclusion</h2>
+          <p>
+            Use <code>TOP (N)</code> for quick top-slice results (or <code>WITH TIES</code> when tied cutoff values belong together), and use standard <code>OFFSET ... ROWS FETCH NEXT ... ROWS ONLY</code> with a deterministic <code>ORDER BY</code> for pagination.
+          </p>
+          <p>
+            You have completed every core lesson in Module 2. Continue to 2.6 to test your skills with 6 quick questions and 4 hands-on queries on <code>dbo.Orders</code>.
+          </p>
+
+          <details class="disclosure is-key-terms">
+            <summary>Key terms: TOP, WITH TIES, OFFSET-FETCH</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong><code>TOP (N)</code>:</strong> T-SQL clause limiting output to the first <code>N</code> rows (or percentage) after ordering.</li>
+                <li><strong><code>WITH TIES</code>:</strong> Optional <code>TOP</code> modifier that includes extra rows sharing the same <code>ORDER BY</code> value as the last selected row.</li>
+                <li><strong><code>OFFSET-FETCH</code>:</strong> Standard ANSI SQL pagination extension of <code>ORDER BY</code> that skips <code>OFFSET</code> rows and returns the next <code>FETCH</code> rows.</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <section class="quick-check" aria-labelledby="h-qc25">
+          <div class="quick-check-head">
+            <h2 id="h-qc25">Quick Check · 2.5</h2>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
+            data-explanation="OFFSET-FETCH is a required extension of ORDER BY; SQL Server rejects it if ORDER BY is omitted.">
+            <p class="quiz-prompt">Which clause is mandatory whenever you write <code>OFFSET ... ROWS FETCH NEXT ... ROWS ONLY</code>?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 2.5 Question 1</legend>
+              <label class="quiz-option" data-feedback="DISTINCT is optional; you can paginate queries with or without DISTINCT."><input type="radio" name="qc25-1" value="a"> <code>DISTINCT</code></label>
+              <label class="quiz-option" data-feedback="WHERE is optional; you can paginate the whole table without filtering first."><input type="radio" name="qc25-1" value="b"> <code>WHERE</code></label>
+              <label class="quiz-option" data-feedback="TOP cannot even be combined with OFFSET-FETCH in the same query."><input type="radio" name="qc25-1" value="c"> <code>TOP</code></label>
+              <label class="quiz-option"><input type="radio" name="qc25-1" value="d"> <code>ORDER BY</code></label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="reorder"
+            data-explanation="OFFSET-FETCH directly follows ORDER BY: skip 2 rows, then fetch 3 rows (orders 1003, 1004, 1005)."
+            data-wrong-hint="Order lines as SELECT, FROM, ORDER BY, OFFSET, then FETCH.">
+            <p class="quiz-prompt">Drag the SQL lines to skip the first 2 sorted rows and fetch the next 3.</p>
+            <ol class="reorder-list" data-reorder-list>
+              <li class="reorder-item" data-order="4"><code>OFFSET 2 ROWS</code></li>
+              <li class="reorder-item" data-order="1"><code>SELECT order_id, order_date</code></li>
+              <li class="reorder-item" data-order="5"><code>FETCH NEXT 3 ROWS ONLY;</code></li>
+              <li class="reorder-item" data-order="3"><code>ORDER BY order_date ASC, order_id ASC</code></li>
+              <li class="reorder-item" data-order="2"><code>FROM dbo.Orders</code></li>
+            </ol>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <div style="display: flex; gap: var(--sp-2);">
+              <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check answers</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+            </div>
+            <span class="chapter-meta-line" data-qc-score aria-live="polite">Select answers and check.</span>
+          </div>
+        </section>
+      </section>
+
+      <nav class="unit-pager" aria-label="Lesson navigation">
+        <a class="pager-card" href="04-conditional-logic-case.html"><span class="pager-dir">Previous</span><span class="pager-title">2.4 Conditional Logic (CASE, IIF, CHOOSE)</span></a>
+        <a class="pager-card is-next" href="06-quiz-and-exercises.html" data-complete-unit="unit-2-5"><span class="pager-dir">Next</span><span class="pager-title">2.6 Knowledge Check &amp; Practice</span></a>
+      </nav>
+
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/animations.js"></script>
+  <script src="../../animations.js"></script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>3.3 Replacing and Comparing NULLs | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch03" data-unit="unit-3-3" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-3-3">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-3-3">Replacing and Comparing NULLs</h1>
+
+        <p class="lede">
+          After seeing how <code>NULL</code> spreads through expressions and drops rows under three-valued logic, the next step is handling it cleanly. This lesson covers <code>COALESCE</code>, <code>ISNULL</code>, <code>NULLIF</code>, and null-safe comparisons with <code>IS [NOT] DISTINCT FROM</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. Fallback Chains With COALESCE</h2>
+        <p>
+          In reports, dashboards, and export files, showing a blank cell often confuses readers. <code>COALESCE</code> solves that by scanning two or more expressions from left to right and returning the <strong>first non-<code>NULL</code> value</strong> it encounters. If every argument is <code>NULL</code>, it returns <code>NULL</code>.
+        </p>
+
+        <div data-anim="anim-tsql-m3-coalesce"></div>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Chaining Fallbacks With COALESCE</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT shipment_id,
+  COALESCE(carrier, region, 'Unknown') AS route_label
+FROM dbo.Shipments
+WHERE shipment_id IN (202, 204, 206)
+ORDER BY shipment_id;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>shipment_id</th><th>carrier</th><th>region</th><th>route_label</th></tr></thead>
+            <tbody>
+              <tr><td>202</td><td>Apex</td><td>East</td><td>Apex</td></tr>
+              <tr><td>204</td><td><em>NULL</em></td><td>South</td><td>South</td></tr>
+              <tr><td>206</td><td><em>NULL</em></td><td><em>NULL</em></td><td>Unknown</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">2. COALESCE vs. ISNULL</h2>
+        <p>
+          SQL Server also includes the two-argument function <code>ISNULL(expr, replacement)</code>. On the surface it looks interchangeable with <code>COALESCE</code>, but their type rules and portability differ in ways that cause subtle bugs:
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Trait</th><th>COALESCE</th><th>ISNULL</th></tr></thead>
+            <tbody>
+              <tr><td>SQL standard</td><td>Standard ANSI SQL</td><td>SQL Server specific</td></tr>
+              <tr><td>Arguments</td><td>2 or more</td><td>Exactly 2</td></tr>
+              <tr><td>Return type</td><td>Highest precedence among all inputs</td><td>Always the type of the first argument</td></tr>
+              <tr><td>Evaluation note</td><td>Translates to <code>CASE</code>; may evaluate non-deterministic first arg twice</td><td>Evaluates first argument once</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>See what happens when a short column meets a longer fallback label:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Expression (where <code>code</code> is <code>VARCHAR(5) NULL</code>)</th><th>Result Type</th><th>Returned Value</th></tr></thead>
+            <tbody>
+              <tr><td><code>ISNULL(code, 'Unknown')</code></td><td><code>VARCHAR(5)</code></td><td><code>'Unkno'</code> (silently truncated)</td></tr>
+              <tr><td><code>COALESCE(code, 'Unknown')</code></td><td><code>VARCHAR(7)</code></td><td><code>'Unknown'</code> (full string kept)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: When ISNULL is still preferred</summary>
+          <div class="disclosure-body">
+            <p>
+              Because <code>COALESCE</code> rewrites itself into a <code>CASE</code> expression internally, writing <code>COALESCE(subquery, 0)</code> evaluates the subquery twice when it returns non-<code>NULL</code>. <code>ISNULL</code> evaluates its first argument only once, which matters for expensive scalar subqueries or non-deterministic functions like <code>NEWID()</code>.
+            </p>
+          </div>
+        </details>
+
+        <h2 class="unit-subhead">3. Turning Dangerous Values Into NULL With NULLIF</h2>
+        <p>
+          <code>COALESCE</code> replaces <code>NULL</code> with a real value. <code>NULLIF(a, b)</code> does the reverse: it returns <code>NULL</code> when <code>a</code> equals <code>b</code>; otherwise it returns <code>a</code>.
+        </p>
+        <p>
+          Its most common job is protecting division against zero. In <code>dbo.Shipments</code>, row <code>204</code> has <code>box_count = 0</code>. Dividing directly by <code>box_count</code> aborts the query with a divide-by-zero error; wrapping the divisor in <code>NULLIF(box_count, 0)</code> turns <code>0</code> into <code>NULL</code> so SQL safely returns <code>NULL</code> instead of crashing.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Safe Division With NULLIF</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT shipment_id,
+  freight,
+  box_count,
+  freight / NULLIF(box_count, 0) AS freight_per_box
+FROM dbo.Shipments
+WHERE shipment_id IN (201, 204, 208)
+ORDER BY shipment_id;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>shipment_id</th><th>freight</th><th>box_count</th><th>NULLIF(box_count, 0)</th><th>freight_per_box</th></tr></thead>
+            <tbody>
+              <tr><td>201</td><td>40.00</td><td>4</td><td>4</td><td>10.00</td></tr>
+              <tr><td>204</td><td><em>NULL</em></td><td>0</td><td><em>NULL</em></td><td><em>NULL</em></td></tr>
+              <tr><td>208</td><td>40.00</td><td><em>NULL</em></td><td><em>NULL</em></td><td><em>NULL</em></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">4. Null-Safe Equality: IS [NOT] DISTINCT FROM</h2>
+        <p>
+          Earlier you saw that keeping missing rows during an inequality filter required writing <code>WHERE region &lt;&gt; 'East' OR region IS NULL</code>. When comparing two nullable columns (such as checking whether a column changed during a data update), that pattern quickly gets repetitive.
+        </p>
+        <p>
+          Standard SQL (and SQL Server 2022+) provides <code>IS DISTINCT FROM</code> and <code>IS NOT DISTINCT FROM</code>. Two values are <em>not distinct</em> when they are equal <strong>or both <code>NULL</code></strong>, and <em>distinct</em> when they differ or only one is <code>NULL</code>. Crucially, both operators always return <code>TRUE</code> or <code>FALSE</code> (never <code>UNKNOWN</code>).
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Keeping NULL Regions Without Extra OR Branches</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Returns 6 rows: includes NULL regions 203 and 206 alongside West, South, North
+SELECT shipment_id, region
+FROM dbo.Shipments
+WHERE region IS DISTINCT FROM 'East'
+ORDER BY shipment_id;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Row</th><th><code>region &lt;&gt; 'East'</code></th><th><code>region &lt;&gt; 'East' OR region IS NULL</code></th><th><code>region IS DISTINCT FROM 'East'</code></th></tr></thead>
+            <tbody>
+              <tr><td>201 (<code>'West'</code>)</td><td>Keep (TRUE)</td><td>Keep (TRUE)</td><td>Keep (TRUE)</td></tr>
+              <tr><td>202 (<code>'East'</code>)</td><td>Drop (FALSE)</td><td>Drop (FALSE)</td><td>Drop (FALSE)</td></tr>
+              <tr><td>203 (<code>NULL</code>)</td><td>Drop (UNKNOWN)</td><td>Keep (TRUE)</td><td>Keep (TRUE)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          In SQLite, the same operator is written <code>IS NOT</code> (and <code>IS</code> for <code>IS NOT DISTINCT FROM</code>). In older SQL Server versions, keep using the explicit <code>OR ... IS NULL</code> pattern.
+        </p>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Default to COALESCE and NULLIF</span>
+          <p>
+            Reach for <code>COALESCE</code> by default for portability and safe type promotion, wrap risky divisors in <code>NULLIF(divisor, 0)</code>, and use <code>IS [NOT] DISTINCT FROM</code> when comparing nullable columns directly.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            <code>COALESCE</code> returns the first non-<code>NULL</code> fallback without silently truncating like <code>ISNULL</code>, <code>NULLIF</code> turns risky values like <code>0</code> into <code>NULL</code>, and <code>IS [NOT] DISTINCT FROM</code> eliminates <code>UNKNOWN</code> from comparisons.
+          </p>
+          <p>
+            Up to now, every <code>NULL</code> rule involved predicates and functions you write explicitly. Lesson 3.4 looks at the SQL clauses and constraints that apply their own distinctness and ordering rules to <code>NULL</code> automatically.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>COALESCE</strong>: ANSI SQL function returning the first non-<code>NULL</code> argument using highest data-type precedence.</li>
+                <li><strong>ISNULL</strong>: Two-argument T-SQL function returning the first argument's exact data type, replacing it when <code>NULL</code>.</li>
+                <li><strong>NULLIF</strong>: Two-argument function returning <code>NULL</code> if both arguments are equal, otherwise returning the first argument.</li>
+                <li><strong>IS [NOT] DISTINCT FROM</strong>: Null-safe predicate treating two <code>NULL</code>s as equal (not distinct) and never returning <code>UNKNOWN</code>.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-3-3">
+          <div class="quick-check-head">
+            <h2 id="qc-3-3">Quick Check · 3.3</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="ISNULL keeps the length of the first argument (VARCHAR(3)), silently truncating 'Unknown' to 'Unk'.">
+            <div class="quiz-q-num">1 · Predict Output</div>
+            <p class="quiz-prompt">Column <code>code</code> is <code>VARCHAR(3)</code> and currently <code>NULL</code>. What does <code>ISNULL(code, 'Unknown')</code> return in SQL Server?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 3.3 Question 1</legend>
+              <label class="quiz-option" data-feedback="COALESCE returns the full 'Unknown' because it picks the widest type; ISNULL does not."><input type="radio" name="m33-q1" value="a"> <code>'Unknown'</code></label>
+              <label class="quiz-option" data-feedback="ISNULL does not raise a truncation error when shortening a replacement literal."><input type="radio" name="m33-q1" value="b"> An error saying the string is too long</label>
+              <label class="quiz-option"><input type="radio" name="m33-q1" value="c"> <code>'Unk'</code> (silently truncated to <code>VARCHAR(3)</code>)</label>
+              <label class="quiz-option" data-feedback="ISNULL replaces NULL with the second argument rather than returning NULL."><input type="radio" name="m33-q1" value="d"> <code>NULL</code></label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="reorder"
+            data-explanation="Place SELECT with COALESCE and NULLIF first, then FROM, then WHERE, then ORDER BY."
+            data-wrong-hint="Start with SELECT, keep the FROM and WHERE clauses in order, and finish with ORDER BY.">
+            <div class="quiz-q-num">2 · Drag to Reorder</div>
+            <p class="quiz-prompt">Drag the SQL lines into valid query order to return safe freight per box with a <code>0</code> fallback.</p>
+            <ol class="reorder-list" data-reorder-list>
+              <li class="reorder-item" data-order="3"><code>WHERE region IS DISTINCT FROM 'East'</code></li>
+              <li class="reorder-item" data-order="1"><code>SELECT shipment_id, COALESCE(freight / NULLIF(box_count, 0), 0) AS unit_freight</code></li>
+              <li class="reorder-item" data-order="4"><code>ORDER BY shipment_id;</code></li>
+              <li class="reorder-item" data-order="2"><code>FROM dbo.Shipments</code></li>
+            </ol>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="02-three-valued-logic.html"><span class="pager-dir">Previous</span><span class="pager-title">3.2 Three-Valued Logic</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-3-3" href="04-null-in-grouping-sorting-constraints.html"><span class="pager-dir">Next</span><span class="pager-title">3.4 Grouping, Sorting, and Constraints</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/animations.js"></script>
+  <script src="../../animations.js"></script>
+</body>
+</html>

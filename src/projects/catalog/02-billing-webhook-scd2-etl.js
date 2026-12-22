@@ -1,4 +1,4 @@
-window.LM_PRACTICE.register({
+window.LM_PROJECTS.register({
   id: "billing-webhook-scd2-etl",
   datasets: [
     { file: "datasets/raw_billing_events.csv", label: "Download raw_billing_events.csv", meta: "32 raw event rows across 10 accounts (Jan–Apr 2025)" }
@@ -45,16 +45,16 @@ window.LM_PRACTICE.register({
   },
   hints: [
     {
-      title: "Hint 1 — Constructing non-overlapping SCD2 intervals",
-      body: "After deduplicating on event_id, compute LEAD(event_ts) OVER (PARTITION BY account_id ORDER BY event_ts ASC) AS valid_to_ts. Using half-open matching (valid_from_ts <= T AND (valid_to_ts IS NULL OR T < valid_to_ts)) guarantees zero gaps and zero double-matches at boundary timestamps."
+      title: "Hint 1 · Constructing non-overlapping SCD2 intervals",
+      body: "After deduplicating on `event_id`, compute `LEAD(event_ts) OVER (PARTITION BY account_id ORDER BY event_ts ASC) AS valid_to_ts`. Using **half-open matching** (`valid_from_ts <= T AND (valid_to_ts IS NULL OR T < valid_to_ts)`) guarantees zero gaps and zero double-matches at boundary timestamps."
     },
     {
-      title: "Hint 2 — Mid-month round-trips resolve automatically",
-      body: "In March 2025, ACC-07 upgrades from Growth (150) to Enterprise (500) on Mar 14 and downgrades back to Growth (150) on Mar 20. Evaluating month-end state as of 2025-03-31T23:59:59Z selects the Mar 20 interval cleanly, so March nets out as RETAINED at 150.00."
+      title: "Hint 2 · Mid-month round-trips resolve automatically",
+      body: "In March 2025, `ACC-07` upgrades from *Growth* (`150`) to *Enterprise* (`500`) on Mar 14 and downgrades back to *Growth* (`150`) on Mar 20. Evaluating month-end state as of `'2025-03-31T23:59:59Z'` selects the Mar 20 interval cleanly, so March nets out as `RETAINED` at `150.00`."
     },
     {
-      title: "Hint 3 — Computing MRR movement with LAG",
-      body: "Once you have one row per (month_end_date, account_id) from the month-spine as-of join, compute prior_mrr_usd = LAG(active_mrr_usd) OVER (PARTITION BY account_id ORDER BY month_end_date ASC). A NULL prior_mrr_usd indicates the account's first month on the platform (NEW)."
+      title: "Hint 3 · Computing MRR movement with LAG",
+      body: "Once you have one row per `(month_end_date, account_id)` from the month-spine as-of join, compute `prior_mrr_usd = LAG(active_mrr_usd) OVER (PARTITION BY account_id ORDER BY month_end_date ASC)`. A `NULL` `prior_mrr_usd` indicates the account's first month on the platform (`NEW`)."
     }
   ]
 });

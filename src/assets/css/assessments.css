@@ -132,6 +132,170 @@
   margin-block-start: var(--sp-4);
 }
 
+/* DataCamp-Style Click-to-Fill Code Blanks */
+.fill-code {
+  font-family: var(--font-mono);
+  font-size: 0.87rem;
+  line-height: 1.95;
+  padding: var(--sp-4) var(--sp-5);
+  border: 1px solid var(--border-code);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-code);
+  color: var(--text-code);
+  overflow-x: auto;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.fill-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.5rem;
+  min-height: 1.75rem;
+  padding: 0.08rem 0.5rem;
+  margin-inline: 0.12rem;
+  border: 1.5px dashed var(--accent-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.fill-slot.is-active {
+  border-style: solid;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.fill-slot.is-filled {
+  border-style: solid;
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.fill-slot.is-ok {
+  border-color: var(--status-ok);
+  background-color: var(--status-ok-bg);
+  color: var(--status-ok);
+}
+
+.fill-slot.is-wrong {
+  border-color: var(--status-err);
+  background-color: var(--status-err-bg);
+  color: var(--status-err);
+}
+
+.fill-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-block-start: var(--sp-3);
+}
+
+.fill-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.72rem;
+  border: 1.5px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.14s ease, background-color 0.14s ease, opacity 0.14s ease;
+}
+
+.fill-chip:hover:not(:disabled) {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.fill-chip.is-used,
+.fill-chip:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Pointer-Drag Code Line Reorder (Mouse + Touch + Keyboard Arrow Fallback) */
+.reorder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.reorder-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.62rem var(--sp-4);
+  border: 1.5px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-code);
+  color: var(--text-code);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.reorder-item:hover {
+  border-color: var(--accent);
+}
+
+.reorder-item:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.reorder-item.is-dragging {
+  cursor: grabbing;
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  box-shadow: var(--shadow-sm);
+  opacity: 0.92;
+}
+
+.reorder-item.is-ok {
+  border-color: var(--status-ok);
+  background-color: var(--status-ok-bg);
+}
+
+.reorder-item.is-wrong {
+  border-color: var(--status-err);
+  background-color: var(--status-err-bg);
+}
+
+.reorder-handle {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.reorder-item code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
 .exercise-head {
   display: flex;
   flex-wrap: wrap;
@@ -453,17 +617,6 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--sp-2);
-}
-
-.qc-nav-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.qc-nav-btn:disabled {
-  opacity: 0.42;
-  cursor: not-allowed;
 }
 
 @media (max-width: 40rem) {

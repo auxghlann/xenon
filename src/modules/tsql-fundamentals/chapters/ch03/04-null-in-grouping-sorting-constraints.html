@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>3.4 NULL in Grouping, Sorting, and Constraints | T-SQL Fundamentals</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ESQL%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="tsql-fundamentals" data-storage-key="tsql4e_progress_v1" data-chapter="ch03" data-unit="unit-3-4" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-3-4">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-3-4">NULL in Grouping, Sorting, and Constraints</h1>
+
+        <p class="lede">
+          Not every part of SQL treats two <code>NULL</code>s as incomparable. This lesson shows where SQL automatically treats <code>NULL</code>s as equivalent (<code>DISTINCT</code>, <code>GROUP BY</code>, <code>UNIQUE</code>), where they sort in <code>ORDER BY</code>, and why <code>CHECK</code> constraints accept <code>UNKNOWN</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. DISTINCT and GROUP BY Collapse NULLs Together</h2>
+        <p>
+          In Lessons 3.1 and 3.2, equality (<code>=</code>) refused to match one <code>NULL</code> to another. However, <code>DISTINCT</code> and <code>GROUP BY</code> use <strong>distinctness</strong> instead of equality. That means SQL treats all <code>NULL</code> markers in the target column as belonging to the exact same bucket.
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Grouping Nullable Regions</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Both NULL region rows (203 and 206) combine into a single NULL group
+SELECT region, COUNT(*) AS shipment_count
+FROM dbo.Shipments
+GROUP BY region
+ORDER BY region;</code></pre>
+        </figure>
+
+        <p>Exact result (5 groups total):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>region</th><th>shipment_count</th></tr></thead>
+            <tbody>
+              <tr><td><em>NULL</em></td><td>2</td></tr>
+              <tr><td>East</td><td>2</td></tr>
+              <tr><td>North</td><td>1</td></tr>
+              <tr><td>South</td><td>1</td></tr>
+              <tr><td>West</td><td>2</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Likewise, <code>SELECT DISTINCT region FROM dbo.Shipments;</code> collapses both missing regions into one row, returning 5 distinct values (<code>NULL, 'East', 'North', 'South', 'West'</code>).
+        </p>
+
+        <h2 class="unit-subhead">2. Where NULLs Sort in ORDER BY</h2>
+        <p>
+          SQL Server treats <code>NULL</code> as smaller than every real value when sorting. That means <code>ORDER BY freight ASC</code> puts <code>NULL</code>s <strong>first</strong>, and <code>ORDER BY freight DESC</code> puts them <strong>last</strong>. (PostgreSQL and Oracle default to the opposite order: <code>NULLS LAST</code> for <code>ASC</code>.)
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Sorting Ascending Places NULLs First</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT shipment_id, freight
+FROM dbo.Shipments
+ORDER BY freight ASC, shipment_id ASC;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>shipment_id</th><th>freight</th></tr></thead>
+            <tbody>
+              <tr><td>204</td><td><em>NULL</em></td></tr>
+              <tr><td>207</td><td><em>NULL</em></td></tr>
+              <tr><td>203</td><td>25.00</td></tr>
+              <tr><td>206</td><td>30.00</td></tr>
+              <tr><td>201</td><td>40.00</td></tr>
+              <tr><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Emulating NULLS LAST in SQL Server</summary>
+          <div class="disclosure-body">
+            <p>
+              SQL Server does not support the <code>NULLS LAST</code> keyword. Sort by a leading <code>CASE</code> flag instead: <code>ORDER BY CASE WHEN freight IS NULL THEN 1 ELSE 0 END, freight ASC, shipment_id ASC;</code>
+            </p>
+          </div>
+        </details>
+
+        <h2 class="unit-subhead">3. UNIQUE and CHECK Constraints</h2>
+        <p>
+          Table constraints also follow rules that catch developers off guard because they behave differently from <code>WHERE</code>:
+        </p>
+        <ul>
+          <li><strong><code>UNIQUE</code> allows only one <code>NULL</code> in SQL Server</strong>: The first <code>NULL</code> succeeds, and the second fails as a duplicate. (PostgreSQL and SQLite allow multiple <code>NULL</code>s under a standard <code>UNIQUE</code> constraint.)</li>
+          <li><strong><code>CHECK</code> accepts <code>UNKNOWN</code></strong>: A <code>CHECK (freight &gt; 0)</code> constraint rejects only rows that evaluate to <code>FALSE</code> (such as <code>-5</code> or <code>0</code>). When you insert <code>freight = NULL</code>, <code>NULL &gt; 0</code> is <code>UNKNOWN</code>, so the insert succeeds unless the column is also marked <code>NOT NULL</code>.</li>
+        </ul>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Allowing multiple NULLs in a unique column</summary>
+          <div class="disclosure-body">
+            <p>
+              When an optional column (like a tracking number) must be unique only when present, use a filtered unique index in SQL Server instead of a <code>UNIQUE</code> constraint:
+              <code>CREATE UNIQUE INDEX UX_Tracking ON dbo.Shipments(tracking_code) WHERE tracking_code IS NOT NULL;</code>
+            </p>
+          </div>
+        </details>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">A table has <code>freight DECIMAL(10,2) NULL CHECK (freight &gt; 0)</code>. What happens when you insert a row with <code>freight = NULL</code>?</p>
+          <div class="predict-options" role="group" aria-label="CHECK constraint with NULL prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="CHECK fails only when the predicate is FALSE. NULL > 0 is UNKNOWN, so the insert succeeds unless the column is also NOT NULL.">The insert succeeds because UNKNOWN passes CHECK</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="WHERE keeps only TRUE, whereas CHECK rejects only FALSE. They treat UNKNOWN oppositely.">The insert fails because NULL &gt; 0 is not TRUE</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">4. Module 3 Summary Map</h2>
+        <p>Keep this single reference table in mind whenever you touch a nullable column in SQL Server:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>SQL Feature</th><th>Rule Applied</th><th>Effect on <code>NULL</code></th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>WHERE col = val</code> / <code>col &lt;&gt; val</code></td><td>Equality (keeps <code>TRUE</code>)</td><td><code>UNKNOWN</code> rows are dropped</td></tr>
+              <tr><td><code>WHERE col NOT IN (..., NULL)</code></td><td>Expanded <code>AND</code> chain</td><td>Entire query returns 0 rows</td></tr>
+              <tr><td><code>IS [NOT] DISTINCT FROM</code></td><td>Distinctness (no <code>UNKNOWN</code>)</td><td>Two <code>NULL</code>s count as equal</td></tr>
+              <tr><td><code>DISTINCT</code> / <code>GROUP BY</code></td><td>Distinctness</td><td>All <code>NULL</code>s share one group/row</td></tr>
+              <tr><td><code>ORDER BY col ASC</code></td><td>Sorting convention</td><td><code>NULL</code>s appear first in SQL Server</td></tr>
+              <tr><td><code>UNIQUE</code> constraint</td><td>SQL Server duplicate rule</td><td>Only one <code>NULL</code> permitted</td></tr>
+              <tr><td><code>CHECK</code> constraint</td><td>Rejects <code>FALSE</code> only</td><td><code>UNKNOWN</code> passes validation</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Pair NOT NULL With CHECK</span>
+          <p>
+            If a business rule forbids missing values as well as invalid ones, declare the column <code>NOT NULL</code> explicitly. Never rely on <code>CHECK (col &gt; 0)</code> alone to block <code>NULL</code>s.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            You now have the full mental model for <code>NULL</code> in single-table queries: missing markers are not values, equality drops <code>UNKNOWN</code>, 3VL short-circuits only on <code>FALSE AND</code> or <code>TRUE OR</code>, replacement functions control fallbacks and division, and distinctness governs grouping and constraints.
+          </p>
+          <p>
+            Next, test everything together on the 6 mixed challenges in Lesson 3.5.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Distinctness</strong>: Comparison rule treating two <code>NULL</code>s as equivalent; used by <code>DISTINCT</code>, <code>GROUP BY</code>, and <code>IS [NOT] DISTINCT FROM</code>.</li>
+                <li><strong>Accept-UNKNOWN rule</strong>: Constraint rule where <code>CHECK</code> rejects only <code>FALSE</code> and allows both <code>TRUE</code> and <code>UNKNOWN</code>.</li>
+                <li><strong>Filtered unique index</strong>: SQL Server index enforcing uniqueness only on rows matching a <code>WHERE</code> filter such as <code>IS NOT NULL</code>.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-3-4">
+          <div class="quick-check-head">
+            <h2 id="qc-3-4">Quick Check · 3.4</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="SQL Server UNIQUE constraints treat two NULLs as duplicates and reject the second insert.">
+            <div class="quiz-q-num">1 · SQL Server Behavior</div>
+            <p class="quiz-prompt">In SQL Server, what happens if a nullable column has a <code>UNIQUE</code> constraint and you insert two rows with <code>NULL</code>?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 3.4 Question 1</legend>
+              <label class="quiz-option" data-feedback="PostgreSQL and SQLite allow multiple NULLs; SQL Server UNIQUE allows only one."><input type="radio" name="m34-q1" value="a"> Both rows succeed because NULLs are never equal</label>
+              <label class="quiz-option"><input type="radio" name="m34-q1" value="b"> The first NULL succeeds and the second fails as a duplicate</label>
+              <label class="quiz-option" data-feedback="A UNIQUE constraint on a nullable column still permits a single NULL."><input type="radio" name="m34-q1" value="c"> Both inserts fail</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Placing CASE WHEN freight IS NULL THEN 1 ELSE 0 END first pushes NULL values after all known numbers."
+            data-wrong-hint="Use 1 for NULL rows and 0 for non-NULL rows so known freight values sort first.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Emulate <code>NULLS LAST</code> for ascending <code>freight</code> in SQL Server.</p>
+            <div class="fill-code">SELECT shipment_id, freight
+FROM dbo.Shipments
+ORDER BY CASE WHEN freight IS NULL THEN <button type="button" class="fill-slot" data-blank="0" data-answer="1"></button> ELSE <button type="button" class="fill-slot" data-blank="1" data-answer="0"></button> END, freight ASC;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="0">0</button>
+              <button type="button" class="fill-chip" data-token="1">1</button>
+              <button type="button" class="fill-chip" data-token="NULL">NULL</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="03-replacing-and-comparing-nulls.html"><span class="pager-dir">Previous</span><span class="pager-title">3.3 Replacing and Comparing NULLs</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-3-4" href="05-quiz-and-practice.html"><span class="pager-dir">Next</span><span class="pager-title">3.5 Knowledge Check</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>
