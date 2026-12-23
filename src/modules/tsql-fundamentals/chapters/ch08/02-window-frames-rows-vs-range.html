@@ -84,6 +84,29 @@ ORDER BY metric_date, metric_id;</code></pre>
           At row <code>1</code>, there are no preceding rows, so <code>mov_avg_3</code> averages just <code>100</code> and <code>centered_sum</code> sums rows <code>1</code> and <code>2</code> (<code>100 + 150 = 250</code>). At row <code>4</code>, <code>mov_avg_3</code> averages rows <code>2, 3, 4</code> (<code>(150 + 200 + 50) / 3 = 133.33</code>).
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">When you omit the frame clause and run <code>SUM(amount) OVER (ORDER BY dep_date)</code> on <code>dbo.Deposits</code>, what running total does <code>dep_id = 2</code> (<code>2026-06-02</code>, amount <code>40</code>) receive?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Deposits</caption>
+              <thead><tr><th>dep_id</th><th>dep_date</th><th>amount</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>2026-06-01</td><td>50</td></tr>
+                <tr><td>2</td><td>2026-06-02</td><td>40</td></tr>
+                <tr><td>3</td><td>2026-06-02</td><td>60</td></tr>
+                <tr><td>4</td><td>2026-06-03</td><td>30</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Default window frame on Deposits">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Without an explicit frame, SQL defaults to RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW. Tied peer dep_id 3 (60) is included: 50 + 40 + 60 = 150.">150</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="90 is returned only when you write ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW to stop strictly at physical row 2.">90</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="180 is the full table total, which includes dep_id 4 (2026-06-03) beyond the current peer date.">180</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">3. The Default Frame Trap: ROWS vs. RANGE on Tied Values</h2>
         <p>
           Whenever you write <code>ORDER BY</code> inside <code>OVER (...)</code> <strong>without</strong> specifying a frame clause, SQL automatically inserts this hidden default:
@@ -204,17 +227,6 @@ ORDER BY metric_date, metric_id;</code></pre>
         <p>
           Look at what this also means for performance and predictability: <code>ROWS</code> gives you a true row-by-row running total and avoids the extra peer comparison work SQL Server performs for <code>RANGE</code>.
         </p>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">When you omit the frame clause and write <code>SUM(revenue) OVER (PARTITION BY region ORDER BY metric_date)</code>, what value does <code>metric_id = 2</code> (North, <code>2026-04-02</code>, revenue <code>150</code>) receive?</p>
-          <div class="predict-options" role="group" aria-label="Default window frame prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. The implicit default frame is RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW, so tied peer row 3 (200) is included: 100 + 150 + 200 = 450.">450</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="250 is only returned when you explicitly write ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW.">250</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="800 is the full North partition total, which requires omitting ORDER BY or using UNBOUNDED FOLLOWING.">800</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: SQL Server limitations on RANGE and the on-disk spool</summary>

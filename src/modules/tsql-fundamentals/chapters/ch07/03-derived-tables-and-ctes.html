@@ -132,6 +132,28 @@ ORDER BY h.gross_volume DESC;</code></pre>
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">You define <code>;WITH TopBuyers AS (SELECT buyer_id FROM dbo.BuyerTotals WHERE total_spent &gt;= 500)</code>, run <code>SELECT COUNT(*) FROM TopBuyers;</code>, and then run <code>SELECT buyer_id FROM TopBuyers;</code> as a second statement right below it. What happens?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.BuyerTotals</caption>
+              <thead><tr><th>buyer_id</th><th>total_spent</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>850</td></tr>
+                <tr><td>2</td><td>300</td></tr>
+                <tr><td>3</td><td>620</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="TopBuyers CTE scope prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="A CTE exists only for the single statement immediately following its WITH block. The second SELECT fails with an invalid object name error.">The second SELECT fails with an invalid object name error</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="CTEs are not saved as temp tables or session objects; they disappear once the first statement finishes.">Both queries succeed and return 2 buyers</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server never preserves an empty CTE definition across separate statements.">The second SELECT succeeds and returns 0 rows</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <p>
           Two scoping rules apply to every CTE. First, a CTE exists for <strong>one statement only</strong>: you cannot query <code>HighVolume</code> again in a second <code>SELECT</code> below it. Second, because <code>WITH</code> can also start other T-SQL clauses, SQL Server requires any preceding statement to end with a semicolon. Prefixing <code>;WITH</code> prevents syntax errors in standalone scripts.
         </p>
@@ -270,17 +292,6 @@ OPTION (MAXRECURSION 100);</code></pre>
         <p>
           Both <code>path</code> expressions use <code>CAST(... AS VARCHAR(200))</code> because SQL Server requires the anchor and recursive columns to share the exact same data type and length. <code>OPTION (MAXRECURSION 100)</code> mirrors SQL Server's default cap of 100 recursive passes to stop accidental data cycles from looping indefinitely.
         </p>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">You define <code>WITH HighAccts AS (SELECT account_id FROM dbo.Accounts WHERE balance &gt; 10000)</code>, run <code>SELECT COUNT(*) FROM HighAccts;</code>, and immediately run <code>SELECT * FROM HighAccts;</code> right below it. What happens?</p>
-          <div class="predict-options" role="group" aria-label="CTE scope prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="A CTE is scoped strictly to the single statement immediately following its WITH block. The second SELECT fails with Invalid object name 'HighAccts'.">The second query fails with an invalid object name error</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="CTEs are not stored as temp tables or session variables; they vanish after one statement completes.">Both queries succeed and return 2 rows</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server never auto-materializes a CTE into a reusable empty table.">The second query succeeds and returns 0 rows</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: Does a CTE cache results in memory?</summary>

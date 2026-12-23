@@ -819,6 +819,7 @@
     const list = card.querySelector("[data-reorder-list]");
     if (!list) return;
     const items = () => Array.from(list.querySelectorAll(".reorder-item"));
+    const prefersReduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const initItems = items();
     initItems.forEach((el, i) => {
       el.dataset.initPos = String(i);
@@ -829,18 +830,62 @@
     });
 
     let dragEl = null;
+    let startPageY = 0;
+    let startOffsetTop = 0;
+    let settleTimer = null;
 
     function clearFeedback() {
       items().forEach((el) => el.classList.remove("is-ok", "is-wrong"));
     }
 
-    function moveItemBy(el, delta) {
+    function flipAnimate(mutate, skipEl) {
       const all = items();
-      const idx = all.indexOf(el);
-      const nextIdx = idx + delta;
-      if (nextIdx < 0 || nextIdx >= all.length) return;
-      if (delta < 0) list.insertBefore(el, all[nextIdx]);
-      else list.insertBefore(el, all[nextIdx].nextSibling);
+      const reduce = prefersReduced();
+      const firstTops = new Map();
+      if (!reduce) {
+        all.forEach((el) => {
+          if (el !== skipEl) firstTops.set(el, el.getBoundingClientRect().top);
+        });
+      }
+      const changed = mutate();
+      if (!changed || reduce) return changed;
+
+      const moved = [];
+      all.forEach((el) => {
+        if (el === skipEl) return;
+        const first = firstTops.get(el);
+        const last = el.getBoundingClientRect().top;
+        const dy = first - last;
+        if (Math.abs(dy) > 0.5) {
+          el.style.transition = "none";
+          el.style.transform = `translate3d(0, ${dy}px, 0)`;
+          moved.push(el);
+        }
+      });
+      if (!moved.length) return changed;
+      void list.offsetHeight;
+      moved.forEach((el) => {
+        el.style.transition = "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)";
+        el.style.transform = "";
+      });
+      setTimeout(() => {
+        moved.forEach((el) => {
+          if (el !== dragEl) el.style.transition = "";
+        });
+      }, 220);
+      return changed;
+    }
+
+    function moveItemBy(el, delta) {
+      flipAnimate(() => {
+        const all = items();
+        const idx = all.indexOf(el);
+        const nextIdx = idx + delta;
+        if (nextIdx < 0 || nextIdx >= all.length) return false;
+        if (delta < 0) list.insertBefore(el, all[nextIdx]);
+        else list.insertBefore(el, all[nextIdx].nextSibling);
+        return true;
+      });
       clearFeedback();
       el.focus();
     }
@@ -855,7 +900,12 @@
     list.addEventListener("pointerdown", (e) => {
       const el = e.target.closest(".reorder-item");
       if (!el || e.button > 0) return;
+      if (settleTimer) { clearTimeout(settleTimer); settleTimer = null; }
       dragEl = el;
+      startPageY = e.pageY;
+      startOffsetTop = dragEl.offsetTop;
+      dragEl.style.transition = "none";
+      dragEl.style.transform = prefersReduced() ? "" : "translate3d(0, 0, 0) scale(1.015)";
       dragEl.classList.add("is-dragging");
       try { dragEl.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       e.preventDefault();
@@ -863,33 +913,69 @@
 
     list.addEventListener("pointermove", (e) => {
       if (!dragEl) return;
-      const siblings = items().filter((x) => x !== dragEl);
-      let inserted = false;
+      const el = dragEl;
+      const dragCenter = startOffsetTop + el.offsetHeight / 2 + (e.pageY - startPageY);
+      const siblings = items().filter((x) => x !== el);
+      let targetBefore = null;
       for (const sib of siblings) {
-        const rect = sib.getBoundingClientRect();
-        if (e.clientY < rect.top + rect.height / 2) {
-          list.insertBefore(dragEl, sib);
-          inserted = true;
+        if (dragCenter < sib.offsetTop + sib.offsetHeight / 2) {
+          targetBefore = sib;
           break;
         }
       }
-      if (!inserted) list.appendChild(dragEl);
-      clearFeedback();
+      const needsMove = targetBefore
+        ? el.nextElementSibling !== targetBefore
+        : list.lastElementChild !== el;
+      if (needsMove) {
+        flipAnimate(() => {
+          if (targetBefore) list.insertBefore(el, targetBefore);
+          else list.appendChild(el);
+          return true;
+        }, el);
+        clearFeedback();
+      }
+      if (!prefersReduced()) {
+        const dy = (e.pageY - startPageY) - (el.offsetTop - startOffsetTop);
+        el.style.transform = `translate3d(0, ${dy}px, 0) scale(1.015)`;
+      }
     });
 
     const endDrag = () => {
       if (!dragEl) return;
-      dragEl.classList.remove("is-dragging");
+      const el = dragEl;
       dragEl = null;
+      el.classList.remove("is-dragging");
+      if (prefersReduced()) {
+        el.style.transition = "";
+        el.style.transform = "";
+        return;
+      }
+      el.classList.add("is-settling");
+      el.style.transition = "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)";
+      el.style.transform = "translate3d(0, 0, 0) scale(1)";
+      settleTimer = setTimeout(() => {
+        el.classList.remove("is-settling");
+        el.style.transition = "";
+        el.style.transform = "";
+        settleTimer = null;
+      }, 200);
     };
     list.addEventListener("pointerup", endDrag);
     list.addEventListener("pointercancel", endDrag);
 
     card._resetReorder = () => {
-      const sorted = items().sort((a, b) => Number(a.dataset.initPos) - Number(b.dataset.initPos));
-      sorted.forEach((el) => {
-        el.classList.remove("is-ok", "is-wrong", "is-dragging");
-        list.appendChild(el);
+      if (settleTimer) { clearTimeout(settleTimer); settleTimer = null; }
+      flipAnimate(() => {
+        const cur = items();
+        const sorted = cur.slice().sort((a, b) => Number(a.dataset.initPos) - Number(b.dataset.initPos));
+        const changed = sorted.some((el, i) => cur[i] !== el);
+        sorted.forEach((el) => {
+          el.classList.remove("is-ok", "is-wrong", "is-dragging", "is-settling");
+          el.style.transition = "";
+          el.style.transform = "";
+          list.appendChild(el);
+        });
+        return changed;
       });
     };
   }

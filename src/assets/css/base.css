@@ -118,6 +118,7 @@
   --radius-lg: 0.5rem;
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.06);
   --shadow-sm: 0 2px 6px rgb(0 0 0 / 0.08);
+  --shadow-md: 0 8px 20px rgb(0 0 0 / 0.14);
   --scrim: rgb(0 0 0 / 0.45);
   --body-weight: 400;
   --step-check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5L20 7'/%3E%3C/svg%3E");

@@ -19,6 +19,32 @@
           Sorting orders every row in a table, but screens and APIs usually need only a small slice at a time. This lesson explains limiting output with <code>TOP</code>, handling tied cutoff rows with <code>WITH TIES</code>, and standard SQL pagination using <code>OFFSET ... ROWS FETCH NEXT ... ROWS ONLY</code>.
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            How many rows does <code>SELECT TOP (2) WITH TIES runner_id, finish_sec FROM dbo.RaceResults ORDER BY finish_sec ASC;</code> return?
+          </p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.RaceResults</caption>
+              <thead><tr><th>runner_id</th><th>finish_sec</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>58</td></tr>
+                <tr><td>2</td><td>61</td></tr>
+                <tr><td>3</td><td>61</td></tr>
+                <tr><td>4</td><td>61</td></tr>
+                <tr><td>5</td><td>64</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="TOP WITH TIES prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Plain TOP (2) stops at 2 rows, whereas WITH TIES keeps every extra row matching the final selected sort value.">2 rows (<code>1, 2</code>)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Runner 4 finishes in the same 61 seconds as runners 2 and 3, so it is not dropped at row 3.">3 rows (<code>1, 2, 3</code>)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Row 2 has finish_sec = 61, and runners 3 and 4 tie that exact cutoff value, so WITH TIES includes all four runners.">4 rows (<code>1, 2, 3, 4</code>)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
         <h2 class="unit-subhead">1. Limiting Rows With TOP, PERCENT, and WITH TIES</h2>
         <p>
           In Lesson 1.4 you locked result order with <code>ORDER BY</code>. To return only the first few rows from that ordered sequence, T-SQL provides <strong><code>TOP (N)</code></strong> immediately after <code>SELECT</code>. You can also write <strong><code>TOP (N) PERCENT</code></strong> to return a percentage rounded up to the next whole row.
@@ -109,19 +135,6 @@ FETCH NEXT 3 ROWS ONLY;</code></pre>
             </ul>
           </div>
         </details>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">
-            How many rows does <code>SELECT TOP (2) WITH TIES order_id, order_date FROM dbo.Orders ORDER BY order_date ASC;</code> return?
-          </p>
-          <div class="predict-options" role="group" aria-label="TOP WITH TIES prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Plain TOP (2) cuts at 2 rows, but WITH TIES includes every row sharing the cutoff value (2025-01-06).">2 rows (1001 and 1002)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Row 2 is 2025-01-06 (order 1002) and order 1003 shares the exact same date, so WITH TIES returns all 3 rows.">3 rows (1001, 1002, and 1003)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="WITH TIES only adds rows matching the final row's sort key (2025-01-06), not the whole table.">All 10 rows</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
-        </div>
 
         <div class="callout callout-take">
           <div class="callout-title">Practical Take: Never Page Without a Tiebreaker</div>

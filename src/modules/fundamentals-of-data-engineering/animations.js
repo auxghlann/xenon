@@ -1,4 +1,4 @@
-/* Fundamentals of Data Engineering — Animated Walkthroughs
+/* Fundamentals of Data Engineering: Animated Walkthroughs
  * Depends on: src/assets/js/animations.js
  */
 (function () {
@@ -6,7 +6,7 @@
 
   const { register } = window.LM.anims;
 
-  /* 1. FDE Ch 1.1 — Data Science Hierarchy of Needs Bottom-Up Build */
+  /* 1. FDE Ch 1.1: Data Science Hierarchy of Needs Bottom-Up Build */
   register("anim-fde-hierarchy", {
     title: "Data Science Hierarchy of Needs: Bottom-Up Build vs. Collapse",
     viewBox: "0 0 760 256",
@@ -29,8 +29,8 @@
     `,
     steps: [
       {
-        label: "Tier 1 — Collect",
-        text: "Every downstream chart or model begins with reliable source instrumentation—application databases, APIs, and event logs.",
+        label: "Tier 1: Collect",
+        text: "Every downstream chart or model begins with reliable source instrumentation (application databases, APIs, and event logs).",
         els: {
           "hy-t1": { highlight: true }, "hy-t2": { dim: true }, "hy-t3": { dim: true }, "hy-t4": { dim: true }, "hy-t5": { dim: true },
           "hy-card": { text: "Tier 1: Collect" }, "hy-owner": { text: "Owner: Software + Data Eng" },
@@ -39,7 +39,7 @@
         }
       },
       {
-        label: "Tier 2 — Move & Store",
+        label: "Tier 2: Move & Store",
         text: "Data engineers automate ingestion into durable, governed storage so teams stop relying on manual CSV exports.",
         els: {
           "hy-t2": { highlight: true }, "hy-t3": { dim: true }, "hy-t4": { dim: true }, "hy-t5": { dim: true },
@@ -49,7 +49,7 @@
         }
       },
       {
-        label: "Tier 3 — Explore & Transform",
+        label: "Tier 3: Explore & Transform",
         text: "Cleaning, deduplicating, and modeling raw tables eliminates the 80% manual prep bottleneck for analysts and data scientists.",
         els: {
           "hy-t3": { highlight: true }, "hy-t4": { dim: true }, "hy-t5": { dim: true },
@@ -59,8 +59,8 @@
         }
       },
       {
-        label: "Tiers 4 & 5 — Analytics & ML",
-        text: "With Tiers 1–3 automated and trustworthy, BI metrics, A/B experiments, and production ML models ship sustainably.",
+        label: "Tiers 4 & 5: Analytics & ML",
+        text: "With Tiers 1 to 3 automated and trustworthy, BI metrics, A/B experiments, and production ML models ship sustainably.",
         els: {
           "hy-t4": { highlight: true }, "hy-t5": { highlight: true },
           "hy-card": { text: "Tiers 4-5: BI & ML" }, "hy-owner": { text: "Owner: Analytics + Data Sci" },
@@ -69,8 +69,8 @@
         }
       },
       {
-        label: "Anti-Pattern — Skipping the Base",
-        text: "When organizations hire ML teams without Tiers 1–3, unreliable inputs collapse top-tier AI initiatives into stalled prototypes.",
+        label: "Anti-Pattern: Skipping the Base",
+        text: "When organizations hire ML teams without Tiers 1 to 3, unreliable inputs collapse top-tier AI initiatives into stalled prototypes.",
         els: {
           "hy-t1": { boxClass: "svg-box-err" }, "hy-t2": { boxClass: "svg-box-err" },
           "hy-t3": { dim: true, boxClass: "svg-box-err" }, "hy-t4": { dim: true, dropped: true, boxClass: "svg-box" },
@@ -83,7 +83,7 @@
     ]
   });
 
-  /* 2. FDE Ch 2.2 — End-to-End Lifecycle Flow & Undercurrents */
+  /* 2. FDE Ch 1.4: End-to-End Lifecycle Flow & Undercurrents */
   const UC_IDS = ["uc-sec", "uc-dm", "uc-ops", "uc-arch", "uc-orch", "uc-swe"];
   const UC_ACTIVE = [
     ["uc-sec", "uc-dm"], ["uc-arch", "uc-sec"], ["uc-orch", "uc-ops"],
@@ -126,11 +126,11 @@
       <g class="anim-node" data-el="uc-swe"><rect x="504" y="212" width="224" height="28" rx="5" class="svg-box"/><text x="616" y="230" text-anchor="middle" class="svg-mono-sm">Software Engineering</text></g>
     `,
     steps: [
-      { label: "Stage 1 — Generation", text: "Operational databases, SaaS tools, and IoT sensors emit raw records. Security and Data Management classify PII and schemas right at inception." },
-      { label: "Stage 2 — Storage", text: "Storage underlies every other stage—matching Hot, Lukewarm, and Cold tiers to access latency while enforcing encryption and retention." },
-      { label: "Stage 3 — Ingestion", text: "Batch schedules, CDC, or event streams move data out of sources without causing OLTP contention, coordinated by Orchestration and DataOps." },
-      { label: "Stage 4 — Transformation", text: "Version-controlled SQL and Python models clean, join, and featurize raw records under CI/CD testing and automated observability checks." },
-      { label: "Stage 5 — Serving & Reverse ETL", text: "Curated data powers BI dashboards and ML models—and Reverse ETL feeds scored insights directly back into CRM and operational source systems." },
+      { label: "Stage 1: Generation", text: "Operational databases, SaaS tools, and IoT sensors emit raw records. Security and Data Management classify PII and schemas right at inception." },
+      { label: "Stage 2: Storage", text: "Storage underlies every other stage, matching Hot, Warm, and Cold tiers to access latency while enforcing encryption and retention." },
+      { label: "Stage 3: Ingestion", text: "Batch schedules, CDC, or event streams move data out of sources without causing OLTP contention, coordinated by Orchestration and DataOps." },
+      { label: "Stage 4: Transformation", text: "Version-controlled SQL and Python models clean, join, and featurize raw records under CI/CD testing and automated observability checks." },
+      { label: "Stage 5: Serving & Reverse ETL", text: "Curated data powers BI dashboards and ML models, and Reverse ETL feeds scored insights directly back into CRM and operational source systems." },
       { label: "Continuous Undercurrents", text: "All six undercurrents run continuously beneath every hop; neglecting any one (like Security or DataOps) breaks trust across the entire lifecycle." }
     ],
     apply(svg, step, setEl) {

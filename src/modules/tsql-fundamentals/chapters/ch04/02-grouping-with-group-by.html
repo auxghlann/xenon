@@ -179,6 +179,29 @@ ORDER BY region, category;</code></pre>
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">You want total revenue per <code>branch</code> and the largest single entry in <code>dbo.BranchMetrics</code>. Which <code>SELECT</code> clause obeys SQL Server's grouping rule with <code>GROUP BY branch</code>?</p>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.BranchMetrics</caption>
+              <thead><tr><th>entry_id</th><th>branch</th><th>channel</th><th>revenue</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Oak</td><td>Web</td><td>400</td></tr>
+                <tr><td>2</td><td>Oak</td><td>Store</td><td>650</td></tr>
+                <tr><td>3</td><td>Pine</td><td>Web</td><td>300</td></tr>
+                <tr><td>4</td><td>Pine</td><td>Store</td><td>500</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Grouping rule prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="branch appears in GROUP BY, and both revenue references are wrapped inside aggregate functions (SUM and MAX)."><code>SELECT branch, SUM(revenue), MAX(revenue)</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="The bare revenue column is neither listed in GROUP BY nor wrapped in an aggregate function, so SQL Server rejects the query."><code>SELECT branch, revenue, MAX(revenue)</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="channel is not in GROUP BY branch and is not aggregated, so SQL Server cannot pick one value per branch."><code>SELECT branch, channel, SUM(revenue)</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">3. The Select-List Grouping Rule</h2>
         <p>
           Once <code>GROUP BY</code> collapses multiple rows into one bucket, individual row values are gone. Inside the <code>East</code> bucket, there are two categories (<code>Audio</code> and <code>Lighting</code>) and four different <code>sale_id</code> values. Asking SQL for an ungrouped <code>category</code> alongside <code>GROUP BY region</code> is ambiguous: which of the four rows should represent the bucket?
@@ -197,17 +220,6 @@ SELECT region, sales_rep, SUM(sale_amt) AS total_sales
 FROM dbo.StoreSales
 GROUP BY region;</code></pre>
         </figure>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">You want total sales per <code>region</code> plus the highest single <code>sale_amt</code> in that region. Which <code>SELECT</code> clause satisfies SQL Server's grouping rule?</p>
-          <div class="predict-options" role="group" aria-label="Grouping rule prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="region matches GROUP BY, and both sale_amt references are wrapped in aggregate functions (SUM and MAX)."><code>SELECT region, SUM(sale_amt), MAX(sale_amt)</code></button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="The bare sale_amt column is neither in GROUP BY nor inside an aggregate function, so SQL Server raises an error."><code>SELECT region, sale_amt, SUM(sale_amt)</code></button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="category is not in GROUP BY region and is not aggregated, so the query fails."><code>SELECT region, category, MAX(sale_amt)</code></button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: Grouping by an expression or CASE bucket</summary>

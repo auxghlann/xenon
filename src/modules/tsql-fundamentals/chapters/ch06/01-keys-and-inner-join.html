@@ -213,6 +213,17 @@ VALUES
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">You join <code>dbo.Instructors AS i</code> to <code>dbo.Studios AS s</code> on <code>i.studio_id = s.studio_id</code> and write <code>SELECT instructor_name, studio_id, studio_name</code> without qualifying <code>studio_id</code>. What happens?</p>
+          <div class="predict-options" role="group" aria-label="Ambiguous column name prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Both dbo.Instructors and dbo.Studios expose a column named studio_id, so SQL Server raises an ambiguous column name error during compilation.">SQL Server throws an ambiguous column name error</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL does not pick a table arbitrarily when two joined tables share the exact same column name.">SQL Server picks <code>studio_id</code> from <code>dbo.Instructors</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Unqualified duplicate column names fail before execution rather than emitting NULL.">The query runs and prints <code>NULL</code> for <code>studio_id</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <p>
           Because both tables contain a column named <code>dept_id</code>, SQL requires you to <strong>qualify</strong> ambiguous column names with the table name or a short <strong>table alias</strong> (such as <code>e</code> for <code>dbo.Employees</code> and <code>d</code> for <code>dbo.Departments</code>). Qualifying every column makes multi-table queries clear at a glance.
         </p>
@@ -249,17 +260,6 @@ ORDER BY e.emp_id;</code></pre>
         <p>
           Employee <code>106</code> (Noah Grant) is missing because <code>NULL = d.dept_id</code> evaluates to <code>UNKNOWN</code> under three-valued logic (Module 3). Departments <code>40</code> and <code>50</code> are missing because no employee holds those department IDs.
         </p>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">In the query above, what happens if you omit the alias and write <code>SELECT emp_id, dept_id, dept_name</code> instead of <code>e.dept_id</code>?</p>
-          <div class="predict-options" role="group" aria-label="Ambiguous column name prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL does not pick a table arbitrarily when two tables contain the exact same column name.">SQL Server picks <code>dept_id</code> from the left table automatically</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Both dbo.Employees and dbo.Departments expose a column named dept_id, so SQL Server raises an 'Ambiguous column name' error.">SQL Server throws an ambiguous column name error</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Duplicate column names in SELECT do not return NULL; compilation stops before execution.">The query runs and prints <code>NULL</code> for <code>dept_id</code></button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <h2 class="unit-subhead">4. Modern JOIN ... ON vs. Legacy Comma Joins</h2>
         <p>

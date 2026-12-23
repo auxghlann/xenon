@@ -5,83 +5,95 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
-  <title>Chapter 2 Overview: The Data Engineering Lifecycle — Fundamentals of Data Engineering</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
+  <title>Module 2: Data Systems Architecture and Tradeoffs | Fundamentals of Data Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="../../../../assets/css/styles.css">
 </head>
 <body data-course="fundamentals-of-data-engineering" data-storage-key="fde1e_progress_v1" data-chapter="ch02" data-unit="overview" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <header class="module-header">
-        
-        <h1>The Data Engineering Lifecycle</h1>
+        <div class="unit-meta-line"><span>~62 min read</span></div>
+        <h1>Data Systems Architecture and Tradeoffs</h1>
         <p class="lede">
-          The <strong>data engineering lifecycle</strong> organizes cradle-to-grave data work into five technology-agnostic stages—generation, storage, ingestion, transformation, and serving—supported by six cross-cutting undercurrents. This chapter examines each stage's core engineering considerations alongside security, data management, orchestration, DataOps, architecture, and software engineering.
+          This module covers how to design data architectures that survive changing requirements, compare major platform patterns, evaluate tools on total cost of ownership, and estimate cloud bills before deployment. Every lesson follows Meridian Commerce as it grows from one operational database and manual CSV exports into a layered platform using object storage, an analytics engine, dbt-style DAGs, and dashboards.
         </p>
 
         <div class="objectives-box">
           <h2>What You Will Be Able to Do</h2>
           <ul>
-            <li><strong>Evaluate</strong> source systems and storage solutions by schema model, data access temperature (hot, lukewarm, cold), and workload trade-offs.</li>
-            <li><strong>Contrast</strong> batch versus streaming ingestion, push versus pull paradigms, transformation patterns, and serving tracks (analytics, ML, Reverse ETL).</li>
-            <li><strong>Apply</strong> security least-privilege practices and DAMA data management pillars—governance, metadata, quality, MDM, lineage, and privacy—across pipelines.</li>
-            <li><strong>Diagnose</strong> operational failures using the six undercurrents, including DAG orchestration, the three DataOps pillars, architecture trade-offs, and software engineering discipline.</li>
+            <li><strong>Apply</strong> modularity, loose coupling, reversibility, and blast-radius principles to avoid brittle point-to-point pipelines.</li>
+            <li><strong>Design</strong> Bronze, Silver, and Gold data layers with explicit grain, ownership, quality gates, and storage temperature tiers.</li>
+            <li><strong>Compare</strong> Lambda, Kappa, Lakehouse, and Data Mesh architectures objectively by operational risk and team fit.</li>
+            <li><strong>Evaluate</strong> competing technologies using total cost of ownership, single-node versus distributed engine trade-offs, and back-of-the-envelope FinOps math.</li>
           </ul>
         </div>
       </header>
 
       <section aria-labelledby="h-syllabus">
-        <h2 id="h-syllabus">Chapter 2 Roadmap</h2>
-        <p>Start with the five lifecycle stages in Units 2.1 and 2.2, then explore the six supporting undercurrents in Units 2.3 and 2.4.</p>
+        <h2 id="h-syllabus">Module 2 Roadmap</h2>
+        <p>Start with foundational design principles in 2.1, layer data in 2.2, compare system patterns in 2.3, then evaluate tools and costs in 2.4 and 2.5. Click Next at the bottom of a lesson to record it as complete.</p>
 
         <ol class="subtopic-list">
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 2.1</span>
+            <span class="subtopic-code">2.1</span>
             <div>
-              <a class="subtopic-title" href="01-generation-and-storage.html">Lifecycle Scope, Generation &amp; Storage (~12 min)</a>
-              <p class="subtopic-desc">Data lifecycle vs. data engineering lifecycle, source system evaluation, schemaless vs. fixed schemas, storage temperatures, and Interactive Lab 2A.</p>
+              <a class="subtopic-title" href="01-architecture-principles.html">Core Principles of Good Data Architecture</a>
+              <p class="subtopic-desc">~10 min · Modularity, loose coupling, one-way vs. two-way doors, blast radius, and designing for failure on Meridian Commerce.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-2-1">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 2.2</span>
+            <span class="subtopic-code">2.2</span>
             <div>
-              <a class="subtopic-title" href="02-ingestion-transformation-and-serving.html">Ingestion, Transformation &amp; Serving Data (~14 min)</a>
-              <p class="subtopic-desc">Batch vs. streaming, push vs. pull and CDC, business logic and ML featurization, analytics variants (BI, operational, embedded), ML feature stores, and Reverse ETL.</p>
+              <a class="subtopic-title" href="02-layering-and-medallion-patterns.html">Multi-Tier and Medallion Patterns</a>
+              <p class="subtopic-desc">~11 min · Bronze, Silver, and Gold transformations on Meridian Commerce orders, quality gates, storage tiers, and interactive tier advisor.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-2-2">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 2.3</span>
+            <span class="subtopic-code">2.3</span>
             <div>
-              <a class="subtopic-title" href="03-undercurrents-security-and-data-management.html">Undercurrents I: Security &amp; Data Management (~14 min)</a>
-              <p class="subtopic-desc">Least privilege and security culture, governance pillars, four metadata categories, data quality dimensions, MDM golden records, lineage, lifecycle management, and privacy.</p>
+              <a class="subtopic-title" href="03-comparing-architecture-patterns.html">Lambda, Kappa, Lakehouse, and Data Mesh</a>
+              <p class="subtopic-desc">~11 min · Side-by-side data paths for Lambda, Kappa, and Lakehouse, plus when Data Mesh helps versus fragments teams.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-2-3">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 2.4</span>
+            <span class="subtopic-code">2.4</span>
             <div>
-              <a class="subtopic-title" href="04-undercurrents-dataops-orchestration-architecture-swe.html">Undercurrents II: Orchestration, DataOps, Architecture &amp; SWE (~14 min)</a>
-              <p class="subtopic-desc">DAG orchestration vs. cron, DataOps automation/observability/incident response, architecture trade-offs, IaC and Pipelines as Code, and Interactive Lab 2B.</p>
+              <a class="subtopic-title" href="04-evaluating-tools-and-tco.html">Evaluating Technologies and Total Cost of Ownership</a>
+              <p class="subtopic-desc">~11 min · Team skills, open formats vs. lock-in, build vs. buy, DuckDB/Polars vs. Spark, and a Meridian Commerce TCO scorecard.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-2-4">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 2.5</span>
+            <span class="subtopic-code">2.5</span>
             <div>
-              <a class="subtopic-title" href="05-quiz-and-exercises.html">Knowledge Check &amp; Applied Case Exercises</a>
-              <p class="subtopic-desc">8 graded mastery questions (including spaced review) plus 5 realistic lifecycle and undercurrent design case studies.</p>
+              <a class="subtopic-title" href="05-finops-and-cost-modeling.html">FinOps and Back-of-the-Envelope Cost Math</a>
+              <p class="subtopic-desc">~10 min · Storage, compute, egress, and API drivers, idle warehouse spend, JSON vs. Parquet math, and FinOps guardrails.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-2-5">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">2.6</span>
+            <div>
+              <a class="subtopic-title" href="06-quiz-and-practice.html">Knowledge Check</a>
+              <p class="subtopic-desc">~9 min · 6 interactive challenges (scenario MCQs, fill blanks, drag to reorder).</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
           </li>
         </ol>
       </section>
 
-      <nav class="unit-pager" aria-label="Subtopic navigation">
-        <a class="pager-card" href="../ch01/04-quiz-and-exercises.html"><span class="pager-dir">Previous</span><span class="pager-title">Chapter 1 Quiz &amp; Exercises</span></a>
-        <a class="pager-card is-next" href="01-generation-and-storage.html"><span class="pager-dir">Next</span><span class="pager-title">Unit 2.1 — Generation &amp; Storage</span></a>
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">All Modules</span></a>
+        <a class="pager-card is-next" href="01-architecture-principles.html"><span class="pager-dir">Next</span><span class="pager-title">2.1 Core Principles of Good Data Architecture</span></a>
       </nav>
-
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>

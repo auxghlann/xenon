@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>2.2 Multi-Tier and Medallion Patterns | Fundamentals of Data Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="fundamentals-of-data-engineering" data-storage-key="fde1e_progress_v1" data-chapter="ch02" data-unit="unit-2-2" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-2">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-2-2">Multi-Tier and Medallion Patterns</h1>
+
+        <p class="lede">
+          Building on Lesson 2.1, this lesson covers how multi-tier and medallion architectures organize data into Bronze (raw), Silver (cleaned and conformed), and Gold (curated business) layers. It walks through concrete Meridian Commerce <code>orders</code> transformations, quality gates, and storage temperature tiers.
+        </p>
+
+        <h2 class="unit-subhead">1. Why Separate Raw Data from Ready-to-Query Tables</h2>
+        <p>
+          Putting raw API dumps, deduplicated operational tables, and executive KPI summaries in one schema creates confusion fast. Analysts query unfinished tables, engineers lose track of which copy is authoritative, and fixing a parsing bug means re-extracting months of data from rate-limited APIs.
+        </p>
+        <p>
+          The <strong>medallion pattern</strong> (a widely used multi-tier convention) solves this by promoting data through three progressive stages of quality and structure: <strong>Bronze</strong>, <strong>Silver</strong>, and <strong>Gold</strong>.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 2.2 · Bronze, Silver, and Gold flow with explicit quality gates</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 190" role="img" aria-labelledby="svg-t-22 svg-d-22">
+              <title id="svg-t-22">Medallion architecture data flow with quality gates</title>
+              <desc id="svg-d-22">Incoming sources land in immutable Bronze storage, pass schema and deduplication gates into Silver tables, and pass metric and SLA checks into Gold business marts.</desc>
+              <defs>
+                <marker id="arr-22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" class="svg-arrow-accent"/>
+                </marker>
+                <marker id="arr-w-22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" class="svg-arrow-warn"/>
+                </marker>
+              </defs>
+
+              <!-- Bronze -->
+              <rect x="20" y="24" width="190" height="106" rx="7" class="svg-seq-1"/>
+              <text x="115" y="48" text-anchor="middle" class="svg-title svg-text-seq-1">Bronze · Raw</text>
+              <text x="115" y="68" text-anchor="middle" class="svg-sub">As-received payloads</text>
+              <text x="115" y="85" text-anchor="middle" class="svg-mono-sm">Append-only + metadata</text>
+              <text x="115" y="106" text-anchor="middle" class="svg-muted">Owner: Data Engineering</text>
+
+              <!-- Gate 1 -->
+              <line x1="210" y1="77" x2="282" y2="77" class="svg-line-accent" marker-end="url(#arr-22)"/>
+              <rect x="220" y="54" width="54" height="18" rx="4" class="svg-box"/>
+              <text x="247" y="67" text-anchor="middle" class="svg-muted">Gate 1</text>
+              <text x="247" y="96" text-anchor="middle" class="svg-muted">Type cast</text>
+              <text x="247" y="109" text-anchor="middle" class="svg-muted">&amp; dedupe</text>
+
+              <!-- Silver -->
+              <rect x="285" y="24" width="190" height="106" rx="7" class="svg-seq-3"/>
+              <text x="380" y="48" text-anchor="middle" class="svg-title svg-text-seq-3">Silver · Conformed</text>
+              <text x="380" y="68" text-anchor="middle" class="svg-sub">Typed, cleaned, joined</text>
+              <text x="380" y="85" text-anchor="middle" class="svg-mono-sm">Unique PK + UTC times</text>
+              <text x="380" y="106" text-anchor="middle" class="svg-muted">Owner: Data / Analytics Eng</text>
+
+              <!-- Gate 2 -->
+              <line x1="475" y1="77" x2="547" y2="77" class="svg-line-accent" marker-end="url(#arr-22)"/>
+              <rect x="485" y="54" width="54" height="18" rx="4" class="svg-box"/>
+              <text x="512" y="67" text-anchor="middle" class="svg-muted">Gate 2</text>
+              <text x="512" y="96" text-anchor="middle" class="svg-muted">KPI rules</text>
+              <text x="512" y="109" text-anchor="middle" class="svg-muted">&amp; SLAs</text>
+
+              <!-- Gold -->
+              <rect x="550" y="24" width="190" height="106" rx="7" class="svg-seq-5"/>
+              <text x="645" y="48" text-anchor="middle" class="svg-title svg-text-seq-5">Gold · Curated</text>
+              <text x="645" y="68" text-anchor="middle" class="svg-sub">Business marts &amp; metrics</text>
+              <text x="645" y="85" text-anchor="middle" class="svg-mono-sm">BI, ML &amp; Reverse ETL</text>
+              <text x="645" y="106" text-anchor="middle" class="svg-muted">Owner: Analytics / Domain</text>
+
+              <!-- Quarantine branch -->
+              <path d="M 247 115 L 247 156 L 285 156" class="svg-line-warn svg-dashed" marker-end="url(#arr-w-22)"/>
+              <rect x="288" y="140" width="184" height="32" rx="5" class="svg-box-warn"/>
+              <text x="380" y="160" text-anchor="middle" class="svg-sub svg-text-warn">Quarantine / Reject Table</text>
+              <text x="488" y="160" class="svg-muted">Bad rows inspected &amp; replayed safely</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Each layer narrows uncertainty: Bronze preserves exact source truth, Silver enforces schema and entity integrity, and Gold encodes agreed business definitions. Invalid records branch to quarantine rather than stalling the main flow.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">2. Meridian Commerce <code>orders</code> Across All Three Layers</h2>
+        <p>
+          To make layering concrete, track Meridian Commerce's checkout orders from raw ingestion through executive reporting. Notice how <strong>grain</strong> (what one row represents), <strong>mutability</strong>, and <strong>owner</strong> change deliberately at every step.
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Layer &amp; Table</th><th>Grain (1 row =)</th><th>Key Columns &amp; Transform</th><th>Mutability</th><th>Primary Owner</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Bronze</strong><br><code>raw.orders_events</code></td>
+                <td>One received source event or webhook delivery (duplicates allowed).</td>
+                <td><code>_ingest_ts</code>, <code>_source_file</code>, <code>_raw_payload</code> (JSON string untouched).</td>
+                <td>Append-only (immutable history).</td>
+                <td>Data Engineering</td>
+              </tr>
+              <tr>
+                <td><strong>Silver</strong><br><code>int.orders</code></td>
+                <td>One unique order ID after deduplicating retries.</td>
+                <td>Typed <code>order_id</code>, <code>customer_id</code>, <code>order_ts_utc</code>, <code>total_usd</code> (<code>DECIMAL</code>), <code>channel</code> normalized, test orders filtered.</td>
+                <td>Idempotent merge / overwrite by partition.</td>
+                <td>Analytics / Data Engineering</td>
+              </tr>
+              <tr>
+                <td><strong>Gold</strong><br><code>mart.daily_channel_revenue</code></td>
+                <td>One calendar date plus sales channel.</td>
+                <td><code>order_date_utc</code>, <code>channel</code>, <code>order_count</code>, <code>gross_revenue_usd</code>, <code>refund_usd</code>, <code>net_revenue_usd</code>.</td>
+                <td>Rebuilt incrementally or full-refreshed by DAG.</td>
+                <td>Analytics / Domain Team</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Compact preview showing the exact transformation of those same orders through each layer:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th colspan="3">Bronze: <code>raw.orders_events</code> (raw duplicate + mixed format)</th></tr>
+              <tr><th>_ingest_ts</th><th>_source_file</th><th>_raw_payload</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>2026-11-01T09:00:04Z</td><td>orders_09.jsonl</td><td><code>{"id":"O-801","amt":"120.00","ch":"web","ts":"2026-11-01 08:59"}</code></td></tr>
+              <tr><td>2026-11-01T09:00:18Z</td><td>orders_09.jsonl</td><td><code>{"id":"O-801","amt":"120.00","ch":"web","ts":"2026-11-01 08:59"}</code></td></tr>
+              <tr><td>2026-11-01T09:02:11Z</td><td>orders_09.jsonl</td><td><code>{"id":"O-802","amt":"85.50","ch":"IOS_APP","ts":"2026-11-01 09:01"}</code></td></tr>
+              <tr><td>2026-11-01T09:04:40Z</td><td>orders_09.jsonl</td><td><code>{"id":"TEST-1","amt":"1.00","ch":"web","is_test":true}</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th colspan="5">Silver: <code>int.orders</code> (deduplicated, typed, normalized, test filtered)</th></tr>
+              <tr><th>order_id</th><th>order_ts_utc</th><th>channel</th><th>total_usd</th><th>status</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>O-801</td><td>2026-11-01T08:59:00Z</td><td>web</td><td>120.00</td><td>completed</td></tr>
+              <tr><td>O-802</td><td>2026-11-01T09:01:00Z</td><td>mobile_ios</td><td>85.50</td><td>completed</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th colspan="4">Gold: <code>mart.daily_channel_revenue</code> (business-ready summary)</th></tr>
+              <tr><th>order_date_utc</th><th>channel</th><th>order_count</th><th>net_revenue_usd</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>2026-11-01</td><td>web</td><td>1</td><td>120.00</td></tr>
+              <tr><td>2026-11-01</td><td>mobile_ios</td><td>1</td><td>85.50</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt"><strong>Riverbend Pharmacy</strong> parses daily prescription CSVs directly in place and overwrites the raw files to save disk space. Two weeks later, engineers discover their parser dropped decimal cents on prices above 100.00. What happens during recovery?</p>
+          <div class="predict-options" role="group" aria-label="Raw layer mutability prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL rounding cannot invent missing digits that were permanently stripped during an in-place overwrite.">A SQL migration multiplies values over 100 by 1.00 to restore the original cents.</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Overwriting raw input destroyed the source of truth; without an immutable Bronze copy, engineers must re-request historical exports from the upstream pharmacy system or lose exact cents.">Engineers cannot replay from storage and must re-extract historical files from the upstream source system, if those exports still exist.</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Silver and Gold only inherit whatever survived the ingestion write; downstream marts never hold lost precision.">Gold aggregate tables still contain exact cents so Silver can be rebuilt from Gold.</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">3. Quality Gates and Reprocessing Discipline</h2>
+        <p>
+          Keeping Bronze immutable gives you a reliable safety net: whenever a transformation rule changes or a bug is caught, you fix the Silver or Gold SQL and reprocess directly from Bronze without touching production source databases.
+        </p>
+        <p>
+          Quality gates enforce clear boundaries between layers:
+        </p>
+        <ul>
+          <li><strong>Bronze entry check</strong>: Verify the file arrived, is readable, and records metadata (<code>_ingest_ts</code>, source path). Avoid aggressive filtering here.</li>
+          <li><strong>Silver gate</strong>: Enforce primary key uniqueness, non-<code>NULL</code> required IDs, valid timestamps, currency parsing, and deduplication. Send bad rows to a quarantine table instead of silently dropping them.</li>
+          <li><strong>Gold gate</strong>: Validate business invariants (for example, <code>net_revenue_usd = gross_revenue_usd - refund_usd</code>) and freshness SLAs before dashboards refresh.</li>
+        </ul>
+
+        <h2 class="unit-subhead">4. Storage Temperature Tiers: Hot, Lukewarm, and Cold</h2>
+        <p>
+          Not every layer deserves the same storage engine or price point. Match data access temperature (how often and how urgently records are read) to the right tier so you avoid overpaying for idle history or missing latency targets.
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Temperature</th><th>Access Pattern</th><th>Typical Meridian Commerce Data</th><th>Best Storage Fit</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Hot</strong></td>
+                <td>Many queries per second; strict millisecond-to-second SLA.</td>
+                <td>Live cart state, order checkout lookups, active user sessions.</td>
+                <td>OLTP database (such as SQL Server) + in-memory cache.</td>
+              </tr>
+              <tr>
+                <td><strong>Lukewarm</strong></td>
+                <td>Queried daily to weekly for trends and reporting.</td>
+                <td>Last 24 months of Silver <code>orders</code> and Gold BI marts.</td>
+                <td>Cloud data warehouse or open-table lakehouse (Parquet/Iceberg).</td>
+              </tr>
+              <tr>
+                <td><strong>Cold</strong></td>
+                <td>Rarely read; retained years for legal audit or replay.</td>
+                <td>7-year archived Bronze payloads and tax compliance logs.</td>
+                <td>Archival object storage class with immutability policies.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Test different workload and storage pairings in the interactive advisor below to see how temperature mismatches break cost or latency targets.</p>
+
+        <div class="lab-panel" data-lab="fde-ch2-storage-tier">
+          <div class="lab-header">
+            <div>
+              <h3>Storage Temperature &amp; Access Pattern Advisor</h3>
+            </div>
+          </div>
+
+          <div class="lab-controls">
+            <div class="field-group">
+              <label for="fde2-workload">Workload Profile</label>
+              <select id="fde2-workload" data-field="fde2-workload">
+                <option value="customer_portal">Live Customer Portal (high QPS, strict SLA)</option>
+                <option value="weekly_bi">Weekly Executive BI &amp; Trend Reporting</option>
+                <option value="compliance_audit">7-Year Financial Compliance Audit Archive</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="fde2-storage">Proposed Storage Strategy</label>
+              <select id="fde2-storage" data-field="fde2-storage">
+                <option value="oltp_cache">Low-Latency OLTP Database + Cache</option>
+                <option value="cloud_dw">Cloud Data Warehouse / Lakehouse</option>
+                <option value="cold_archive">Archival Cold Object Storage Class</option>
+                <option value="obj_random">High-Rate Random Updates on Raw Object Storage</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="lab-output-grid">
+            <div class="result-tile">
+              <div class="result-tile-label">Data Temperature</div>
+              <div class="result-value" data-out="fde2-temp" style="font-size:0.9rem;"></div>
+            </div>
+            <div class="result-tile">
+              <div class="result-tile-label">Architecture Assessment</div>
+              <div class="result-value is-accept" data-out="fde2-verdict"></div>
+            </div>
+          </div>
+
+          <div class="result-tile" style="margin-block-start: var(--sp-3);">
+            <div class="result-tile-label">Engineering Trade-Off Analysis</div>
+            <p style="margin:0; font-size:0.875rem;" data-out="fde2-note"></p>
+          </div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Do you always need exactly three layers?</summary>
+          <div class="disclosure-body">
+            <p>
+              Three layers are a starting convention, not a rigid law. Small teams may combine staging and conformed cleanup into one Silver schema to avoid duplicating storage and SQL boilerplate. Larger organizations often split Silver into <code>staging</code> (1:1 source typing) and <code>intermediate</code> (cross-source joins) before building Gold marts, matching the familiar <code>stg_</code>, <code>int_</code>, <code>fct_</code>/<code>dim_</code> dbt layering.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Name Layers by Contract and Audience</span>
+          <p>
+            Colors like Bronze, Silver, and Gold do not tell a new analyst who owns a table or whether it is safe to query. Always pair each layer with an explicit contract: grain, immutability rule, test coverage, and allowed consumers (for instance, BI tools read Gold only, never Bronze).
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Multi-tier and medallion architectures isolate raw truth (Bronze), conformed entities (Silver), and curated business marts (Gold) behind explicit quality gates. Pairing immutable Bronze storage with hot, lukewarm, and cold storage tiers makes pipelines safer to reprocess and cheaper to operate.
+          </p>
+          <p>
+            Knowing how to layer tables still leaves a bigger system question: should your platform process data in batch, in streams, inside a single lakehouse, or across decentralized domain teams? Lesson 2.3 compares Lambda, Kappa, Lakehouse, and Data Mesh architectures side by side.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Bronze layer</strong>: Append-only, unmodified copy of source data retained with ingestion metadata for auditing and replay.</li>
+                <li><strong>Silver layer</strong>: Cleaned, deduplicated, typed, and conformed datasets with validated keys and consistent timestamps.</li>
+                <li><strong>Gold layer</strong>: Curated business tables and aggregates shaped for BI dashboards, ML features, and downstream apps.</li>
+                <li><strong>Grain</strong>: A one-sentence statement defining exactly what one row in a table represents.</li>
+                <li><strong>Quarantine table</strong>: A separate table that holds records failing schema or validation checks without halting valid rows.</li>
+                <li><strong>Data temperature</strong>: Classification of datasets as hot, lukewarm, or cold based on query frequency and latency SLA.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-2-2">
+          <div class="quick-check-head">
+            <h2 id="qc-2-2">Quick Check · 2.2</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="Silver is the conformed layer responsible for deduplicating webhook retries, casting strings to numeric/timestamp types, and enforcing unique keys before Gold aggregation.">
+            <div class="quiz-q-num">1 · Layer Ownership</div>
+            <p class="quiz-prompt"><strong>Silverline Rentals</strong> receives duplicate booking webhook events with currency formatted as text strings like <code>"$240.00"</code>. Where should deduplication and decimal casting happen?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 2.2 Question 1</legend>
+              <label class="quiz-option" data-feedback="Bronze must remain an unmodified copy of source payloads so engineers can replay bugs without re-extracting."><input type="radio" name="m22-q1" value="a"> Overwrite incoming payloads inside the Bronze layer before landing them.</label>
+              <label class="quiz-option"><input type="radio" name="m22-q1" value="b"> Inside the transformation promoting Bronze records into the Silver layer.</label>
+              <label class="quiz-option" data-feedback="Cleaning inside every BI chart duplicates business logic and risks mismatched dashboard totals."><input type="radio" name="m22-q1" value="c"> Separately inside each BI dashboard chart expression at query time.</label>
+              <label class="quiz-option" data-feedback="Cold archival storage is for infrequent retention, not active schema transformation."><input type="radio" name="m22-q1" value="d"> Inside a cold archival object bucket after seven years of retention.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="reorder"
+            data-explanation="Land unmodified payloads in Bronze first, run schema validation/quarantine, deduplicate and cast into Silver, then publish aggregated marts into Gold."
+            data-wrong-hint="Order steps from raw immutable arrival through validation and cleanup to final business aggregation.">
+            <div class="quiz-q-num">2 · Drag to Reorder</div>
+            <p class="quiz-prompt">Drag these <strong>Harborview Books</strong> pipeline steps into the proper Bronze to Gold promotion order.</p>
+            <ol class="reorder-list" data-reorder-list>
+              <li class="reorder-item" data-order="3"><code>Silver: Deduplicate ISBN events, cast prices to DECIMAL, enforce unique PK</code></li>
+              <li class="reorder-item" data-order="1"><code>Bronze: Append unmodified JSON sales webhooks with _ingest_ts metadata</code></li>
+              <li class="reorder-item" data-order="4"><code>Gold: Aggregate daily genre revenue mart for executive BI dashboards</code></li>
+              <li class="reorder-item" data-order="2"><code>Gate 1: Validate JSON readability and route malformed rows to quarantine</code></li>
+            </ol>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="01-architecture-principles.html"><span class="pager-dir">Previous</span><span class="pager-title">2.1 Core Principles of Good Data Architecture</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-2-2" href="03-comparing-architecture-patterns.html"><span class="pager-dir">Next</span><span class="pager-title">2.3 Lambda, Kappa, Lakehouse, and Data Mesh</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/labs.js"></script>
+  <script src="../../labs.js"></script>
+</body>
+</html>

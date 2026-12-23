@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>1.2 Data Maturity and Role Archetypes | Fundamentals of Data Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="fundamentals-of-data-engineering" data-storage-key="fde1e_progress_v1" data-chapter="ch01" data-unit="unit-1-2" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-2">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-1-2">Data Maturity and Role Archetypes</h1>
+
+        <p class="lede">
+          Building on Lesson 1.1, this lesson covers the three stages of organizational data maturity, the Type A (abstraction-first) versus Type B (build-first) engineering continuum, and how responsibilities divide across five modern data roles.
+        </p>
+
+        <h2 class="unit-subhead">1. The Three Stages of Data Maturity</h2>
+        <p>
+          <strong>Data maturity</strong> describes how effectively an organization collects, integrates, and uses data to make decisions. Company age and revenue do not create maturity: a young startup with clean pipelines can outpace a decades-old enterprise still passing spreadsheets by email.
+        </p>
+        <p>
+          With one operational database, Stripe webhooks, and nightly CSV exports, Meridian Commerce sits in <strong>Stage 1 (Starting with Data)</strong>. Its top priority is replacing fragile manual exports with reliable managed ingestion and a single analytical store, not building bespoke streaming infrastructure.
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-maturity" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-maturity">Three Stages of Data Maturity</caption>
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th>Typical Signals</th>
+                <th>Primary Priorities</th>
+                <th>Common Trap</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Stage 1 · Starting</th>
+                <td data-label="Signals">Siloed DB exports, ad-hoc CSVs, small generalist team.</td>
+                <td data-label="Priorities">Secure executive sponsor, audit sources, ship turnkey quick wins.</td>
+                <td data-label="Trap">Hiring ML teams before basic pipelines exist.</td>
+              </tr>
+              <tr>
+                <th>Stage 2 · Scaling</th>
+                <td data-label="Signals">Central warehouse live, growing sources, manual DAG pain.</td>
+                <td data-label="Priorities">Formalize DataOps, CI/CD testing, and role specialization.</td>
+                <td data-label="Trap">Ignoring team throughput while chasing hyped tools.</td>
+              </tr>
+              <tr>
+                <th>Stage 3 · Leading</th>
+                <td data-label="Signals">Self-service BI/ML, automated onboarding, live data products.</td>
+                <td data-label="Priorities">Governed catalogs, lineage, and custom systems only for moat.</td>
+                <td data-label="Trap">Complacency and custom hobby projects with low ROI.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Test how different roadmap moves fit each maturity stage in the simulator below:</p>
+
+        <div class="lab-panel" data-lab="fde-ch1-maturity" aria-labelledby="lab-fde1a-title">
+          <div class="lab-header">
+            <div>
+              <h3 id="lab-fde1a-title">Match Architectural Moves to Organizational Data Maturity</h3>
+            </div>
+          </div>
+
+          <div class="lab-controls">
+            <div class="field-group" style="flex: 1 1 16rem;">
+              <label for="fde1a-org">Organization profile</label>
+              <select id="fde1a-org" data-field="fde-org">
+                <option value="legacy_mfg">85-year-old $1.4B manufacturer on siloed Excel &amp; ERP exports</option>
+                <option value="series_b_saas">Series B SaaS with daily BI warehouse hitting manual DAG bottlenecks</option>
+                <option value="marketplace_leader">Data-native marketplace with self-service BI &amp; live dynamic pricing</option>
+              </select>
+            </div>
+            <div class="field-group" style="flex: 1 1 16rem;">
+              <label for="fde1a-move">Proposed engineering roadmap</label>
+              <select id="fde1a-move" data-field="fde-move">
+                <option value="turnkey_foundation">Executive sponsor + turnkey managed ELT/warehouse + quick wins</option>
+                <option value="premature_ml">Hire 4 data scientists immediately to deploy deep-learning models</option>
+                <option value="formal_dataops">Formalize DataOps, automated testing/CI, &amp; team-throughput tooling</option>
+                <option value="custom_engine">Build custom low-latency streaming/scoring engine for core moat</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="lab-output-grid" aria-live="polite">
+            <div class="result-tile">
+              <div class="result-tile-label">Diagnosed Maturity Stage</div>
+              <div class="result-value" style="font-size: 0.96rem;" data-out="fde-stage"></div>
+            </div>
+            <div class="result-tile">
+              <div class="result-tile-label">Recommended Role Profile</div>
+              <div class="result-value" style="font-size: 0.96rem;" data-out="fde-role"></div>
+            </div>
+            <div class="result-tile" style="grid-column: 1 / -1;">
+              <div class="result-tile-label">Roadmap Verdict</div>
+              <div class="result-value" data-out="fde-verdict"></div>
+              <p class="chapter-summary" style="margin-block-end: 0;" data-out="fde-note"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            A 140-store regional pharmacy chain still emails weekly inventory spreadsheets from each store to headquarters. Its executive team hires its first data engineer. Which approach delivers reliable business value fastest without trapping the team in maintenance debt?
+          </p>
+          <div class="predict-options" role="group" aria-label="First data engineer strategy prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="At Stage 1, managed connectors and cloud warehouse primitives solve ingestion quickly so a small team delivers trustworthy inventory visibility instead of maintaining custom plumbing.">Use managed ingestion and cloud warehouse services to automate store inventory loads</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Custom distributed ingestion frameworks consume months of engineering effort before headquarters sees a single clean inventory report.">Write a custom distributed ingestion daemon in Scala to parse store spreadsheets</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Without clean automated store feeds, a deep-learning forecast has no dependable input data to train or score against.">Skip ingestion automation and deploy a deep-learning demand model on emailed files</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">2. Type A (Abstraction-First) vs. Type B (Build-First) Engineers</h2>
+        <p>
+          The pharmacy chain example highlights a core staffing choice. Rather than hiring an imaginary "unicorn" who writes distributed storage kernels and executive SQL reports equally well, distinguish between two practical archetypes along a continuum:
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-fde-ab" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-fde-ab">Type A vs. Type B Data Engineer</caption>
+            <thead>
+              <tr>
+                <th>Dimension</th>
+                <th>Type A · Abstraction-First</th>
+                <th>Type B · Build-First</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Core Philosophy</th>
+                <td data-label="Type A">Keep architecture simple and rely on proven abstractions to avoid reinventing infrastructure.</td>
+                <td data-label="Type B">Build custom scalable data systems where proprietary capabilities create a real market advantage.</td>
+              </tr>
+              <tr>
+                <th>Primary Toolbelt</th>
+                <td data-label="Type A">Managed ELT connectors, cloud warehouses, lakehouse services, and packaged orchestrators.</td>
+                <td data-label="Type B">Custom streaming pipelines, bespoke storage or compute tooling, and internal developer platforms.</td>
+              </tr>
+              <tr>
+                <th>Best Maturity Fit</th>
+                <td data-label="Type A">Stages 1, 2, and 3; almost always the highest-leverage first data engineering hire.</td>
+                <td data-label="Type B">Mainly Stages 2 and 3, or rare Stage 1 startups whose product itself is a data engine.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Both profiles share a core four-language foundation: <strong>SQL</strong> for declarative modeling across warehouses and stream engines, <strong>Python</strong> for orchestration and APIs, <strong>JVM languages</strong> (Java/Scala) beneath distributed engines like Spark, Kafka, and Flink, and <strong>Shell scripting</strong> (Bash or PowerShell) for automation and container workflows.
+        </p>
+
+        <h2 class="unit-subhead">3. Modern Data Role Boundaries</h2>
+        <p>
+          As an organization moves from Stage 1 into Stage 2, one generalist role splits into focused specialties. Clear boundaries prevent duplicated effort and finger-pointing when metrics disagree.
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-roles" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-roles">Modern Data Role Boundaries</caption>
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>Primary Responsibility</th>
+                <th>Core Artifact</th>
+                <th>Typical Focus Area</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Data Engineer</th>
+                <td data-label="Responsibility">Build reliable ingestion, storage, orchestration, and core data pipelines.</td>
+                <td data-label="Artifact">Automated pipelines, tables, contracts, and SLAs.</td>
+                <td data-label="Focus">Raw to curated lifecycle reliability and throughput.</td>
+              </tr>
+              <tr>
+                <th>Analytics Engineer</th>
+                <td data-label="Responsibility">Transform warehouse data into tested, documented business models.</td>
+                <td data-label="Artifact">SQL/dbt marts, semantic metrics, data tests.</td>
+                <td data-label="Focus">Metric consistency between raw data and BI tools.</td>
+              </tr>
+              <tr>
+                <th>Platform Engineer</th>
+                <td data-label="Responsibility">Operate shared cloud infra, IAM, CI/CD, compute clusters, and observability.</td>
+                <td data-label="Artifact">Internal platform templates, IaC, cost guardrails.</td>
+                <td data-label="Focus">Making other data engineers faster and safer.</td>
+              </tr>
+              <tr>
+                <th>Data Scientist</th>
+                <td data-label="Responsibility">Design experiments, statistical analyses, and predictive models.</td>
+                <td data-label="Artifact">Validated models, experiment readouts, notebooks.</td>
+                <td data-label="Focus">Forward-looking inference and decision science.</td>
+              </tr>
+              <tr>
+                <th>ML Engineer</th>
+                <td data-label="Responsibility">Productionize model training, serving APIs, monitoring, and drift checks.</td>
+                <td data-label="Artifact">Serving endpoints, feature pipelines, MLOps jobs.</td>
+                <td data-label="Focus">Latency, reliability, and scale of live models.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Why DataOps is a team habit before a tool purchase</summary>
+          <div class="disclosure-body">
+            <p>
+              Buying an automated schema-alerting tool will not stop pipeline breakage if application teams still rename event fields without notifying downstream owners. DataOps practices such as peer review, shared ownership, automated testing, and early release communication must exist as habits first; tooling then scales those habits.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Default to Type A Until Custom Code Buys an Edge</span>
+          <p>
+            Before building a custom connector, scheduler, or metadata service, ask one question: will customers choose our product because we wrote this tool ourselves? For most standard ingestion and reporting, the answer is no. Use reliable abstractions to protect your team's throughput and reserve Type B builds for genuine competitive differentiators.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Effective engineering depends on matching architecture to maturity stage. Stage 1 teams win through Type A abstractions and quick reliable wins, Stage 2 teams unlock scale by unblocking team throughput and formalizing roles, and Stage 3 teams govern self-service platforms while investing custom builds only where they create a moat.
+          </p>
+          <p>
+            Once roles are clear, pipelines still fail when teams disagree on who owns upstream schema changes or downstream freshness. Lesson 1.3 maps stakeholders, facing directions, and lightweight ownership contracts.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Data maturity</strong>: How effectively an organization integrates, governs, and applies data to drive outcomes, independent of company age or revenue.</li>
+                <li><strong>Type A engineer</strong>: An abstraction-first data engineer who prioritizes managed services and proven tools to minimize undifferentiated maintenance.</li>
+                <li><strong>Type B engineer</strong>: A build-first data engineer who develops custom distributed systems or platforms that support a company's core competitive edge.</li>
+                <li><strong>Analytics engineer</strong>: A specialist who models curated warehouse tables, semantic metrics, and SQL tests for BI and self-service analytics.</li>
+                <li><strong>Platform engineer</strong>: An engineer who builds shared infrastructure, security guardrails, and deployment automation used across data squads.</li>
+                <li><strong>Team throughput</strong>: The speed and reliability with which a data team delivers trustworthy pipelines and models, often the primary Stage 2 bottleneck.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-1-2">
+          <div class="quick-check-head">
+            <h2 id="qc-1-2">Quick Check · 1.2</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="Cloud storage and compute scale elastically; in Stage 2 the binding constraint is usually the data engineering team's ability to deliver and maintain reliable pipelines safely.">
+            <div class="quiz-q-num">1 · Diagnose the Bottleneck</div>
+            <p class="quiz-prompt">A video streaming startup already runs a centralized cloud warehouse serving daily BI reports, but manual job schedules break weekly and requests pile up. Entering Stage 2, what is the primary bottleneck?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 1.2 Question 1</legend>
+              <label class="quiz-option" data-feedback="Cloud object storage scales elastically and is rarely the binding constraint for growing SaaS or streaming teams."><input type="radio" name="fde12-q1" value="a"> Running out of physical disk capacity inside cloud object storage.</label>
+              <label class="quiz-option" data-feedback="SQL remains standard and expressive for analytical modeling throughout Stage 2 and Stage 3."><input type="radio" name="fde12-q1" value="b"> Inability of SQL to express multi-table aggregations at scale.</label>
+              <label class="quiz-option"><input type="radio" name="fde12-q1" value="c"> The data engineering team's own delivery and maintenance throughput.</label>
+              <label class="quiz-option" data-feedback="Building custom engines increases maintenance overhead and slows delivery during Stage 2."><input type="radio" name="fde12-q1" value="d"> Lack of a homegrown distributed engine written from scratch.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="Analytics engineers own transforming raw warehouse data into tested, documented business marts and metric definitions for downstream BI consumption.">
+            <div class="quiz-q-num">2 · Assign Role Ownership</div>
+            <p class="quiz-prompt">At a specialty insurance carrier, underwriters complain that two dashboards compute "loss ratio" differently from the same warehouse tables. Which role primarily owns resolving and testing that metric definition in SQL?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 1.2 Question 2</legend>
+              <label class="quiz-option"><input type="radio" name="fde12-q2" value="a"> Analytics Engineer modeling tested, documented SQL marts.</label>
+              <label class="quiz-option" data-feedback="Platform engineers focus on shared cloud infrastructure, IAM, and deployment tooling rather than business KPI SQL."><input type="radio" name="fde12-q2" value="b"> Platform Engineer managing cloud VPC networking and IAM roles.</label>
+              <label class="quiz-option" data-feedback="ML engineers scale model training and serving endpoints rather than harmonizing standard BI loss-ratio definitions."><input type="radio" name="fde12-q2" value="c"> ML Engineer deploying low-latency real-time scoring endpoints.</label>
+              <label class="quiz-option" data-feedback="Data scientists build statistical experiments and predictive models once core business metrics are already trustworthy."><input type="radio" name="fde12-q2" value="d"> Data Scientist training a deep-learning underwriting model.</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="01-lifecycle-and-workload-divide.html"><span class="pager-dir">Previous</span><span class="pager-title">1.1 What Data Engineering Covers and OLTP vs. OLAP</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-1-2" href="03-stakeholders-and-contracts.html"><span class="pager-dir">Next</span><span class="pager-title">1.3 Stakeholders and Ownership Boundaries</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/labs.js"></script>
+  <script src="../../labs.js"></script>
+</body>
+</html>

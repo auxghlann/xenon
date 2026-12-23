@@ -112,6 +112,29 @@ SELECT
           For long fine-grained spans (such as milliseconds across more than about 24.8 days), <code>DATEDIFF</code> overflows 32-bit <code>INT</code>. Use <code>DATEDIFF_BIG</code> instead when computing large differences in small units.
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">In <code>dbo.Checkins</code>, <code>checked_at</code> is <code>DATETIME2(3)</code>. Which rows does <code>WHERE checked_at BETWEEN '20260201' AND '20260228'</code> return?</p>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Checkins</caption>
+              <thead><tr><th>checkin_id</th><th>checked_at</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>2026-02-01 09:00:00.000</td></tr>
+                <tr><td>2</td><td>2026-02-28 00:00:00.000</td></tr>
+                <tr><td>3</td><td>2026-02-28 18:15:00.000</td></tr>
+                <tr><td>4</td><td>2026-03-01 00:05:00.000</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="BETWEEN upper bound prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="'20260228' converts to exact midnight (2026-02-28 00:00:00.000). Row 2 matches midnight, while row 3 at 18:15 falls past the upper bound and is dropped.">Rows 1 and 2 only (drops row 3)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="A date-only upper bound on a timestamp column converts to 00:00:00.000 rather than 23:59:59.999.">Rows 1, 2, and 3 (all February rows)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="BETWEEN is inclusive of both endpoints, so a row sitting exactly at midnight on Feb 28 is kept.">Row 1 only (excludes all of Feb 28)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">3. Half-Open Ranges [start, end) vs. BETWEEN</h2>
         <p>
           When filtering a <code>DATETIME2</code> column for January 2026, writing <code>BETWEEN '20260101' AND '20260131'</code> evaluates the upper bound as exact midnight (<code>2026-01-31 00:00:00.000</code>). Any row occurring later on January 31 is dropped silently.
@@ -193,17 +216,6 @@ ORDER BY event_id;</code></pre>
               <tr><td>904</td><td>2026-01-31 14:22:15.500</td><td>opened</td></tr>
             </tbody>
           </table>
-        </div>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">Why did row <code>903</code> (<code>2026-01-31 00:00:00.000</code>) survive <code>BETWEEN '20260101' AND '20260131'</code> while row <code>904</code> (<code>2026-01-31 14:22:15.500</code>) disappeared?</p>
-          <div class="predict-options" role="group" aria-label="BETWEEN upper bound prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="The string '20260131' converts to 2026-01-31 00:00:00.000. Row 903 equals midnight exactly (included), whereas row 904 falls after midnight (excluded).">'20260131' converts to midnight, matching 903 exactly</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="BETWEEN is inclusive of both bounds; the missing row is caused by the 00:00:00.000 upper-bound time, not event_type.">BETWEEN ignores rows whose event_type is 'opened'</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Fractional seconds work normally in DATETIME2; even 2026-01-31 00:00:01.000 is excluded.">Row 904 was dropped because of .500 milliseconds</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
         </div>
 
         <details class="disclosure is-go-deeper">

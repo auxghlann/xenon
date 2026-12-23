@@ -32,6 +32,9 @@
 - [ ] In-lesson cards use their distinct semantic colors (amber Predict, teal Go deeper, green Practical Take, slate Key terms, deep Xenon-blue Quick Check)
 - [ ] Breadcrumbs match the exact unit label (`activeItem.label`) 1:1
 - [ ] Every interaction has a purpose tied to an objective
+- [ ] Every `.predict-box` sits immediately before the teaching subsection (`<h2>`, SQL, visual, or table) that reveals and explains its answer; zero stranded Predict cards before `Go deeper`, `Practical Take`, `Conclusion`, or `Quick Check`
+- [ ] Every `.predict-box` tests the same core concept using a fresh scenario (no exact reuse of worked lesson rows and no verbatim duplication of Quick Check prompts)
+- [ ] Drag-to-reorder code questions animate smoothly (FLIP sibling slide, lifted drag, drop settle, `prefers-reduced-motion` safe)
 - [ ] Feedback explains why, for right and wrong answers
 - [ ] Distractors are plausible misconceptions
 - [ ] Interactions are spread through the module, not clustered at the end

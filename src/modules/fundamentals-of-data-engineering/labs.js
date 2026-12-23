@@ -1,4 +1,4 @@
-/* Fundamentals of Data Engineering — Interactive Labs
+/* Fundamentals of Data Engineering: Interactive Labs
  * Depends on: src/assets/js/labs.js
  */
 (function () {
@@ -80,12 +80,12 @@
         formal_dataops: {
           verdict: "SOLID MAINTENANCE, PARTIAL MOAT",
           cls: "result-value is-accept",
-          note: "Continuous DataOps, catalog, and governance discipline prevents complacency—pair it with selective Type B engineering only where custom systems create a true competitive edge."
+          note: "Continuous DataOps, catalog, and governance discipline prevents complacency. Pair it with selective Type B engineering only where custom systems create a true competitive edge."
         },
         custom_engine: {
           verdict: "OPTIMAL STAGE 3 MOAT (WITH GOVERNANCE)",
           cls: "result-value is-accept",
-          note: "At Stage 3, building custom low-latency scoring or domain tooling pays off strictly because it powers the company's core competitive differentiation—backed by automated governance and lineage."
+          note: "At Stage 3, building custom low-latency scoring or domain tooling pays off strictly because it powers the company's core competitive differentiation, backed by automated governance and lineage."
         }
       }
     }
@@ -119,7 +119,7 @@
         upstream: "Software Engineers, Data Architects & DevOps/SREs",
         downstream: "External SaaS Customers (live in-app analytics widget) & Product Manager",
         exec: "CTO (external platform architecture) & CDO (multitenant privacy/compliance)",
-        action: "Enforce row-level multitenant isolation, strict per-user query resource caps, and high-concurrency serving—never expose an unguarded internal BI warehouse directly to end-user traffic."
+        action: "Enforce row-level multitenant isolation, strict per-user query resource caps, and high-concurrency serving. Never expose an unguarded internal BI warehouse directly to end-user traffic."
       },
       laptop_ds: {
         dir: "Internal-Facing ML Enablement",
@@ -163,7 +163,7 @@
         cold_archive: {
           verdict: "SEVERE MISMATCH · SLA FAILURE",
           cls: "result-value is-reject",
-          note: "Archival storage tiers charge high retrieval fees and impose minutes-to-hours restore delays—completely unsuitable for hot user-facing workloads."
+          note: "Archival storage tiers charge high retrieval fees and impose minutes-to-hours restore delays, making them unsuitable for hot user-facing workloads."
         },
         obj_random: {
           verdict: "ANTI-PATTERN · UNNATURAL ACT",

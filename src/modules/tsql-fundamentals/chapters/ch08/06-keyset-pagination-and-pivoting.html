@@ -40,6 +40,30 @@
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">Page 1 of <code>dbo.AuditEvents</code> (sorted by <code>event_ts, event_id</code>) ended at <code>('2026-08-01 09:05', 12)</code>. Which rows are silently lost on Page 2 if you filter only <code>WHERE event_ts &gt; '2026-08-01 09:05'</code> without an <code>event_id</code> tiebreaker?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.AuditEvents</caption>
+              <thead><tr><th>event_id</th><th>event_ts</th><th>action</th></tr></thead>
+              <tbody>
+                <tr><td>11</td><td>2026-08-01 09:00</td><td>Login</td></tr>
+                <tr><td>12</td><td>2026-08-01 09:05</td><td>Read</td></tr>
+                <tr><td>13</td><td>2026-08-01 09:05</td><td>Edit</td></tr>
+                <tr><td>14</td><td>2026-08-01 09:05</td><td>Export</td></tr>
+                <tr><td>15</td><td>2026-08-01 09:10</td><td>Logout</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Keyset tiebreaker on AuditEvents">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Events 13 and 14 share event_ts '2026-08-01 09:05' with event_id &gt; 12. Strict &gt; on event_ts alone skips both of them.">event_id 13 and 14</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="event_id 12 already appeared at the end of Page 1 and should not repeat on Page 2.">event_id 12 only</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="event_id 15 occurs at 09:10, so it still satisfies event_ts &gt; '2026-08-01 09:05'.">event_id 15 only</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">2. Cursor Trace: Page 1 to Page 2 on Tied Dates</h2>
         <p>
           With a page size of <code>3</code> sorted by <code>(metric_date ASC, metric_id ASC)</code>, Page 1 ends at <code>('2026-04-02', 2)</code>. Notice that two later rows (<code>id 3</code> and <code>id 7</code>) share that exact same date.
@@ -195,17 +219,6 @@ ORDER BY p.region, v.channel;</code></pre>
               <tr><td>South</td><td>Web</td><td>570</td></tr>
             </tbody>
           </table>
-        </div>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">In the keyset Page 2 query, which rows are silently lost if you omit <code>OR (metric_date = '2026-04-02' AND metric_id &gt; 2)</code> and filter only <code>WHERE metric_date &gt; '2026-04-02'</code>?</p>
-          <div class="predict-options" role="group" aria-label="Keyset tie-breaker prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. Rows 3 and 7 share metric_date = '2026-04-02' after metric_id = 2, so strict > on date alone skips both of them.">metric_id 3 and metric_id 7</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="metric_id 2 was already returned as the final row of Page 1 and should not repeat.">metric_id 2 only</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="metric_id 4 occurs on 2026-04-03, which still matches metric_date > '2026-04-02'.">metric_id 4 and metric_id 5</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
         </div>
 
         <details class="disclosure is-go-deeper">

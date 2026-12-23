@@ -55,6 +55,31 @@ ORDER BY order_id;</code></pre>
           To test whether a number, date, or string falls within two boundaries, <strong><code>BETWEEN low AND high</code></strong> expands to <code>col &gt;= low AND col &lt;= high</code>. Both endpoints are <strong>inclusive</strong>, meaning rows sitting exactly on <code>low</code> or <code>high</code> are kept.
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Against <code>dbo.Readings</code> below, what does <code>SELECT reading_id FROM dbo.Readings WHERE temp_c BETWEEN 28 AND 20;</code> return?
+          </p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Readings</caption>
+              <thead><tr><th>reading_id</th><th>temp_c</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>18</td></tr>
+                <tr><td>2</td><td>22</td></tr>
+                <tr><td>3</td><td>25</td></tr>
+                <tr><td>4</td><td>30</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Reversed BETWEEN prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server never swaps reversed bounds automatically; the lower boundary must always be listed first.">2 rows (<code>2, 3</code>)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="BETWEEN expands to temp_c &gt;= 28 AND temp_c &lt;= 20. No value can be at least 28 and at most 20 at the same time.">0 rows</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Reversed bounds are valid syntax and return an empty result set silently rather than failing.">An error stating the range bounds are reversed</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 2.1 · BETWEEN Includes Both Endpoints (300 and 500)</span>
@@ -166,19 +191,6 @@ ORDER BY order_id;</code></pre>
             </ul>
           </div>
         </details>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">
-            What does <code>WHERE qty * unit_price BETWEEN 500 AND 300</code> return on <code>dbo.Orders</code>?
-          </p>
-          <div class="predict-options" role="group" aria-label="Reversed BETWEEN prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server never flips BETWEEN endpoints automatically; low must come before high.">The same 5 rows as BETWEEN 300 AND 500</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="BETWEEN translates to x >= 500 AND x <= 300, which no number can satisfy, so it returns 0 rows.">0 rows because no number is both &gt;= 500 and &lt;= 300</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Reversed endpoints are valid syntax and return an empty set silently rather than raising an error.">An error saying the range is reversed</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
-        </div>
 
         <div class="callout callout-take">
           <div class="callout-title">Practical Take: Match the Operator to the Question</div>

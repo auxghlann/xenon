@@ -287,6 +287,29 @@ ORDER BY revenue DESC, metric_id ASC;</code></pre>
           Adding <code>metric_id</code> as a tie-breaker after <code>metric_date</code> guarantees a deterministic running order for tied dates. Lesson 8.2 shows what happens when you omit that tie-breaker and let ties enter the window frame.
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">What happens if you run <code>SELECT rep_id FROM dbo.SalesReps WHERE SUM(deals) OVER (PARTITION BY team) &gt; 60;</code>?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.SalesReps</caption>
+              <thead><tr><th>rep_id</th><th>team</th><th>deals</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>East</td><td>40</td></tr>
+                <tr><td>2</td><td>East</td><td>35</td></tr>
+                <tr><td>3</td><td>West</td><td>20</td></tr>
+                <tr><td>4</td><td>West</td><td>25</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Window function in WHERE on SalesReps">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="WHERE runs before SELECT, so window functions have not been evaluated yet. SQL Server rejects the query with an error.">SQL Server raises an error because window functions cannot appear in WHERE</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="WHERE cannot evaluate window expressions directly; wrap the window calculation in a CTE or derived table before filtering.">It returns the 2 East rows (team sum is 75)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="The query fails during binding rather than executing and returning an empty result.">It runs cleanly and returns 0 rows</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">5. Where Window Functions Are Allowed</h2>
         <p>
           Recall the logical query processing order from Module 4: <code>FROM</code>, then <code>WHERE</code>, then <code>GROUP BY</code>, then <code>HAVING</code>, then <code>SELECT</code>, then <code>ORDER BY</code>. Window functions run during the <strong><code>SELECT</code></strong> phase (after filtering and grouping have already finished).
@@ -294,17 +317,6 @@ ORDER BY revenue DESC, metric_id ASC;</code></pre>
         <p>
           Because they do not exist yet during earlier phases, SQL Server rejects window functions inside <code>WHERE</code>, <code>GROUP BY</code>, and <code>HAVING</code>. They are allowed only in <strong><code>SELECT</code></strong> and the outer <strong><code>ORDER BY</code></strong> clause. To filter on a window result (such as keeping only rows where <code>running_sum &gt;= 400</code>), wrap the query in a CTE or derived table and filter in an outer <code>WHERE</code>.
         </p>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">What happens if you run <code>SELECT metric_id FROM dbo.DailyMetrics WHERE SUM(revenue) OVER (PARTITION BY region) &gt; 760;</code>?</p>
-          <div class="predict-options" role="group" aria-label="Window function in WHERE prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. WHERE executes before SELECT, when window functions have not been evaluated yet, so SQL Server raises an error.">SQL Server raises an error because window functions cannot appear in WHERE</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="WHERE cannot see window expressions directly; you would need a CTE or derived table to return those 5 North rows.">It returns the 5 North rows because North sums to 800</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="The query fails at parse/bind time rather than silently returning an empty set.">It runs cleanly and returns zero rows</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: Naming a window once with the WINDOW clause</summary>

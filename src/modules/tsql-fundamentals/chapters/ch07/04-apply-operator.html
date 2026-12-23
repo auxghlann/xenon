@@ -77,6 +77,29 @@ ORDER BY a.account_id, x.entry_date DESC;</code></pre>
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">How many rows does <code>SELECT u.user_id, l.login_date FROM dbo.Users AS u OUTER APPLY (SELECT TOP (2) x.login_date FROM dbo.Logins AS x WHERE x.user_id = u.user_id ORDER BY x.login_date DESC, x.login_id DESC) AS l;</code> return?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Users / dbo.Logins</caption>
+              <thead><tr><th>user_id (Users)</th><th>handle</th><th>login_id</th><th>user_id (Logins)</th><th>login_date</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>ana</td><td>1</td><td>1</td><td>2026-05-01</td></tr>
+                <tr><td>2</td><td>ben</td><td>2</td><td>1</td><td>2026-05-03</td></tr>
+                <tr><td>3</td><td>cam</td><td>3</td><td>1</td><td>2026-05-04</td></tr>
+                <tr><td></td><td></td><td>4</td><td>2</td><td>2026-05-02</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="OUTER APPLY TOP 2 on Users and Logins">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="User 1 returns 2 logins, user 2 returns 1 login, and OUTER APPLY keeps user 3 with NULLs: 2 + 1 + 1 = 4 rows.">4 rows (cam kept with NULL)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="3 rows is returned by CROSS APPLY, which drops cam because user 3 has zero rows in dbo.Logins.">3 rows (cam dropped)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="TOP (2) returns at most 2 rows per user; it does not pad users who have fewer than 2 matching logins.">6 rows (2 rows per user)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">3. Keeping Unmatched Accounts with OUTER APPLY</h2>
         <p>
           To keep accounts even when they have zero entries, change <code>CROSS APPLY</code> to <strong><code>OUTER APPLY</code></strong>. Trace every account in <code>dbo.Accounts</code> to see how the two operators differ:
@@ -132,17 +155,6 @@ ORDER BY a.account_id;</code></pre>
         <p>
           Note that SQLite does not support <code>APPLY</code> syntax. In SQLite (and as an alternative in SQL Server), you solve top-N per group using <code>ROW_NUMBER()</code> inside a CTE, which Module 8 covers in detail.
         </p>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">How many total rows does <code>SELECT ... FROM dbo.Accounts AS a OUTER APPLY (SELECT TOP (2) ... ORDER BY e.entry_date DESC, e.entry_id DESC) AS x;</code> return?</p>
-          <div class="predict-options" role="group" aria-label="OUTER APPLY TOP 2 count">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Accounts 101, 102, and 104 emit 2 rows each (6), accounts 103 and 105 emit 1 row each (2), and OUTER APPLY keeps account 106 with NULLs (1), totaling 9 rows.">9 rows (account 106 kept with NULLs)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="8 rows is returned by CROSS APPLY, which drops account 106 because it has zero entries.">8 rows (account 106 dropped)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Accounts 103 and 105 only have 1 entry each, so they cannot emit 2 rows (6 * 2 = 12 would require at least 2 entries per account).">12 rows (2 rows per account)</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: Performance note on APPLY vs. ROW_NUMBER()</summary>

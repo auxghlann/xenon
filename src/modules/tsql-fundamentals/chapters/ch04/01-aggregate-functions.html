@@ -220,7 +220,19 @@ FROM dbo.StoreSales;</code></pre>
 
         <div class="predict-box" data-predict>
           <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">What does <code>SELECT COUNT(*) AS cnt, SUM(sale_amt) AS total FROM dbo.StoreSales WHERE region = 'South';</code> return when zero rows match?</p>
+          <p class="predict-prompt">Zero rows in <code>dbo.Refunds</code> have <code>status = 'Reversed'</code>. What does <code>SELECT COUNT(*) AS cnt, SUM(amount) AS total FROM dbo.Refunds WHERE status = 'Reversed';</code> return?</p>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Refunds</caption>
+              <thead><tr><th>refund_id</th><th>status</th><th>amount</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Pending</td><td>45.00</td></tr>
+                <tr><td>2</td><td>Issued</td><td>20.00</td></tr>
+                <tr><td>3</td><td>Pending</td><td>35.00</td></tr>
+                <tr><td>4</td><td>Issued</td><td>15.00</td></tr>
+              </tbody>
+            </table>
+          </div>
           <div class="predict-options" role="group" aria-label="Empty set aggregate prediction">
             <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="An aggregate query without GROUP BY always returns 1 row. COUNT(*) returns 0 for an empty set, while SUM, AVG, MIN, and MAX return NULL.">1 row: <code>0</code> and <code>NULL</code></button>
             <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="An ungrouped aggregate still emits 1 summary row even when zero input rows pass WHERE.">0 rows returned</button>

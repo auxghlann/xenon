@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>2.5 FinOps and Back-of-the-Envelope Cost Math | Fundamentals of Data Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="fundamentals-of-data-engineering" data-storage-key="fde1e_progress_v1" data-chapter="ch02" data-unit="unit-2-5" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-5">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-2-5">FinOps and Back-of-the-Envelope Cost Math</h1>
+
+        <p class="lede">
+          Building on Lesson 2.4, this lesson covers cloud data FinOps: the four pricing drivers behind data bills, why idle compute and full-table scans dominate raw storage cost, and worked monthly cost math for Meridian Commerce using explicit assumptions.
+        </p>
+
+        <h2 class="unit-subhead">1. The Four Cloud Data Billing Drivers</h2>
+        <p>
+          <strong>FinOps</strong> brings financial accountability to cloud architecture so engineers treat spend like latency or reliability. Nearly every surprise cloud data bill traces back to four line items:
+        </p>
+        <ul>
+          <li><strong>Storage</strong>: Monthly cost per GB stored (cheap on object storage, higher in active warehouse tiers).</li>
+          <li><strong>Compute and scans</strong>: Either hourly cluster uptime (provisioned warehouses) or dollars per TB scanned (serverless SQL engines).</li>
+          <li><strong>Network egress</strong>: Fees charged when copying data out of a cloud region or across cloud providers to another service.</li>
+          <li><strong>API requests</strong>: Per-request charges (<code>PUT</code>, <code>GET</code>, <code>LIST</code>) that spike when pipelines write millions of tiny files instead of compacted chunks.</li>
+        </ul>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt"><strong>Clearpath Transit</strong> leaves its analytics warehouse running 24 hours a day (<code>720 hrs/mo</code> at <code>$6.00/hr</code> = <code>$4,320/mo</code>), even though dashboards only run <code>2 hrs/day</code> (<code>60 hrs/mo</code>). An engineer proposes spending two weeks compressing <code>500 GB</code> of JSON storage down to <code>100 GB</code> Parquet (at <code>$0.023/GB-mo</code>) first. Which move cuts the bill more?</p>
+          <div class="predict-options" role="group" aria-label="FinOps priority prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Compressing 400 GB of object storage saves 400 * $0.023 = $9.20/month, which is tiny compared to idle hourly compute.">Compressing the JSON storage saves roughly $3,900/month and should come first.</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Enabling auto-suspend saves (720 - 60) * $6.00 = $3,960.00/month immediately, whereas compressing 400 GB of storage saves only $9.20/month.">Enabling auto-suspend saves $3,960.00/month immediately; storage compression saves $9.20/month.</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Cloud providers bill warehouse uptime independently of whether any query is running unless auto-suspend shuts the cluster down.">Neither saves much because cloud warehouses pause billing automatically when idle.</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">2. Why Compute Dominates Storage Bills</h2>
+        <p>
+          Raw object storage is remarkably inexpensive. Leaving compute running idle or repeatedly scanning uncompressed text files costs orders of magnitude more.
+        </p>
+        <p>
+          Compare two separate billing models for Meridian Commerce (using decimal units: <code>1 TB = 1,000 GB</code>). First, in a <strong>provisioned warehouse</strong> billed at <code>$4.00/hr</code> across a 30-day month (<code>720 hours</code>):
+        </p>
+        <ul>
+          <li><strong>Always-on warehouse</strong>: <code>720 hrs * $4.00/hr = $2,880.00 / mo</code></li>
+          <li><strong>Auto-suspended after 5 min idle</strong> (3 active hrs/day = <code>90 hrs/mo</code>): <code>90 hrs * $4.00/hr = $360.00 / mo</code></li>
+          <li><strong>Monthly savings</strong>: <strong><code>$2,520.00 / mo</code></strong> (an 87.5% reduction from one configuration toggle).</li>
+        </ul>
+
+        <h2 class="unit-subhead">3. Worked Cost Model: Meridian Commerce JSON vs. Parquet</h2>
+        <p>
+          Now evaluate the second common billing model: <strong>object storage paired with a serverless SQL engine</strong> (no idle warehouse). Assume Meridian stores <code>2,000 GB</code> of uncompressed JSON (30 columns, 10 date partitions) or converts it to <code>400 GB</code> of compressed Parquet (a 5:1 ratio), runs <code>200 queries/month</code> selecting 3 columns from 1 partition, transfers 1 copy cross-region monthly, and writes either <code>10,000,000</code> tiny 200 KB files or <code>4,000</code> compacted 100 MB files.
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Cost Driver (Unit Rate)</th><th>Unoptimized JSON Arithmetic</th><th>Optimized Parquet Arithmetic</th><th>Monthly Savings</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Object Storage</strong><br><code>$0.023 / GB-mo</code></td>
+                <td><code>2,000 GB * $0.023</code><br>= <strong><code>$46.00</code></strong></td>
+                <td><code>400 GB * $0.023</code><br>= <strong><code>$9.20</code></strong></td>
+                <td><code>$36.80</code></td>
+              </tr>
+              <tr>
+                <td><strong>Serverless Query Scans</strong><br><code>$5.00 / TB scanned</code></td>
+                <td>No pruning: <code>200 * 2,000 GB = 400 TB</code><br><code>400 TB * $5.00</code> = <strong><code>$2,000.00</code></strong></td>
+                <td>10% cols &amp; 10% partitions = <code>4 GB/q</code><br><code>200 * 4 GB = 0.8 TB * $5.00</code> = <strong><code>$4.00</code></strong></td>
+                <td><code>$1,996.00</code></td>
+              </tr>
+              <tr>
+                <td><strong>Cross-Region Egress</strong><br><code>$0.09 / GB transferred</code></td>
+                <td><code>2,000 GB * $0.09</code><br>= <strong><code>$180.00</code></strong></td>
+                <td><code>400 GB * $0.09</code><br>= <strong><code>$36.00</code></strong></td>
+                <td><code>$144.00</code></td>
+              </tr>
+              <tr>
+                <td><strong>PUT API Requests</strong><br><code>$0.005 / 1,000 PUTs</code></td>
+                <td><code>10,000,000 / 1,000 * $0.005</code><br>= <strong><code>$50.00</code></strong></td>
+                <td><code>4,000 / 1,000 * $0.005</code><br>= <strong><code>$0.02</code></strong></td>
+                <td><code>$49.98</code></td>
+              </tr>
+              <tr>
+                <td><strong>Total (Serverless Model)</strong></td>
+                <td><strong><code>$2,276.00 / mo</code></strong></td>
+                <td><strong><code>$49.22 / mo</code></strong></td>
+                <td><strong><code>$2,226.78 / mo</code></strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Notice the lesson hidden in those rows: converting JSON to Parquet barely moved the storage bill (<code>$36.80</code> saved), yet it wiped out <code>$1,996.00/month</code> in query scans because columnar pruning plus partitioning read only <code>4 GB</code> per query instead of <code>2,000 GB</code>.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 2.5 · Monthly spend by cost driver (drawn to a shared $2,880 scale)</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 264" role="img" aria-labelledby="svg-t-25 svg-d-25">
+              <title id="svg-t-25">Monthly cloud cost comparison across billing drivers</title>
+              <desc id="svg-d-25">Horizontal bar chart comparing unoptimized versus optimized monthly spend for provisioned warehouse uptime, serverless query scans, cross-region egress, object storage, and PUT API calls on a common scale up to 2,880 dollars.</desc>
+
+              <!-- Legend -->
+              <rect x="200" y="10" width="12" height="12" rx="2" class="svg-box-err"/>
+              <text x="218" y="20" class="svg-sub">Unoptimized (Always-On / Raw JSON)</text>
+              <rect x="462" y="10" width="12" height="12" rx="2" class="svg-pill-accent"/>
+              <text x="480" y="20" class="svg-sub">Optimized (Auto-Suspend / Parquet)</text>
+
+              <!-- Row 1: Provisioned Warehouse (separate model label) -->
+              <text x="190" y="52" text-anchor="end" class="svg-label">Provisioned WH (Model A)</text>
+              <rect x="200" y="38" width="460" height="14" rx="2" class="svg-box-err"/>
+              <text x="668" y="49" class="svg-mono-sm svg-text-err">$2,880.00</text>
+              <rect x="200" y="56" width="57.5" height="14" rx="2" class="svg-pill-accent"/>
+              <text x="265" y="67" class="svg-mono-sm svg-text-accent">$360.00</text>
+
+              <!-- Divider between Model A and Model B -->
+              <line x1="16" y1="82" x2="744" y2="82" class="svg-line-subtle svg-dashed"/>
+
+              <!-- Row 2: Serverless Scan -->
+              <text x="190" y="108" text-anchor="end" class="svg-label">Query Scans (Model B)</text>
+              <rect x="200" y="94" width="319.4" height="14" rx="2" class="svg-box-err"/>
+              <text x="527" y="105" class="svg-mono-sm svg-text-err">$2,000.00</text>
+              <rect x="200" y="112" width="2" height="14" rx="1" class="svg-pill-accent"/>
+              <text x="210" y="123" class="svg-mono-sm svg-text-accent">$4.00</text>
+
+              <!-- Row 3: Egress -->
+              <text x="190" y="152" text-anchor="end" class="svg-label">Cross-Region Egress</text>
+              <rect x="200" y="138" width="28.8" height="14" rx="2" class="svg-box-err"/>
+              <text x="236" y="149" class="svg-mono-sm svg-text-err">$180.00</text>
+              <rect x="200" y="156" width="5.8" height="14" rx="1" class="svg-pill-accent"/>
+              <text x="214" y="167" class="svg-mono-sm svg-text-accent">$36.00</text>
+
+              <!-- Row 4: Small-file PUTs -->
+              <text x="190" y="196" text-anchor="end" class="svg-label">PUT API Requests</text>
+              <rect x="200" y="182" width="8.0" height="14" rx="1" class="svg-box-err"/>
+              <text x="216" y="193" class="svg-mono-sm svg-text-err">$50.00</text>
+              <rect x="200" y="200" width="1.5" height="14" rx="1" class="svg-pill-accent"/>
+              <text x="210" y="211" class="svg-mono-sm svg-text-accent">$0.02</text>
+
+              <!-- Row 5: Storage -->
+              <text x="190" y="240" text-anchor="end" class="svg-label">Object Storage</text>
+              <rect x="200" y="226" width="7.3" height="14" rx="1" class="svg-box-err"/>
+              <text x="215" y="237" class="svg-mono-sm svg-text-err">$46.00</text>
+              <rect x="200" y="244" width="2" height="14" rx="1" class="svg-pill-accent"/>
+              <text x="210" y="255" class="svg-mono-sm svg-text-accent">$9.20</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Compute (both idle warehouse hours in Model A and unpruned scans in Model B) dwarfs storage and API fees. Note that teams choose either a provisioned warehouse or serverless scans per workload rather than paying both for the same query.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">4. Five FinOps Guardrails to Ship on Day One</h2>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Guardrail</th><th>What It Prevents</th><th>Concrete Setting</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Auto-suspend &amp; right-sizing</strong></td>
+                <td>Paying overnight and weekend bills for idle clusters.</td>
+                <td>Suspend warehouses after 2 to 5 minutes idle; start on the smallest size that meets SLA.</td>
+              </tr>
+              <tr>
+                <td><strong>Partition &amp; cluster requirements</strong></td>
+                <td>Accidental <code>SELECT *</code> queries scanning full multi-year history.</td>
+                <td>Enforce required date-filter predicates on large tables in serverless engines.</td>
+              </tr>
+              <tr>
+                <td><strong>Query timeouts &amp; byte caps</strong></td>
+                <td>Runaway cross-joins draining thousands of dollars in minutes.</td>
+                <td>Set per-query byte-scanned limits and 10-minute statement timeouts for ad-hoc users.</td>
+              </tr>
+              <tr>
+                <td><strong>Resource tags &amp; budget alerts</strong></td>
+                <td>Unattributed spend discovered only when the monthly invoice arrives.</td>
+                <td>Tag compute by team/pipeline (<code>team=finance</code>) and alert at 50%, 80%, and 100% of budget.</td>
+              </tr>
+              <tr>
+                <td><strong>Lifecycle retention rules</strong></td>
+                <td>Indefinitely storing temporary staging artifacts and expired snapshots.</td>
+                <td>Auto-expire temp buckets after 7 to 30 days and move old Bronze partitions to cold archive.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Track unit economics, not just total spend</summary>
+          <div class="disclosure-body">
+            <p>
+              A rising cloud bill is healthy if revenue and customers doubled while cost grew only 30%. Pair total monthly spend with <strong>unit economics</strong> such as cost per 1,000 orders processed, cost per active dashboard user, or cost per TB transformed so finance and engineering distinguish healthy growth from waste.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Estimate Spend Before Scheduling</span>
+          <p>
+            Before turning on any hourly DAG or dashboard refresh, run a 60-second back-of-the-envelope estimate: bytes scanned times daily runs times 30 days, plus idle cluster hours. Five minutes of arithmetic catches four-figure monthly surprises before day one.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Cloud data bills are driven by storage, compute/scans, network egress, and API requests, with idle compute and unpruned full-table scans typically dominating spend. Converting raw JSON to partitioned Parquet cuts query scans dramatically, while auto-suspend, query caps, tags, and lifecycle policies prevent silent cost spikes.
+          </p>
+          <p>
+            You now have the full Module 2 toolkit: design principles, medallion layering, architecture patterns, TCO evaluation, and FinOps cost math. Move to the Knowledge Check next to test all five lessons on fresh scenarios.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>FinOps</strong>: Practice of bringing engineering visibility, unit economics, and automated guardrails to cloud spending.</li>
+                <li><strong>Auto-suspend</strong>: Warehouse setting that automatically stops billing compute clusters after a brief idle period.</li>
+                <li><strong>Columnar &amp; partition pruning</strong>: Reading only the requested columns and matching date/key partitions instead of scanning an entire table.</li>
+                <li><strong>Network egress</strong>: Cloud provider fee for transferring data out of a region or across cloud boundaries.</li>
+                <li><strong>Small-files problem</strong>: Performance and API cost spike caused by writing millions of tiny objects instead of compacted files (typically 64 to 256 MB).</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-2-5">
+          <div class="quick-check-head">
+            <h2 id="qc-2-5">Quick Check · 2.5</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="Raw JSON scans 500 * 1,200 GB = 600 TB * $5.00 = $3,000.00/mo. Pruned Parquet scans 240 GB * 0.25 * 0.20 = 12 GB/query, totaling 500 * 12 GB = 6 TB * $5.00 = $30.00/mo, saving $2,970.00/mo.">
+            <div class="quiz-q-num">1 · Back-of-the-Envelope Math</div>
+            <p class="quiz-prompt"><strong>Northgate Energy</strong> runs <code>500 queries/month</code> on a serverless engine billed at <code>$5.00 / TB scanned</code> (<code>1 TB = 1,000 GB</code>). Moving from <code>1,200 GB</code> unpruned JSON to <code>240 GB</code> Parquet (where each query reads 25% of columns and 20% of partitions) saves how much in monthly scan costs?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 2.5 Question 1</legend>
+              <label class="quiz-option" data-feedback="$22.08 reflects storage savings at $0.023/GB-mo for 960 GB, not the serverless scan charges."><input type="radio" name="m25-q1" value="a"> <code>$22.08 / mo</code></label>
+              <label class="quiz-option" data-feedback="$2,400.00 ignores column and partition pruning on the Parquet table (it assumes 240 GB is still scanned per query)."><input type="radio" name="m25-q1" value="b"> <code>$2,400.00 / mo</code></label>
+              <label class="quiz-option"><input type="radio" name="m25-q1" value="c"> <code>$2,970.00 / mo</code></label>
+              <label class="quiz-option" data-feedback="$3,000.00 is the unoptimized raw JSON scan bill before subtracting the $30.00 Parquet scan cost."><input type="radio" name="m25-q1" value="d"> <code>$3,000.00 / mo</code></label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Auto-suspend eliminates idle warehouse hours, and avoiding cross-region egress prevents per-GB data transfer charges."
+            data-wrong-hint="Use auto-suspend for idle compute and egress for cross-region transfer fees.">
+            <div class="quiz-q-num">2 · Complete the Guardrail</div>
+            <p class="quiz-prompt"><strong>Mapleleaf Retail</strong> wants to eliminate its two biggest surprise line items on a multi-cloud BI stack. Complete both rules.</p>
+            <div class="fill-code">FinOps guardrails:
+1. Enable <button type="button" class="fill-slot" data-blank="0" data-answer="auto-suspend"></button> (2-5 min idle) to stop paying for unused warehouse hours.
+2. Keep BI compute in the same cloud region as storage to avoid <button type="button" class="fill-slot" data-blank="1" data-answer="egress"></button> fees.</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="sharding">sharding</button>
+              <button type="button" class="fill-chip" data-token="egress">egress</button>
+              <button type="button" class="fill-chip" data-token="auto-suspend">auto-suspend</button>
+              <button type="button" class="fill-chip" data-token="denormalization">denormalization</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="04-evaluating-tools-and-tco.html"><span class="pager-dir">Previous</span><span class="pager-title">2.4 Evaluating Technologies and Total Cost of Ownership</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-2-5" href="06-quiz-and-practice.html"><span class="pager-dir">Next</span><span class="pager-title">2.6 Knowledge Check</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

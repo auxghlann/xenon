@@ -229,6 +229,7 @@
 
 /* Pointer-Drag Code Line Reorder (Mouse + Touch + Keyboard Arrow Fallback) */
 .reorder-list {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -238,6 +239,7 @@
 }
 
 .reorder-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -252,7 +254,8 @@
   user-select: none;
   touch-action: none;
   box-shadow: var(--shadow-xs);
-  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+  will-change: transform;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .reorder-item:hover {
@@ -265,11 +268,23 @@
 }
 
 .reorder-item.is-dragging {
+  z-index: 2;
   cursor: grabbing;
   border-color: var(--accent);
   background-color: var(--accent-soft);
-  box-shadow: var(--shadow-sm);
-  opacity: 0.92;
+  box-shadow: var(--shadow-md);
+  opacity: 0.96;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.16s ease;
+}
+
+.reorder-item.is-settling {
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reorder-item {
+    transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.16s ease;
+  }
 }
 
 .reorder-item.is-ok {
@@ -622,6 +637,10 @@
 .quiz-table-wrap {
   margin-block: var(--sp-2) var(--sp-4);
   border-radius: var(--radius-sm);
+}
+
+.predict-box .quiz-table-wrap {
+  margin: 0 var(--sp-5) var(--sp-4);
 }
 
 .quiz-data-table {

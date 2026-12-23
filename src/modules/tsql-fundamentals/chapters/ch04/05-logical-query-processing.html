@@ -141,6 +141,17 @@ OFFSET 0 ROWS FETCH NEXT 2 ROWS ONLY;</code></pre>
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">You run <code>SELECT client_id, SUM(amount) AS net_total FROM dbo.Invoices GROUP BY client_id HAVING net_total &gt;= 1000 ORDER BY net_total DESC;</code>. What happens?</p>
+          <div class="predict-options" role="group" aria-label="Alias scoping prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="HAVING evaluates at Step 4, before SELECT defines the alias net_total at Step 5. SQL Server throws an invalid column name error for net_total.">Error in <code>HAVING</code> because <code>net_total</code> is not defined yet</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="ORDER BY evaluates at Step 7 (after SELECT), so ORDER BY net_total DESC is completely valid.">Error in <code>ORDER BY</code> because aliases cannot sort results</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server enforces logical clause order strictly, so HAVING cannot see an alias assigned inside SELECT.">It succeeds and returns qualifying clients</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">3. Alias Scoping and All-at-Once SELECT</h2>
         <p>
           Two frequent SQL errors fall straight out of Step 5:
@@ -150,17 +161,6 @@ OFFSET 0 ROWS FETCH NEXT 2 ROWS ONLY;</code></pre>
           <li><strong>Why aliases work in <code>ORDER BY</code></strong>: Step 7 executes <em>after</em> Step 5, so <code>ORDER BY total_sales DESC</code> works cleanly.</li>
           <li><strong>All-at-once evaluation inside <code>SELECT</code></strong>: Expressions in the same <code>SELECT</code> list are evaluated conceptually at the same instant, not top to bottom. Writing <code>SUM(sale_amt) AS total_sales, total_sales * 1.1 AS with_tax</code> fails because <code>total_sales</code> does not exist yet on the same line.</li>
         </ul>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">You write <code>SELECT region, SUM(sale_amt) AS rev FROM dbo.StoreSales GROUP BY region HAVING rev &gt;= 500 ORDER BY rev DESC;</code>. What happens?</p>
-          <div class="predict-options" role="group" aria-label="Alias scoping prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="HAVING runs at Step 4, before SELECT creates the alias rev at Step 5. SQL Server throws an invalid column name error for rev.">Error in <code>HAVING</code> because <code>rev</code> is not defined yet</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="ORDER BY runs at Step 7 (after SELECT), so ORDER BY rev DESC is completely valid.">Error in <code>ORDER BY</code> because aliases cannot sort results</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server evaluates logical clauses strictly, so HAVING cannot reference an alias created in SELECT.">It succeeds and returns West and East</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <h2 class="unit-subhead">4. Logical Order vs. Physical Execution</h2>
         <p>

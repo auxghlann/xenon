@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>2.6 Knowledge Check | Fundamentals of Data Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="fundamentals-of-data-engineering" data-storage-key="fde1e_progress_v1" data-chapter="ch02" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span>~9 min</span></div>
+        <h1>Module 2 Knowledge Check</h1>
+        <p class="lede">
+          This knowledge check tests loose coupling, reversibility, medallion layering, architecture patterns, technology evaluation, TCO, and FinOps cost math.
+        </p>
+      </header>
+
+      <section aria-labelledby="h-quiz">
+        <div class="quiz-summary-bar">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);">
+            <h2 id="h-quiz" style="margin: 0; font-size: 1.2rem;">6 Challenges</h2>
+            <span class="chapter-meta-line" data-quiz-score aria-live="polite">Complete all 6 items, then check.</span>
+          </div>
+          <div style="display: flex; gap: var(--sp-2);">
+            <button type="button" class="btn btn-primary btn-sm" data-quiz-grade>
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check-sm"/></svg>
+              <span>Check</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm icon-action-btn" data-quiz-reset aria-label="Reset quiz" title="Reset quiz">
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-reset"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Introducing a versioned staging interface decouples the six downstream scripts from internal ERP table renames so changes are mapped once instead of breaking six consumers.">
+          <div class="quiz-q-num">1 · Coupling &amp; Blast Radius</div>
+          <p class="quiz-prompt"><strong>Beacon Logistics</strong> lets six reporting scripts query internal tables of its warehouse ERP directly. Every ERP schema update breaks multiple scripts at once. Which change directly reduces blast radius?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1</legend>
+            <label class="quiz-option" data-feedback="Adding more CPU speeds up queries but does not prevent column renames from breaking downstream scripts."><input type="radio" name="m2-q1" value="a"> Double the memory and CPU allocated to the ERP database server.</label>
+            <label class="quiz-option"><input type="radio" name="m2-q1" value="b"> Land raw ERP extracts in object storage and expose one versioned staging interface to all six scripts.</label>
+            <label class="quiz-option" data-feedback="Running all six scripts on a tighter hourly schedule actually increases how often schema breaks interrupt business users."><input type="radio" name="m2-q1" value="c"> Run the six scripts hourly instead of nightly to catch errors sooner.</label>
+            <label class="quiz-option" data-feedback="Merging six consumers into one giant monolith increases blast radius when any single report fails."><input type="radio" name="m2-q1" value="d"> Combine all six reporting scripts into a single 3,000-line Python file.</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="Bronze keeps unmodified append-only source truth, Silver enforces typed and deduplicated records, and Gold publishes curated business marts."
+          data-wrong-hint="Match raw history to Bronze, deduplication to Silver, and BI aggregates to Gold.">
+          <div class="quiz-q-num">2 · Complete the Layer Contract</div>
+          <p class="quiz-prompt"><strong>Westbrook Insurance</strong> is documenting responsibilities for its new claims platform. Assign the right medallion layer to each contract.</p>
+          <div class="fill-code">Claims Data Contract:
+- <button type="button" class="fill-slot" data-blank="0" data-answer="Bronze"></button>: Append-only raw JSON claim submissions kept intact for replay.
+- <button type="button" class="fill-slot" data-blank="1" data-answer="Silver"></button>: Deduplicated, typed claims with validated policy IDs and UTC timestamps.
+- <button type="button" class="fill-slot" data-blank="2" data-answer="Gold"></button>: Curated monthly loss-ratio marts approved for executive BI dashboards.</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="Gold">Gold</button>
+            <button type="button" class="fill-chip" data-token="Archive">Archive</button>
+            <button type="button" class="fill-chip" data-token="Bronze">Bronze</button>
+            <button type="button" class="fill-chip" data-token="Cache">Cache</button>
+            <button type="button" class="fill-chip" data-token="Silver">Silver</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="d"
+          data-explanation="A centralized lakehouse using open table formats (Iceberg or Delta) serves BI dashboards, SQL analysts, and Python ML workloads from one shared copy without dual Lambda codebases or premature Data Mesh overhead.">
+          <div class="quiz-q-num">3 · Pattern Selection</div>
+          <p class="quiz-prompt"><strong>Canyon Retail</strong> has a 5-person data team serving weekly BI reports, ad-hoc SQL analysts, and Python churn models from <code>800 GB</code> of historical data. Which architecture pattern fits best?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 3</legend>
+            <label class="quiz-option" data-feedback="Lambda forces a 5-person team to maintain duplicate batch and streaming codebases with no sub-second requirement."><input type="radio" name="m2-q3" value="a"> Lambda architecture with separate batch SQL and live speed-layer code.</label>
+            <label class="quiz-option" data-feedback="Data Mesh fails when small companies split a 5-person team across departments lacking embedded engineers."><input type="radio" name="m2-q3" value="b"> Data Mesh splitting the 5-person team across 12 autonomous retail domains.</label>
+            <label class="quiz-option" data-feedback="Replaying a full event log through a stream engine adds unnecessary complexity when BI runs weekly."><input type="radio" name="m2-q3" value="c"> Pure Kappa stream-only architecture with no SQL analytical storage.</label>
+            <label class="quiz-option"><input type="radio" name="m2-q3" value="d"> Centralized Lakehouse storing Parquet with an open table format (Iceberg or Delta Lake).</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="reorder"
+          data-explanation="Define workload constraints and exit criteria first, estimate full TCO (infra plus labor), benchmark a boring baseline on real data, then document the final decision in an ADR."
+          data-wrong-hint="Start with workload constraints before pricing TCO, running a real benchmark, and writing the ADR.">
+          <div class="quiz-q-num">4 · Drag to Reorder</div>
+          <p class="quiz-prompt">Drag <strong>Solstice Streaming</strong>'s technology evaluation steps into the most disciplined decision order.</p>
+          <ol class="reorder-list" data-reorder-list>
+            <li class="reorder-item" data-order="3"><code>Benchmark the simplest candidate engine on a realistic sample of production data</code></li>
+            <li class="reorder-item" data-order="1"><code>Document workload volume, latency SLA, team skills, and exit criteria</code></li>
+            <li class="reorder-item" data-order="4"><code>Record the chosen option, tradeoffs, and switch trigger in a 1-page ADR</code></li>
+            <li class="reorder-item" data-order="2"><code>Estimate monthly TCO including cloud bills, licenses, and maintenance labor</code></li>
+          </ol>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="Total Cost of Ownership counts engineering labor alongside infrastructure, and single-node vectorized engines avoid cluster overhead on sub-hundred-GB jobs."
+          data-wrong-hint="Include labor in TCO and use single-node for small batch jobs.">
+          <div class="quiz-q-num">5 · Complete the Evaluation Rule</div>
+          <p class="quiz-prompt"><strong>Tidewater Bank</strong> is reviewing a proposal to self-host a large cluster for a <code>20 GB/day</code> job. Complete the two review rules.</p>
+          <div class="fill-code">Tool Evaluation Checks:
+1. Full <button type="button" class="fill-slot" data-blank="0" data-answer="TCO"></button> must add engineering maintenance hours to cloud invoices.
+2. For 20 GB/day batches, test a <button type="button" class="fill-slot" data-blank="1" data-answer="single-node"></button> engine like DuckDB before provisioning a cluster.</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="single-node">single-node</button>
+            <button type="button" class="fill-chip" data-token="SLA">SLA</button>
+            <button type="button" class="fill-chip" data-token="multi-cloud">multi-cloud</button>
+            <button type="button" class="fill-chip" data-token="TCO">TCO</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="a"
+          data-explanation="Always-on runs 24 * 30 = 720 hrs * $5.00 = $3,600.00/mo. Auto-suspend runs 4 * 30 = 120 hrs * $5.00 = $600.00/mo, saving $3,000.00/mo.">
+          <div class="quiz-q-num">6 · FinOps Cost Calculation</div>
+          <p class="quiz-prompt"><strong>Fjord Telecom</strong> runs a provisioned analytics warehouse priced at <code>$5.00 / hr</code> 24 hours a day (<code>720 hrs</code> in a 30-day month). Queries actually execute for only <code>4 hrs/day</code>. How much does enabling auto-suspend save per month?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>Fjord Telecom Warehouse Usage (30-day month)</caption>
+              <thead><tr><th>Mode</th><th>Hours / Day</th><th>Total Hours / Mo</th><th>Rate</th></tr></thead>
+              <tbody>
+                <tr><td>Always-on</td><td>24</td><td>720</td><td><code>$5.00 / hr</code></td></tr>
+                <tr><td>Auto-suspended</td><td>4</td><td>120</td><td><code>$5.00 / hr</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 6</legend>
+            <label class="quiz-option"><input type="radio" name="m2-q6" value="a"> <code>$3,000.00 / mo</code></label>
+            <label class="quiz-option" data-feedback="$600.00 is the remaining monthly bill for the 120 active hours, not the savings."><input type="radio" name="m2-q6" value="b"> <code>$600.00 / mo</code></label>
+            <label class="quiz-option" data-feedback="$3,600.00 is the total always-on bill before subtracting the 120 active hours ($600.00)."><input type="radio" name="m2-q6" value="c"> <code>$3,600.00 / mo</code></label>
+            <label class="quiz-option" data-feedback="$100.00 is the daily savings (20 idle hours * $5.00), not the 30-day monthly total."><input type="radio" name="m2-q6" value="d"> <code>$100.00 / mo</code></label>
+          </fieldset>
+        </article>
+      </section>
+
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card is-prev" href="05-finops-and-cost-modeling.html"><span class="pager-dir">Previous</span><span class="pager-title">2.5 FinOps and Back-of-the-Envelope Cost Math</span></a>
+        <a class="pager-card is-next" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">All Modules</span></a>
+      </nav>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>
