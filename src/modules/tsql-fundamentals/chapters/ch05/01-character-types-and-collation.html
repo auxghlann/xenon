@@ -249,6 +249,17 @@ WHERE display_name COLLATE Latin1_General_CI_AI = N'jose alvarez';</code></pre>
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">In <code>dbo.PartCodes</code>, <code>part_code</code> is <code>CHAR(6)</code> storing <code>'PX-4  '</code> (two trailing spaces). What do <code>part_code = 'PX-4'</code> and <code>'PX-4' LIKE 'PX-4  '</code> evaluate to in SQL Server?</p>
+          <div class="predict-options" role="group" aria-label="Trailing space comparison prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Equality (=) ignores trailing spaces so 'PX-4  ' = 'PX-4' is TRUE. LIKE treats trailing spaces in the right-hand pattern as required characters, so 'PX-4' LIKE 'PX-4  ' is FALSE.">TRUE, then FALSE</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server ignores trailing spaces during = comparisons, so the equality check does not return FALSE.">FALSE, then FALSE</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="LIKE does not strip or ignore trailing spaces inside the right-hand pattern.">TRUE, then TRUE</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">5. Trailing-Space Comparison Behavior</h2>
         <p>
           Beyond casing and accents, trailing spaces follow their own rule. For equality (<code>=</code> and <code>&lt;&gt;</code>), SQL Server logically pads the shorter string with spaces before comparing, so <code>'TK-9' = 'TK-9  '</code> is <code>TRUE</code> even on <code>VARCHAR</code> columns.
@@ -269,17 +280,6 @@ WHERE display_name COLLATE Latin1_General_CI_AI = N'jose alvarez';</code></pre>
               <tr><td><code>'  TK-9' = 'TK-9'</code></td><td>Leading spaces are always significant</td><td><code>FALSE</code></td></tr>
             </tbody>
           </table>
-        </div>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">Row <code>502</code> stores <code>ticket_code = 'TK-9  '</code> in a <code>CHAR(6)</code> column. What do <code>ticket_code = 'TK-9'</code> and <code>'TK-9' LIKE 'TK-9  '</code> evaluate to?</p>
-          <div class="predict-options" role="group" aria-label="Trailing space comparison prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Equality (=) ignores trailing spaces so 'TK-9  ' = 'TK-9' is TRUE. LIKE treats trailing spaces in the right-hand pattern as required characters, so 'TK-9' LIKE 'TK-9  ' is FALSE.">TRUE, then FALSE</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server ignores trailing spaces during = comparisons, so the first test does not return FALSE.">FALSE, then FALSE</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="LIKE does not ignore trailing spaces inside the right-hand pattern.">TRUE, then TRUE</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
         </div>
 
         <details class="disclosure is-go-deeper">

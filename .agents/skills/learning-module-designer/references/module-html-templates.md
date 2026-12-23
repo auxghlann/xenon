@@ -11,6 +11,8 @@ Use the same plain, direct voice on every module and lesson across all sessions 
 - **Zero authoring-rule leaks:** Never mention repo/schema hygiene to learners. Ban phrases like `"so its setup script never collides with earlier modules"`, `"so scripts do not collide"`, `"dedicated table"`, `"fresh tables"`, or `"not worked inside the lessons"`. Just introduce the table naturally (e.g., `"Every example in Module 4 uses the 12-row dbo.StoreSales table below."`).
 
 ## 1. Predict Before Checking Card
+- **Forward-building placement (mandatory):** Every `.predict-box` must sit **immediately before** the subsection (`<h2>`, worked SQL, diagram, or row-evaluation table) that directly explains and proves the concept it asks about. Never place a `.predict-box` right before `Go deeper`, `Practical Take`, `Conclusion`, or `Quick Check`, and never place it before an unrelated `<h2>`. If a question only recaps content already taught, move it into the `.quick-check` carousel instead.
+- **Novel scenario + concept alignment:** Test the **same core concept/misconception** as the upcoming subsection and Quick Check using a **fresh mini-scenario** (different table name, entity, or numbers), never reusing the worked lesson table and never duplicating a Quick Check prompt verbatim. Render compact sample rows via `.table-wrapper.quiz-table-wrap > table.data-table.quiz-data-table` (no inline tuples).
 ```html
 <div class="predict-box" data-predict>
   <div class="predict-kicker">Predict Before Checking</div>

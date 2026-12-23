@@ -87,6 +87,32 @@ VALUES
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Without parentheses, how many rows match <code>WHERE track = 'Data' OR track = 'Web' AND score &gt;= 85</code> on <code>dbo.Applicants</code> below?
+          </p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Applicants</caption>
+              <thead><tr><th>app_id</th><th>track</th><th>score</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Data</td><td>72</td></tr>
+                <tr><td>2</td><td>Data</td><td>88</td></tr>
+                <tr><td>3</td><td>Web</td><td>91</td></tr>
+                <tr><td>4</td><td>Web</td><td>65</td></tr>
+                <tr><td>5</td><td>Design</td><td>95</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="AND OR precedence prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Only 2 rows match if parentheses wrap the OR condition first; without them, AND binds tighter than OR.">2 rows (<code>2, 3</code>)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Because AND runs before OR, SQL groups track = 'Web' AND score &gt;= 85 first, so applicant 1 passes on track = 'Data' alone even with score 72.">3 rows (<code>1, 2, 3</code>)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Applicant 5 has score &gt;= 85, but its track is Design rather than Web, so it fails both sides of OR.">4 rows (<code>1, 2, 3, 5</code>)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
         <h2 class="unit-subhead">3. Tracing Precedence Row by Row</h2>
         <p>
           Because <code>AND</code> binds tighter than <code>OR</code>, omitting parentheses silently rewrites what your filter asks for. Suppose you want <em>shipped orders in either East or West</em>. Step through the animation below to watch what SQL actually evaluates without parentheses:
@@ -170,19 +196,6 @@ ORDER BY order_id;</code></pre>
             </ul>
           </div>
         </details>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">
-            How does SQL Server interpret <code>WHERE A OR B AND C</code> when no parentheses are written?
-          </p>
-          <div class="predict-options" role="group" aria-label="AND OR precedence prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL does not group logical operators strictly left to right; AND always has higher precedence than OR."><code>(A OR B) AND C</code></button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Because AND binds tighter than OR, SQL Server groups B AND C together first before combining with A OR."><code>A OR (B AND C)</code></button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Mixing AND and OR without parentheses is valid syntax, which is why precedence bugs fail silently.">It raises a syntax error asking for parentheses</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
-        </div>
 
         <div class="callout callout-take">
           <div class="callout-title">Practical Take: Never Trust Memory for Precedence</div>

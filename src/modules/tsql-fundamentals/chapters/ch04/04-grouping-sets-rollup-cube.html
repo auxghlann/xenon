@@ -115,6 +115,17 @@ ORDER BY g_reg, region, g_cat, category;</code></pre>
           Look closely at the two <code>(NULL, NULL)</code> rows! Row 2 (<code>180.00</code>) is the subtotal for the real unassigned-region sale (<code>g_reg = 0, g_cat = 1</code>). Row 12 (<code>1970.00</code>) is the grand total across the entire table (<code>g_reg = 1, g_cat = 1</code>).
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">A retail report groups <code>dbo.PartnerOrders</code> with <code>GROUP BY CUBE(country, channel, tier)</code>. How many grouping sets does SQL Server generate?</p>
+          <div class="predict-options" role="group" aria-label="CUBE grouping set count prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="CUBE generates every subset of the 3 columns: 2^3 = 8 grouping sets (1 three-column, 3 two-column, 3 one-column, and 1 grand total).">8 grouping sets</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="4 grouping sets matches ROLLUP(country, channel, tier), which only drops columns from right to left.">4 grouping sets</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="CUBE includes every subset including the full 3-column detail and grand total, not just single columns and pairs.">6 grouping sets</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">3. All Combinations With CUBE</h2>
         <p>
           <strong><code>CUBE</code></strong> generates every possible subset of the listed columns. For two columns, <code>CUBE(region, category)</code> produces four grouping sets: <code>(region, category)</code>, <code>(region)</code>, <code>(category)</code>, and <code>()</code>.
@@ -185,17 +196,6 @@ ORDER BY grp_id, region, category;</code></pre>
           </table>
         </div>
         <p class="unit-note" style="font-size:0.84rem;color:var(--text-muted);margin-top:calc(-1 * var(--sp-3))">*From the filtered <code>East</code>/<code>West</code> <code>CUBE</code> query above.</p>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">How many grouping sets does <code>CUBE(a, b, c)</code> generate for three columns?</p>
-          <div class="predict-options" role="group" aria-label="CUBE grouping set count prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="CUBE generates every subset of columns: 2^3 = 8 grouping sets (1 three-col, 3 two-col, 3 one-col, and 1 grand total).">8 grouping sets</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="4 grouping sets is ROLLUP(a, b, c), which only drops columns right to left.">4 grouping sets</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="CUBE counts subsets (2^n), not just single columns plus pairs (3 + 3 = 6).">6 grouping sets</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: Readable labels and CUBE row explosion</summary>

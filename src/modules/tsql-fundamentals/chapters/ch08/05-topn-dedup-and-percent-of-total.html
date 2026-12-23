@@ -19,6 +19,31 @@
           This lesson covers three common window-function reporting patterns: top-N per group, deduplication, and percent-of-total. Each section traces the intermediate CTE or window output before showing the final query result.
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">On <code>dbo.BranchScores</code>, a CTE computes <code>DENSE_RANK() OVER (PARTITION BY region ORDER BY score DESC) AS drnk</code> and the outer query filters <code>WHERE drnk &lt;= 2</code>. How many rows return?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.BranchScores</caption>
+              <thead><tr><th>branch_id</th><th>region</th><th>branch</th><th>score</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>North</td><td>Pine</td><td>96</td></tr>
+                <tr><td>2</td><td>North</td><td>Oak</td><td>90</td></tr>
+                <tr><td>3</td><td>North</td><td>Elm</td><td>90</td></tr>
+                <tr><td>4</td><td>North</td><td>Ash</td><td>79</td></tr>
+                <tr><td>5</td><td>South</td><td>Bay</td><td>88</td></tr>
+                <tr><td>6</td><td>South</td><td>Port</td><td>82</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="DENSE_RANK top-2 on BranchScores">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="North keeps Pine (1), Oak (2), and tied Elm (2) while dropping Ash (3). South keeps Bay (1) and Port (2), totaling 5 rows.">5 rows (keeps both tied 90s in North)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="4 rows is returned by ROW_NUMBER() &lt;= 2, which arbitrarily drops one of the tied North branches scoring 90.">4 rows (2 per region)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Ash scores 79 in North, which receives DENSE_RANK 3 and is filtered out by drnk &lt;= 2.">6 rows (all branches)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">1. Top-N Per Group with CTE + Ranking</h2>
         <p>
           Because window functions are evaluated during <code>SELECT</code>, you cannot filter directly with <code>WHERE ROW_NUMBER() OVER (...) &lt;= 2</code>. Instead, compute the rank inside a CTE and filter in the outer query.
@@ -173,17 +198,6 @@ ORDER BY metric_id;</code></pre>
         <p>
           Without <code>.0</code>, the truncated integers sum to only <code>98</code> instead of <code>100</code> (losing <code>2%</code> across rows 1, 2, 4, and 5). Multiplying by <code>100.0</code> preserves the exact fractional shares summing to <code>100.00</code>.
         </p>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">In the <code>Ranked</code> CTE above, how many rows are returned if you change <code>WHERE rn &lt;= 2</code> to <code>WHERE drnk &lt;= 2</code>?</p>
-          <div class="predict-options" role="group" aria-label="DENSE_RANK top-2 prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. Alpha keeps Maya (1), Liam (2), and Noah (2); Beta keeps Priya (1), Devon (1), and Elena (2), totaling 6 rows.">6 rows (3 in Alpha, 3 in Beta)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="4 rows is returned by ROW_NUMBER() (rn <= 2), which drops Noah and Elena.">4 rows (2 in Alpha, 2 in Beta)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="DENSE_RANK does not exclude Beta's Elena, who holds the second distinct score (81).">5 rows (3 in Alpha, 2 in Beta)</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: Guarding percent-of-total against division by zero</summary>

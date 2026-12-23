@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>1.3 Stakeholders and Ownership Boundaries | Fundamentals of Data Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="fundamentals-of-data-engineering" data-storage-key="fde1e_progress_v1" data-chapter="ch01" data-unit="unit-1-3" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-3">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-1-3">Stakeholders and Ownership Boundaries</h1>
+
+        <p class="lede">
+          Building on Lesson 1.2, this lesson covers internal-facing versus external-facing data workloads, how data engineers partner with upstream producers and downstream consumers, and how lightweight ownership boundaries and SLAs prevent silent breakage.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            A B2B payroll SaaS team plans to add a live pay-run summary widget inside its customer portal, querying one shared <code>payrolls</code> table holding 650 client companies. Compared to an internal finance dashboard, which risk escalates most sharply?
+          </p>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>payrolls (shared external table)</caption>
+              <thead><tr><th>tenant_id</th><th>pay_run_id</th><th>gross_total</th><th>pay_date</th></tr></thead>
+              <tbody>
+                <tr><td><code>ten_104</code></td><td><code>pr_88</code></td><td>92400.00</td><td>2026-12-15</td></tr>
+                <tr><td><code>ten_219</code></td><td><code>pr_91</code></td><td>148100.00</td><td>2026-12-15</td></tr>
+                <tr><td><code>ten_302</code></td><td><code>pr_92</code></td><td>61500.00</td><td>2026-12-15</td></tr>
+                <tr><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="External multitenant risk prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Shared external tables serve many tenants concurrently, so row-level isolation and per-user query resource limits are required to prevent leaks and noisy-neighbor slowdowns.">Cross-tenant data leaks and one heavy client query starving other customers</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Customer widgets expose narrow, pre-defined metrics rather than unrestricted SQL exploration across internal tables.">Allowing clients to run open-ended ad-hoc joins across 40 internal warehouse tables</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Multi-user web portals need concurrent serving layers rather than static desktop spreadsheets.">Exporting client payroll widgets to desktop spreadsheets to avoid cloud costs</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">1. Internal-Facing vs. External-Facing Workloads</h2>
+        <p>
+          Data systems serve two broad audiences with different engineering constraints. <strong>Internal-facing pipelines</strong> support dashboards, financial reporting, operations, and ML experimentation for employees. Most companies build dependable internal foundations before shipping outward-facing features.
+        </p>
+        <p>
+          <strong>External-facing pipelines</strong> close a live feedback loop back into a customer product (for example, in-app analytics widgets, fraud scores, or recommendations). They face high concurrency, strict latency budgets, per-user resource caps, and <strong>multitenancy</strong> rules ensuring one customer can never view another customer's rows.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 1.2 · External feedback loop vs. internal analytics pipeline</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 220" role="img" aria-labelledby="svg-t-fde12 svg-d-fde12">
+              <title id="svg-t-fde12">External Feedback Loop versus Internal Analytics Pipeline</title>
+              <desc id="svg-d-fde12">Top lane shows an external application feeding a high-concurrency, tenant-isolated pipeline that returns live features to the app. Bottom lane shows operational sources feeding a warehouse for internal analysts, executives, and ML teams.</desc>
+              <defs>
+                <marker id="arr-fde12" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="svg-arrow-accent"/>
+                </marker>
+              </defs>
+
+              <!-- Panel A: External -->
+              <rect x="16" y="14" width="728" height="90" rx="8" class="svg-box-subtle"/>
+              <text x="30" y="34" class="svg-title svg-text-accent">A. External-Facing Loop (High Concurrency · Resource Caps · Multitenant Isolation)</text>
+
+              <rect x="30" y="46" width="182" height="44" rx="6" class="svg-box"/>
+              <text x="121" y="65" text-anchor="middle" class="svg-label">Customer App / API</text>
+              <text x="121" y="81" text-anchor="middle" class="svg-muted">Live clicks &amp; orders</text>
+
+              <line x1="212" y1="60" x2="274" y2="60" class="svg-line-accent" marker-end="url(#arr-fde12)"/>
+
+              <rect x="278" y="46" width="214" height="44" rx="6" class="svg-seq-3"/>
+              <text x="385" y="65" text-anchor="middle" class="svg-label svg-text-seq-3">Serving / Streaming Layer</text>
+              <text x="385" y="81" text-anchor="middle" class="svg-sub">Ingest, filter, isolate</text>
+
+              <line x1="492" y1="60" x2="546" y2="60" class="svg-line-accent" marker-end="url(#arr-fde12)"/>
+
+              <rect x="550" y="46" width="178" height="44" rx="6" class="svg-seq-5"/>
+              <text x="639" y="65" text-anchor="middle" class="svg-label svg-text-seq-5">In-App Feature</text>
+              <text x="639" y="81" text-anchor="middle" class="svg-muted">Widgets &amp; scoring</text>
+
+              <path d="M 550 82 L 216 82" class="svg-line-accent svg-dashed" marker-end="url(#arr-fde12)"/>
+
+              <!-- Panel B: Internal -->
+              <rect x="16" y="116" width="728" height="90" rx="8" class="svg-box-subtle"/>
+              <text x="30" y="136" class="svg-title">B. Internal-Facing Pipeline (Analytical Breadth &amp; Consistent Metrics)</text>
+
+              <rect x="30" y="148" width="182" height="44" rx="6" class="svg-box"/>
+              <text x="121" y="167" text-anchor="middle" class="svg-label">OLTP, SaaS &amp; Files</text>
+              <text x="121" y="183" text-anchor="middle" class="svg-muted">App DB, Stripe, CSV</text>
+
+              <line x1="212" y1="170" x2="274" y2="170" class="svg-line-accent" marker-end="url(#arr-fde12)"/>
+
+              <rect x="278" y="148" width="214" height="44" rx="6" class="svg-box-accent"/>
+              <text x="385" y="167" text-anchor="middle" class="svg-label svg-text-accent">Warehouse / Lakehouse</text>
+              <text x="385" y="183" text-anchor="middle" class="svg-sub">Curated marts &amp; features</text>
+
+              <line x1="492" y1="170" x2="546" y2="170" class="svg-line-accent" marker-end="url(#arr-fde12)"/>
+
+              <rect x="550" y="148" width="178" height="44" rx="6" class="svg-box"/>
+              <text x="639" y="167" text-anchor="middle" class="svg-label">Internal Consumers</text>
+              <text x="639" y="183" text-anchor="middle" class="svg-muted">Analysts, Execs, ML</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Never point an external customer-facing widget directly at an unguarded internal BI warehouse; enforce strict row isolation and query caps at the serving boundary.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">2. Upstream Producers vs. Downstream Consumers</h2>
+        <p>
+          Data engineers operate between two groups of technical stakeholders:
+        </p>
+        <ul>
+          <li><strong>Upstream producers</strong> generate source data: software engineers owning app databases and events, SaaS admins configuring billing or CRM tools, and DevOps/SREs emitting infrastructure telemetry.</li>
+          <li><strong>Downstream consumers</strong> depend on curated outputs: analysts building BI dashboards, executives tracking KPIs, ML engineers serving models, and external customers using in-app data features.</li>
+        </ul>
+        <p>
+          At the leadership level, remember who owns what direction: the <strong>CIO</strong> typically faces inward (internal IT, ERP, enterprise platforms), while the <strong>CTO</strong> faces outward (customer-facing product technology). A <strong>CDO</strong> governs company-wide data assets and privacy, and project managers sequence delivery traffic while product managers own ongoing data product outcomes.
+        </p>
+
+        <div class="lab-panel" data-lab="fde-ch1-stakeholders" aria-labelledby="lab-fde1b-title">
+          <div class="lab-header">
+            <div>
+              <h3 id="lab-fde1b-title">Trace Upstream, Downstream, and Executive Alignment Across Four Scenarios</h3>
+            </div>
+          </div>
+
+          <div class="filter-group" role="group" aria-label="Select organizational scenario" style="margin-block-end: var(--sp-4);">
+            <button type="button" class="filter-btn" data-fde-case="schema_break" aria-pressed="true">1. App Deploy Breaks ETL</button>
+            <button type="button" class="filter-btn" data-fde-case="tenant_widget" aria-pressed="false">2. SaaS Customer Widget</button>
+            <button type="button" class="filter-btn" data-fde-case="laptop_ds" aria-pressed="false">3. Laptop Downsampling</button>
+            <button type="button" class="filter-btn" data-fde-case="cloud_migration" aria-pressed="false">4. Enterprise Cloud Migration</button>
+          </div>
+
+          <div class="lab-output-grid" aria-live="polite">
+            <div class="result-tile">
+              <div class="result-tile-label">Facing Direction</div>
+              <div class="result-value" style="font-size: 0.94rem;" data-out="fde-dir"></div>
+            </div>
+            <div class="result-tile">
+              <div class="result-tile-label">Executive &amp; PM Alignment</div>
+              <div class="result-value" style="font-size: 0.94rem;" data-out="fde-exec"></div>
+            </div>
+            <div class="result-tile">
+              <div class="result-tile-label">Upstream Producers</div>
+              <p class="chapter-summary" style="margin-block-end: 0;" data-out="fde-upstream"></p>
+            </div>
+            <div class="result-tile">
+              <div class="result-tile-label">Downstream Consumers</div>
+              <p class="chapter-summary" style="margin-block-end: 0;" data-out="fde-downstream"></p>
+            </div>
+            <div class="result-tile" style="grid-column: 1 / -1;">
+              <div class="result-tile-label">Recommended Engineering Playbook</div>
+              <p class="chapter-summary" style="margin-block-end: 0;" data-out="fde-action"></p>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="unit-subhead">3. Lightweight Ownership Boundaries and SLAs</h2>
+        <p>
+          You do not need a heavy governance committee to stop breaking changes. A one-page table naming each dataset's <strong>owner</strong>, <strong>freshness SLA</strong> (maximum acceptable delay), and <strong>schema-change notice window</strong> turns vague expectations into a verifiable <strong>data contract</strong>.
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-contracts" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-contracts">Meridian Commerce Producer-to-Consumer Responsibility Matrix</caption>
+            <thead>
+              <tr>
+                <th>Dataset / Feed</th>
+                <th>Upstream Owner</th>
+                <th>Downstream Consumer</th>
+                <th>Freshness SLA</th>
+                <th>Breaking Change Rule</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th><code>app.orders</code></th>
+                <td data-label="Producer">Checkout App Team</td>
+                <td data-label="Consumer">Data Eng + Finance BI</td>
+                <td data-label="SLA">15 min lag max</td>
+                <td data-label="Notice">5 business days notice + migration PR.</td>
+              </tr>
+              <tr>
+                <th><code>stripe.invoice.paid</code></th>
+                <td data-label="Producer">Billing Platform Ops</td>
+                <td data-label="Consumer">Data Eng + RevOps</td>
+                <td data-label="SLA">5 min delivery</td>
+                <td data-label="Notice">Pin webhook API version; log schema diffs.</td>
+              </tr>
+              <tr>
+                <th><code>daily_refunds.csv</code></th>
+                <td data-label="Producer">Support Ops Admin</td>
+                <td data-label="Consumer">Finance Reconciliation</td>
+                <td data-label="SLA">06:00 UTC daily</td>
+                <td data-label="Notice">Exact column header match; alert if empty.</td>
+              </tr>
+              <tr>
+                <th><code>mart_subscription_health</code></th>
+                <td data-label="Producer">Data / Analytics Eng</td>
+                <td data-label="Consumer">Execs + Growth Team</td>
+                <td data-label="SLA">08:00 UTC daily</td>
+                <td data-label="Notice">Deprecated columns kept 30 days.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Centralized data team vs. embedded domain squads</summary>
+          <div class="disclosure-body">
+            <p>
+              Small Stage 1 teams usually start as a centralized group fielding company-wide requests so knowledge stays shared. As domains grow, centralized teams risk turning into disconnected ticket queues. Embedding engineers inside product squads restores business context, provided a lightweight platform standard keeps schemas, tooling, and security consistent across squads.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Join the Design Review Before Code Merges</span>
+          <p>
+            The highest-leverage 15 minutes in a data engineer's week is attending an upstream feature's design review before application code ships. Confirming stable entity IDs, UTC timestamps, and change-notice expectations up front eliminates months of reactive regex parsing downstream.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Data engineering sits between upstream producers who emit records and downstream consumers who rely on timely, accurate outputs. Separating internal analytics from external multitenant feedback loops and recording simple owner-freshness-change boundaries removes most cross-team surprises.
+          </p>
+          <p>
+            With systems, roles, and ownership boundaries in place, Lesson 1.4 traces one Meridian Commerce order record step by step across the entire data engineering lifecycle.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Upstream producer</strong>: A team or system (such as app engineering or a SaaS billing platform) that generates source records and owns their schema.</li>
+                <li><strong>Downstream consumer</strong>: A person, dashboard, ML model, or product feature that reads curated data outputs to drive decisions or user experiences.</li>
+                <li><strong>External-facing pipeline</strong>: A data system feeding live insights or features directly back to end users, demanding high concurrency and strict tenant isolation.</li>
+                <li><strong>Multitenancy</strong>: Storing or serving data for multiple customer accounts within shared infrastructure while strictly preventing cross-customer access.</li>
+                <li><strong>Data contract</strong>: An explicit agreement between producer and consumer defining schema structure, ownership, freshness SLA, and change-notice rules.</li>
+                <li><strong>SLA</strong>: Service-Level Agreement; a measurable target such as maximum ingestion delay or daily table readiness time.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-1-3">
+          <div class="quick-check-head">
+            <h2 id="qc-1-3">Quick Check · 1.3</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="When split, the CIO generally owns inward-facing enterprise IT and internal platforms, while the CTO owns outward-facing customer product technology.">
+            <div class="quiz-q-num">1 · Executive Alignment</div>
+            <p class="quiz-prompt">An airline separates its Chief Information Officer (CIO) and Chief Technology Officer (CTO) roles. Which ownership split follows standard practice?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 1.3 Question 1</legend>
+              <label class="quiz-option" data-feedback="This reverses the typical inward internal-IT focus versus outward customer-product focus."><input type="radio" name="fde13-q1" value="a"> CIO runs external passenger apps; CTO manages internal ERP payroll.</label>
+              <label class="quiz-option"><input type="radio" name="fde13-q1" value="b"> CIO runs internal IT platforms; CTO runs external customer product tech.</label>
+              <label class="quiz-option" data-feedback="Neither executive office is split strictly by ML training versus writing BI dashboards."><input type="radio" name="fde13-q1" value="c"> CIO trains forecasting models; CTO builds weekly financial slide decks.</label>
+              <label class="quiz-option" data-feedback="Backlog grooming and standup facilitation belong to delivery leads rather than C-suite role definitions."><input type="radio" name="fde13-q1" value="d"> CIO runs daily sprint standups; CTO approves marketing campaign budgets.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="An actionable contract names the upstream owner, sets a measurable freshness SLA, and defines advance notice before breaking schema changes."
+            data-wrong-hint="Fill in the accountable producer role, latency target concept, and advance-notice term.">
+            <div class="quiz-q-num">2 · Complete the Data Contract</div>
+            <p class="quiz-prompt">Complete this lightweight ownership rule for a telehealth booking platform's <code>appointments</code> feed.</p>
+            <div class="fill-code">Upstream <button type="button" class="fill-slot" data-blank="0" data-answer="owner"></button>: Booking API Team
+Target <button type="button" class="fill-slot" data-blank="1" data-answer="freshness"></button> SLA: Under 10 minutes from booking event
+Breaking <button type="button" class="fill-slot" data-blank="2" data-answer="schema"></button> change rule: 5 business days advance notice</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="freshness">freshness</button>
+              <button type="button" class="fill-chip" data-token="schema">schema</button>
+              <button type="button" class="fill-chip" data-token="owner">owner</button>
+              <button type="button" class="fill-chip" data-token="compression">compression</button>
+              <button type="button" class="fill-chip" data-token="index">index</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="02-maturity-and-roles.html"><span class="pager-dir">Previous</span><span class="pager-title">1.2 Data Maturity and Role Archetypes</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-1-3" href="04-lifecycle-end-to-end-map.html"><span class="pager-dir">Next</span><span class="pager-title">1.4 Tracing One Record Across the Lifecycle</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/labs.js"></script>
+  <script src="../../labs.js"></script>
+</body>
+</html>

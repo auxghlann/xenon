@@ -172,6 +172,27 @@ ORDER BY pa.assignment_id;</code></pre>
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">A parcel weighs exactly <code>10.0</code> kg. If you <code>INNER JOIN</code> <code>dbo.Parcels</code> to <code>dbo.ShippingTiers</code> using <code>ON p.weight_kg BETWEEN t.min_kg AND t.max_kg</code>, how many rows are returned for that parcel?</p>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.ShippingTiers</caption>
+              <thead><tr><th>tier_name</th><th>min_kg</th><th>max_kg</th></tr></thead>
+              <tbody>
+                <tr><td>Standard</td><td>0.0</td><td>10.0</td></tr>
+                <tr><td>Heavy</td><td>10.0</td><td>25.0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Overlapping range join prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="BETWEEN is inclusive on both endpoints, so 10.0 matches both Standard and Heavy and returns 2 rows (fan-out).">2 rows (matches both Standard and Heavy)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL evaluates every tier row independently and emits all TRUE matches instead of stopping at the first match.">1 row (SQL Server picks the first match)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Overlapping numeric bounds are valid data to SQL; no error is raised automatically.">Error (overlapping BETWEEN bounds rejected)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">3. Non-Equi (Range) Joins</h2>
         <p>
           A <strong>non-equi join</strong> matches rows using operators other than <code>=</code>, such as <code>BETWEEN</code>, <code>&gt;=</code>, or <code>&lt;</code>. Here, each employee's salary is checked against the inclusive bounds of <code>dbo.SalaryBands</code>.
@@ -208,16 +229,9 @@ ORDER BY e.emp_id;</code></pre>
           </table>
         </div>
 
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">What happens if two rows in <code>dbo.SalaryBands</code> accidentally overlap at <code>100000.00</code> (Band A ends at <code>100000.00</code> and Band B starts at <code>100000.00</code>) and an employee earns exactly <code>100000.00</code>?</p>
-          <div class="predict-options" role="group" aria-label="Overlapping range join prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="BETWEEN is inclusive on both ends, so the employee matches both Band A and Band B and appears twice in the output (fan-out).">The employee matches both bands and appears twice</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL evaluates every band row independently and returns all TRUE matches rather than picking the first.">SQL Server picks whichever band appears first</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Overlapping intervals are valid data to SQL; no error is raised unless a constraint forbids them.">SQL Server raises an overlapping range error</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
+        <p>
+          Because <code>BETWEEN</code> is inclusive on both endpoints, overlapping boundaries cause a row sitting on the shared value to match multiple bands and duplicate in the output (fan-out).
+        </p>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: Prevent gaps and overlaps with half-open ranges</summary>

@@ -442,88 +442,102 @@
     "title": "Fundamentals of Data Engineering",
     "icon": "layers",
     "storageKey": "fde1e_progress_v1",
-    "totalChapters": 11,
+    "totalChapters": 10,
     "chapters": [
       {
         "id": "ch01",
         "num": 1,
-        "title": "Chapter 1: Data Engineering Described",
-        "estMinutes": 40,
-        "exerciseCount": 5,
-        "quizCount": 8,
+        "title": "Module 1: What Data Engineering Actually Is",
+        "estMinutes": 52,
+        "exerciseCount": 0,
+        "quizCount": 6,
         "nav": [
           {
             "id": "unit-1-1",
-            "href": "01-definition-evolution-and-data-science.html",
-            "label": "1.1 Definition, Evolution & Data Science",
-            "crumb": "Unit 1.1",
-            "pageLabel": "CH 01 · Unit 1.1"
+            "href": "01-lifecycle-and-workload-divide.html",
+            "label": "1.1 What Data Engineering Covers and OLTP vs. OLAP",
+            "crumb": "1.1",
+            "pageLabel": "M01 · 1.1"
           },
           {
             "id": "unit-1-2",
-            "href": "02-maturity-skills-and-ab-continuum.html",
-            "label": "1.2 Maturity, Skills & Type A / B",
-            "crumb": "Unit 1.2",
-            "pageLabel": "CH 01 · Unit 1.2"
+            "href": "02-maturity-and-roles.html",
+            "label": "1.2 Data Maturity and Role Archetypes",
+            "crumb": "1.2",
+            "pageLabel": "M01 · 1.2"
           },
           {
             "id": "unit-1-3",
-            "href": "03-stakeholders-and-organization.html",
-            "label": "1.3 Stakeholders & Organization",
-            "crumb": "Unit 1.3",
-            "pageLabel": "CH 01 · Unit 1.3"
+            "href": "03-stakeholders-and-contracts.html",
+            "label": "1.3 Stakeholders and Ownership Boundaries",
+            "crumb": "1.3",
+            "pageLabel": "M01 · 1.3"
+          },
+          {
+            "id": "unit-1-4",
+            "href": "04-lifecycle-end-to-end-map.html",
+            "label": "1.4 Tracing One Record Across the Lifecycle",
+            "crumb": "1.4",
+            "pageLabel": "M01 · 1.4"
           },
           {
             "id": "quiz-practice",
-            "href": "04-quiz-and-exercises.html",
-            "label": "1.4 Quiz & Case Exercises (1–5)",
-            "crumb": "Unit 1.4",
-            "pageLabel": "CH 01 · Unit 1.4"
+            "href": "05-quiz-and-practice.html",
+            "label": "1.5 Knowledge Check",
+            "crumb": "Knowledge Check",
+            "pageLabel": "M01 · 1.5"
           }
         ]
       },
       {
         "id": "ch02",
         "num": 2,
-        "title": "Chapter 2: The Data Engineering Lifecycle",
-        "estMinutes": 45,
-        "exerciseCount": 5,
-        "quizCount": 8,
+        "title": "Module 2: Data Systems Architecture and Tradeoffs",
+        "estMinutes": 62,
+        "exerciseCount": 0,
+        "quizCount": 6,
         "nav": [
           {
             "id": "unit-2-1",
-            "href": "01-generation-and-storage.html",
-            "label": "2.1 Generation & Storage",
-            "crumb": "Unit 2.1",
-            "pageLabel": "CH 02 · Unit 2.1"
+            "href": "01-architecture-principles.html",
+            "label": "2.1 Core Principles of Good Data Architecture",
+            "crumb": "2.1 Architecture Principles",
+            "pageLabel": "M02 · 2.1"
           },
           {
             "id": "unit-2-2",
-            "href": "02-ingestion-transformation-and-serving.html",
-            "label": "2.2 Ingestion, Transformation & Serving",
-            "crumb": "Unit 2.2",
-            "pageLabel": "CH 02 · Unit 2.2"
+            "href": "02-layering-and-medallion-patterns.html",
+            "label": "2.2 Multi-Tier and Medallion Patterns",
+            "crumb": "2.2 Medallion Patterns",
+            "pageLabel": "M02 · 2.2"
           },
           {
             "id": "unit-2-3",
-            "href": "03-undercurrents-security-and-data-management.html",
-            "label": "2.3 Security & Data Management",
-            "crumb": "Unit 2.3",
-            "pageLabel": "CH 02 · Unit 2.3"
+            "href": "03-comparing-architecture-patterns.html",
+            "label": "2.3 Lambda, Kappa, Lakehouse, and Data Mesh",
+            "crumb": "2.3 Architecture Patterns",
+            "pageLabel": "M02 · 2.3"
           },
           {
             "id": "unit-2-4",
-            "href": "04-undercurrents-dataops-orchestration-architecture-swe.html",
-            "label": "2.4 Orchestration, DataOps, Architecture & SWE",
-            "crumb": "Unit 2.4",
-            "pageLabel": "CH 02 · Unit 2.4"
+            "href": "04-evaluating-tools-and-tco.html",
+            "label": "2.4 Evaluating Technologies and Total Cost of Ownership",
+            "crumb": "2.4 Tool Evaluation & TCO",
+            "pageLabel": "M02 · 2.4"
+          },
+          {
+            "id": "unit-2-5",
+            "href": "05-finops-and-cost-modeling.html",
+            "label": "2.5 FinOps and Back-of-the-Envelope Cost Math",
+            "crumb": "2.5 FinOps & Cost Math",
+            "pageLabel": "M02 · 2.5"
           },
           {
             "id": "quiz-practice",
-            "href": "05-quiz-and-exercises.html",
-            "label": "2.5 Quiz & Case Exercises",
-            "crumb": "Quiz & Exercises",
-            "pageLabel": "CH 02 · Quiz & Exercises"
+            "href": "06-quiz-and-practice.html",
+            "label": "2.6 Knowledge Check",
+            "crumb": "Knowledge Check",
+            "pageLabel": "M02 · 2.6"
           }
         ]
       }

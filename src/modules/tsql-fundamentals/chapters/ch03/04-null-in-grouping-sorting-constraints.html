@@ -92,6 +92,19 @@ ORDER BY freight ASC, shipment_id ASC;</code></pre>
           </div>
         </details>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            A table <code>dbo.Balances</code> defines <code>account_id INT NOT NULL</code> and <code>credit_limit DECIMAL(10,2) NULL CHECK (credit_limit &gt; 0)</code>. What happens when you run <code>INSERT INTO dbo.Balances (account_id, credit_limit) VALUES (90, NULL);</code>?
+          </p>
+          <div class="predict-options" role="group" aria-label="CHECK constraint with NULL prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="CHECK rejects only FALSE. Because NULL &gt; 0 evaluates to UNKNOWN, SQL Server permits the row unless credit_limit is also declared NOT NULL.">The insert succeeds</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Unlike WHERE (which keeps only TRUE), a CHECK constraint only blocks rows where the condition evaluates strictly to FALSE.">The insert fails because <code>NULL &gt; 0</code> is not <code>TRUE</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Constraints never invent or substitute default values automatically; a DEFAULT definition is separate from CHECK.">The insert fails and sets <code>credit_limit</code> to <code>0</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
         <h2 class="unit-subhead">3. UNIQUE and CHECK Constraints</h2>
         <p>
           Table constraints also follow rules that catch developers off guard because they behave differently from <code>WHERE</code>:
@@ -110,16 +123,6 @@ ORDER BY freight ASC, shipment_id ASC;</code></pre>
             </p>
           </div>
         </details>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">A table has <code>freight DECIMAL(10,2) NULL CHECK (freight &gt; 0)</code>. What happens when you insert a row with <code>freight = NULL</code>?</p>
-          <div class="predict-options" role="group" aria-label="CHECK constraint with NULL prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="CHECK fails only when the predicate is FALSE. NULL > 0 is UNKNOWN, so the insert succeeds unless the column is also NOT NULL.">The insert succeeds because UNKNOWN passes CHECK</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="WHERE keeps only TRUE, whereas CHECK rejects only FALSE. They treat UNKNOWN oppositely.">The insert fails because NULL &gt; 0 is not TRUE</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <h2 class="unit-subhead">4. Module 3 Summary Map</h2>
         <p>Keep this single reference table in mind whenever you touch a nullable column in SQL Server:</p>

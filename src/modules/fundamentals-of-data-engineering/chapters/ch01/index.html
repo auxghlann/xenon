@@ -5,75 +5,86 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
-  <title>Chapter 1 Overview: Data Engineering Described — Fundamentals of Data Engineering</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4ed8'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
+  <title>Module 1: What Data Engineering Actually Is | Fundamentals of Data Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="../../../../assets/css/styles.css">
 </head>
 <body data-course="fundamentals-of-data-engineering" data-storage-key="fde1e_progress_v1" data-chapter="ch01" data-unit="overview" data-root="../../../..">
   <main id="main-content" class="lesson-main">
       <header class="module-header">
-        <div class="unit-meta-line"><span>~55 min read</span></div>
-        <h1>Data Engineering Described</h1>
+        <div class="unit-meta-line"><span>~52 min read</span></div>
+        <h1>What Data Engineering Actually Is</h1>
         <p class="lede">
-          Data engineering turns raw operational data into reliable, reusable assets for analytics, machine learning, and downstream applications. This chapter defines the discipline, traces how it evolved into lifecycle engineering, and maps how engineering priorities shift across organizational maturity levels and stakeholder groups.
+          This module introduces the scope of data engineering, the divide between operational and analytical workloads, organizational maturity and role boundaries, stakeholder ownership, and the end-to-end data lifecycle. Every lesson anchors its examples on Meridian Commerce, an early-stage e-commerce and subscription platform running one operational database (for example, SQL Server), Stripe billing webhooks, and nightly CSV exports.
         </p>
 
         <div class="objectives-box">
           <h2>What You Will Be Able to Do</h2>
           <ul>
-            <li>Explain the five stages and six undercurrents of the data engineering lifecycle, and map why data engineering sits upstream of data science on the Hierarchy of Needs.</li>
-            <li>Trace how data engineering evolved from 1980s data warehouses and 2000s Hadoop clusters into modern, modular data lifecycle engineering.</li>
-            <li>Diagnose an organization's data maturity stage (Starting, Scaling, or Leading) and choose the right balance of Type A (Abstraction) vs. Type B (Build) engineering and core languages.</li>
-            <li>Distinguish external-facing feedback loops from internal analytics pipelines, and coordinate effectively across upstream producers, downstream consumers, and C-suite sponsors.</li>
+            <li>Distinguish operational (OLTP) traffic from analytical (OLAP) workloads and explain why they require separate compute and storage paths.</li>
+            <li>Classify an organization's data maturity stage, weigh Type A (abstraction-first) against Type B (build-first) engineering, and separate modern data role boundaries.</li>
+            <li>Define ownership boundaries and lightweight SLAs between upstream producers, downstream consumers, and executive stakeholders.</li>
+            <li>Trace a single record across all five lifecycle stages and diagnose which of the six continuous undercurrents failed when trust breaks down.</li>
           </ul>
         </div>
       </header>
 
       <section aria-labelledby="h-syllabus">
-        <h2 id="h-syllabus">Chapter 1 Roadmap</h2>
-        <p>Work through each unit in order. Each lesson pairs short conceptual chunks with inline architectural diagrams, prediction prompts, and hands-on simulators.</p>
+        <h2 id="h-syllabus">Module 1 Roadmap</h2>
+        <p>Start with Meridian Commerce's day-one stack in Lesson 1.1 and trace it through roles, contracts, and the full lifecycle. Click Next at the bottom of a lesson to record it as complete.</p>
 
         <ol class="subtopic-list">
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 1.1</span>
+            <span class="subtopic-code">1.1</span>
             <div>
-              <a class="subtopic-title" href="01-definition-evolution-and-data-science.html">What Data Engineering Is, How It Evolved, and Where It Sits</a>
-              <p class="subtopic-desc">~12 min · Core definition, 5 lifecycle stages &amp; 6 undercurrents, 1980s–2020s evolution, and the Data Science Hierarchy of Needs.</p>
+              <a class="subtopic-title" href="01-lifecycle-and-workload-divide.html">What Data Engineering Covers and OLTP vs. OLAP</a>
+              <p class="subtopic-desc">~11 min · Inspect Meridian Commerce's day-one order row and CSV exports, walk the bottom-up data stack, and isolate live app queries from analytical scans.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-1-1">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 1.2</span>
+            <span class="subtopic-code">1.2</span>
             <div>
-              <a class="subtopic-title" href="02-maturity-skills-and-ab-continuum.html">Data Maturity, Core Skills, and the Type A / Type B Continuum</a>
-              <p class="subtopic-desc">~14 min · 3-stage data maturity model, Lab 1A Strategy Simulator, business vs. technical responsibilities, SQL/Python/JVM/CLI stack, and Type A vs. B.</p>
+              <a class="subtopic-title" href="02-maturity-and-roles.html">Data Maturity and Role Archetypes</a>
+              <p class="subtopic-desc">~11 min · Evaluate the three stages of data maturity, test Type A vs. Type B tradeoffs in the simulator, and map responsibilities across five modern data roles.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-1-2">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 1.3</span>
+            <span class="subtopic-code">1.3</span>
             <div>
-              <a class="subtopic-title" href="03-stakeholders-and-organization.html">Facing Internal vs. External Users and Navigating Stakeholders</a>
-              <p class="subtopic-desc">~12 min · External feedback loops vs. internal BI/ML, upstream &amp; downstream technical partners, Lab 1B Stakeholder Router, C-suite roles, and team models.</p>
+              <a class="subtopic-title" href="03-stakeholders-and-contracts.html">Stakeholders and Ownership Boundaries</a>
+              <p class="subtopic-desc">~10 min · Compare internal and external workloads, align upstream producers with downstream consumers, and write lightweight producer-to-consumer SLAs.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="unit-1-3">Start</span>
           </li>
+
           <li class="subtopic-row">
-            <span class="subtopic-code">Unit 1.4</span>
+            <span class="subtopic-code">1.4</span>
             <div>
-              <a class="subtopic-title" href="04-quiz-and-exercises.html">Knowledge Check and Case Exercises (1–5)</a>
-              <p class="subtopic-desc">~18 min · 8 graded mastery questions plus 5 realistic architecture &amp; organizational case exercises with hints and model solutions.</p>
+              <a class="subtopic-title" href="04-lifecycle-end-to-end-map.html">Tracing One Record Across the Lifecycle</a>
+              <p class="subtopic-desc">~11 min · Follow order <code>ord_9041</code> from checkout through Reverse ETL, step through the lifecycle animation, and link failure modes to six undercurrents.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-1-4">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">1.5</span>
+            <div>
+              <a class="subtopic-title" href="05-quiz-and-practice.html">Knowledge Check</a>
+              <p class="subtopic-desc">~9 min · 6 interactive challenges mixing multiple-choice questions, click-to-fill blanks, and drag-to-reorder sequences.</p>
             </div>
             <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
           </li>
         </ol>
       </section>
 
-      <nav class="unit-pager" aria-label="Subtopic navigation">
-        <a class="pager-card" href="../../index.html"><span class="pager-dir">Previous</span><span class="pager-title">Course Syllabus</span></a>
-        <a class="pager-card is-next" href="01-definition-evolution-and-data-science.html"><span class="pager-dir">Next</span><span class="pager-title">Unit 1.1 — Definition, Evolution &amp; Data Science</span></a>
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">All Modules</span></a>
+        <a class="pager-card is-next" href="01-lifecycle-and-workload-divide.html"><span class="pager-dir">Next</span><span class="pager-title">1.1 What Data Engineering Covers and OLTP vs. OLAP</span></a>
       </nav>
-
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>

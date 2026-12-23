@@ -19,6 +19,29 @@
           Lesson 2.3 calculated numeric columns such as <code>line_total</code>. Often you need to turn raw numbers or status codes into labels like <code>'Large'</code> or <code>'Open'</code>. This lesson explains searched and simple <code>CASE</code> expressions, first-match-wins evaluation, missing <code>ELSE</code> behavior, and T-SQL's <code>IIF</code> and <code>CHOOSE</code> helpers.
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            For exam <code>1</code> in <code>dbo.TestScores</code> below, what does this grading ladder return?<br>
+            <code>CASE WHEN points &gt;= 70 THEN 'C' WHEN points &gt;= 85 THEN 'B' WHEN points &gt;= 95 THEN 'A' ELSE 'F' END</code>
+          </p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.TestScores</caption>
+              <thead><tr><th>exam_id</th><th>points</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>88</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="CASE branch order prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="A CASE expression does not keep evaluating later branches to find a tighter match after an earlier WHEN succeeds."><code>'B'</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Because WHEN branches run top to bottom and 88 &gt;= 70 is TRUE first, SQL Server returns 'C' immediately and never checks &gt;= 85."><code>'C'</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Overlapping numeric checks inside CASE are valid SQL syntax and fail silently by returning the first match.">An error for overlapping ranges</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
         <h2 class="unit-subhead">1. Searched CASE: First Matching WHEN Wins</h2>
         <p>
           In procedural languages, you branch with <code>if / else if / else</code> statements. SQL handles conditional values inside a query using a <strong><code>CASE</code> expression</strong>. Unlike a statement that runs different blocks of code, a <code>CASE</code> expression computes a <em>single scalar value</em> for each row, so you can place it inside <code>SELECT</code>, <code>WHERE</code>, or <code>ORDER BY</code>.
@@ -122,21 +145,6 @@ ORDER BY order_id;</code></pre>
             </ul>
           </div>
         </details>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">
-            Suppose someone flips the branches to:<br>
-            <code>CASE WHEN qty * unit_price &gt;= 300 THEN 'Medium' WHEN qty * unit_price &gt;= 500 THEN 'Large' ELSE 'Small' END</code><br>
-            What label does order <code>1006</code> (<code>line_total = 720.00</code>) receive?
-          </p>
-          <div class="predict-options" role="group" aria-label="Flipped CASE branch prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="CASE stops at the first matching branch; it does not keep scanning for a more specific condition below."><code>'Large'</code></button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="720.00 >= 300 is TRUE on the very first WHEN branch, so CASE returns 'Medium' immediately and never checks >= 500."><code>'Medium'</code></button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Overlapping WHEN ranges are valid syntax in SQL Server; it silently returns the first match.">An overlapping-condition error</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
-        </div>
 
         <div class="callout callout-take">
           <div class="callout-title">Practical Take: Order CASE Branches Narrowest-to-Broadest</div>

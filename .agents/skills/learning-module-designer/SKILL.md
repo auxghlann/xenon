@@ -107,7 +107,8 @@ See [references/interactivity-patterns.md](./references/interactivity-patterns.m
 
 - Every interaction must map to an objective. Ask: "What does the learner retrieve, decide, or produce here?"
 - Give **immediate, specific feedback** that explains why an answer is right or wrong, not just "Incorrect".
-- Ask for a **prediction before revealing** an answer when the topic has common misconceptions.
+- Ask for a **prediction before revealing** an answer when the topic has common misconceptions. Place every **Predict Before Checking** card immediately *before* the teaching subsection (`<h2>`, SQL, visual, or table) that proves and unpacks it, using a **fresh scenario** (never repeating the lesson's worked rows and never duplicating a Quick Check prompt verbatim). Never leave a Predict card stranded right before `Go deeper`, `Practical Take`, `Conclusion`, or `Quick Check`.
+- **Smooth interactive motion:** Keep drag-to-reorder code questions animated with FLIP sibling transitions, lifted pointer tracking, and drop settle while respecting `prefers-reduced-motion: reduce`.
 - Keep stakes low: allow retries and hints; no timers unless speed is the skill.
 - Make distractors plausible, drawn from real misconceptions.
 - Prefer 1-3 well-designed interactions per chunk-group over many shallow clicks.

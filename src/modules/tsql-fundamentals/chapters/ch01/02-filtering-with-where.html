@@ -49,6 +49,32 @@
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Against <code>dbo.Listings</code> below, how many rows match <code>WHERE city = 'Austin' AND status = 'Active'</code>?
+          </p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Listings</caption>
+              <thead><tr><th>listing_id</th><th>city</th><th>status</th><th>price</th></tr></thead>
+              <tbody>
+                <tr><td>301</td><td>Austin</td><td>Active</td><td>280</td></tr>
+                <tr><td>302</td><td>Denver</td><td>Active</td><td>340</td></tr>
+                <tr><td>303</td><td>Austin</td><td>Sold</td><td>250</td></tr>
+                <tr><td>304</td><td>Austin</td><td>Active</td><td>410</td></tr>
+                <tr><td>305</td><td>Denver</td><td>Pending</td><td>300</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Compound WHERE prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Listing 303 is in Austin, but its status is Sold, so it fails the second condition required by AND.">3 rows (<code>301, 303, 304</code>)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="With AND, both conditions must evaluate to TRUE. Only listings 301 and 304 have city = 'Austin' and status = 'Active'.">2 rows (<code>301, 304</code>)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Listing 302 has status Active, but its city is Denver, so it fails the first condition.">3 rows (<code>301, 302, 304</code>)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
         <h2 class="unit-subhead">3. Working SQL: Filtering dbo.Orders</h2>
         <p>
           Here are three common filter shapes against <code>dbo.Orders</code>. Notice Query 3 repeats the expression <code>qty * unit_price</code> inside <code>WHERE</code> instead of reusing the output name <code>line_total</code>; keep that rule in mind for now, and we will unpack the exact reason after you have learned the remaining query clauses.
@@ -98,19 +124,6 @@ WHERE qty * unit_price &gt;= 500;</code></pre>
             </ul>
           </div>
         </details>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">
-            Against the 10-row <code>dbo.Orders</code> table, how many rows match <code>WHERE region = 'West' AND order_status = 'Shipped'</code>?
-          </p>
-          <div class="predict-options" role="group" aria-label="Compound WHERE prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Order 1003 is in West, but its status is Pending, so it fails the AND condition.">3 rows (1001, 1003, 1006)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Only orders 1001 and 1006 satisfy both region = 'West' and order_status = 'Shipped'.">2 rows (1001, 1006)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="5 is the total count of Shipped orders across all regions, not just West.">5 rows (all Shipped orders)</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
-        </div>
 
         <div class="callout callout-take">
           <div class="callout-title">Practical Take: Filter Early and Test Boundaries</div>

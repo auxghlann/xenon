@@ -137,6 +137,17 @@ WHERE event_id = 906;</code></pre>
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">Under <code>SET LANGUAGE British;</code> (<code>dmy</code>), what calendar date does <code>CAST('2026-03-07' AS DATETIME)</code> produce in SQL Server?</p>
+          <div class="predict-options" role="group" aria-label="DATETIME British locale prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Legacy DATETIME treats hyphenated strings without a 'T' separator as language-dependent, so British dmy flips month and day into July 3, 2026.">2026-07-03 (July 3)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="DATE and DATETIME2 always read '2026-03-07' as March 7, but legacy DATETIME still honors DATEFORMAT dmy on hyphenated strings without 'T'.">2026-03-07 (March 7)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Both 03 and 07 are valid day and month numbers, so SQL Server converts silently without throwing an error.">Conversion error</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">4. Language-Dependent vs. Safe Literals</h2>
         <p>
           SQL Server parses date strings using the session's <code>DATEFORMAT</code> setting (set automatically by <code>SET LANGUAGE</code>). A slash-separated string like <code>'02/03/2026'</code> reads as February 3 under <code>us_english</code> (<code>mdy</code>) and March 2 under <code>British</code> (<code>dmy</code>).
@@ -224,17 +235,6 @@ WHERE event_at = '2026-01-31T14:22:15.500';</code></pre>
               <tr><td>Timestamp filter</td><td>904</td><td>2026-01-31 14:22:15.500</td><td>opened</td></tr>
             </tbody>
           </table>
-        </div>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">Under <code>SET LANGUAGE British;</code> (<code>dmy</code>), what date does <code>CAST('2026-02-01' AS DATETIME)</code> produce?</p>
-          <div class="predict-options" role="group" aria-label="DATETIME British locale prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="DATE and DATETIME2 always read '2026-02-01' as February 1, but legacy DATETIME still honors DATEFORMAT dmy on hyphenated strings without 'T'.">2026-02-01 (February 1)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Legacy DATETIME treats hyphenated strings without a 'T' separator as language-dependent, so British dmy flips month and day into January 2, 2026.">2026-01-02 (January 2)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Both 02 and 01 are valid month and day values, so SQL Server converts silently without an error.">Conversion error</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
         </div>
 
         <details class="disclosure is-go-deeper">

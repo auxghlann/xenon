@@ -27,6 +27,27 @@
           For example, <code>'2026-01-01T00:10:00+00:00'</code> and <code>'2025-12-31T19:10:00-05:00'</code> represent the exact same moment in time, so SQL Server treats them as equal (<code>=</code> evaluates to <code>TRUE</code>).
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">In <code>dbo.WebhookLogs</code>, compare <code>SWITCHOFFSET(sent_utc, '-05:00')</code> and <code>sent_utc AT TIME ZONE 'Eastern Standard Time'</code> on the <strong>August</strong> row.</p>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.WebhookLogs</caption>
+              <thead><tr><th>log_id</th><th>season</th><th>sent_utc</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Winter</td><td>2026-01-10 15:00:00 +00:00</td></tr>
+                <tr><td>2</td><td>Summer</td><td>2026-08-10 15:00:00 +00:00</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="SWITCHOFFSET vs AT TIME ZONE DST prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="SWITCHOFFSET always applies the fixed -05:00 offset (10:00). AT TIME ZONE applies daylight saving rules, so August uses EDT -04:00 (11:00).">SWITCHOFFSET: 10:00 (-05:00); AT TIME ZONE: 11:00 (-04:00)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SWITCHOFFSET accepts only a numeric offset and never consults daylight saving time rules.">Both return 11:00 (-04:00) for August</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Windows zone name 'Eastern Standard Time' covers both EST (-05:00) and EDT (-04:00) automatically.">Both return 10:00 (-05:00) for August</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">2. SWITCHOFFSET vs. AT TIME ZONE (DST Awareness)</h2>
         <p>
           SQL Server offers two ways to shift a timestamp to another zone:
@@ -68,17 +89,6 @@ FROM (VALUES
         <p>
           Row <code>902</code> in <code>dbo.ServiceEvents</code> demonstrates the same winter shift: <code>2026-01-01 00:10:00 +00:00</code> converts to <code>2025-12-31 19:10:00 -05:00</code>, moving back into the prior calendar year locally.
         </p>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">When you run <code>CAST('2026-07-01T10:00:00' AS DATETIME2(0)) AT TIME ZONE 'Eastern Standard Time'</code>, what happens to the clock time <code>10:00:00</code>?</p>
-          <div class="predict-options" role="group" aria-label="AT TIME ZONE on DATETIME2 prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="DATETIME2 has no offset yet, so AT TIME ZONE interprets 10:00:00 as already being in Eastern time and attaches -04:00 without shifting the clock.">Stays 10:00:00 and attaches offset -04:00</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Shifting to 06:00:00 happens only when the input is already a DATETIMEOFFSET with +00:00.">Shifts backward to 06:00:00 -04:00</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server accepts DATETIME2 with AT TIME ZONE specifically to attach an offset to naive timestamps.">Raises a type conversion error</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <h2 class="unit-subhead">3. Building Gap-Free Date Spines with GENERATE_SERIES</h2>
         <p>

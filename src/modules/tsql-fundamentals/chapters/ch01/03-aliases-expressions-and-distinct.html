@@ -41,6 +41,30 @@
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Notice the missing comma in <code>SELECT emp_id full_name FROM dbo.Staff;</code>. What does SQL Server return?
+          </p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Staff</caption>
+              <thead><tr><th>emp_id</th><th>full_name</th></tr></thead>
+              <tbody>
+                <tr><td>11</td><td>Maya Chen</td></tr>
+                <tr><td>12</td><td>Liam Ortiz</td></tr>
+                <tr><td>13</td><td>Nora Patel</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Missing comma prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Space-separated column aliasing is valid T-SQL syntax, so the parser accepts two identifiers in a row without a comma.">A syntax error near <code>full_name</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Without a comma, SQL Server treats full_name as an alias for emp_id, dropping the real full_name column silently.">One column named <code>full_name</code> containing <code>11, 12, 13</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Two column names side by side never concatenate text; combining values requires + or CONCAT().">One column combining both values, like <code>11 Maya Chen</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
         <p>
           Because the space-separated form is valid syntax, leaving out a comma between two column names does not raise a syntax error. Instead, SQL Server parses the second column name as an alias for the first.
         </p>
@@ -114,19 +138,6 @@ FROM dbo.Orders;</code></pre>
             </ul>
           </div>
         </details>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">
-            What does <code>SELECT order_id region FROM dbo.Orders;</code> return (notice the missing comma)?
-          </p>
-          <div class="predict-options" role="group" aria-label="Missing comma prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Space-separated aliases are valid T-SQL syntax, so SQL Server does not reject the statement.">A syntax error near region</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="SQL Server parses region as an alias for order_id and returns 10 rows of numeric order IDs under the column header region.">One column named region containing the numeric order_id values</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Adjacent column names without + or CONCAT() never concatenate values.">One column concatenating order_id and region</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
-        </div>
 
         <div class="callout callout-take">
           <div class="callout-title">Practical Take: Make Aliases Explicit and DISTINCT Intentional</div>

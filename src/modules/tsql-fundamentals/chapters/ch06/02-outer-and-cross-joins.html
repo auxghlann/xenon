@@ -130,6 +130,39 @@ ORDER BY d.dept_id;</code></pre>
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">You run <code>LEFT OUTER JOIN</code> from <code>dbo.CourseCatalog AS c</code> to <code>dbo.Signups AS s</code> on <code>c.course_id = s.course_id</code>, then add <code>WHERE s.status = 'Active'</code>. How many rows come back?</p>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.CourseCatalog</caption>
+              <thead><tr><th>course_id</th><th>title</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>SQL Basics</td></tr>
+                <tr><td>2</td><td>Indexing</td></tr>
+                <tr><td>3</td><td>Windowing</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Signups</caption>
+              <thead><tr><th>signup_id</th><th>course_id</th><th>status</th></tr></thead>
+              <tbody>
+                <tr><td>10</td><td>1</td><td>Active</td></tr>
+                <tr><td>11</td><td>1</td><td>Waitlist</td></tr>
+                <tr><td>12</td><td>2</td><td>Waitlist</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="ON vs WHERE trap prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="WHERE executes after NULL extension. Indexing (Waitlist -> FALSE) and Windowing (NULL -> UNKNOWN) are both dropped, leaving only SQL Basics (1 row).">1 row (SQL Basics only)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Preserving all 3 courses only happens when s.status = 'Active' sits inside the ON clause instead of WHERE.">3 rows (all three courses preserved)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Windowing receives NULL for s.status, and NULL = 'Active' evaluates to UNKNOWN, so WHERE drops it too.">2 rows (SQL Basics and Windowing)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">3. The ON vs. WHERE Filtering Trap</h2>
         <p>
           In logical query processing order (Module 4), <code>FROM</code> and its joins run <em>before</em> <code>WHERE</code>. In a <code>LEFT OUTER JOIN</code>, the <code>ON</code> clause decides which right-side rows match, SQL then adds unmatched left-side rows with <code>NULL</code> extension, and only after that does <code>WHERE</code> filter the combined set.
@@ -231,17 +264,6 @@ ORDER BY d.dept_id, e.emp_id;</code></pre>
               <tr><td>Research</td><td><em>NULL</em></td><td><em>NULL</em></td></tr>
             </tbody>
           </table>
-        </div>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">You want to keep every department (even with zero employees earning <code>120000</code> or more), while excluding <code>Research</code> completely. Where does <code>d.dept_name &lt;&gt; 'Research'</code> belong?</p>
-          <div class="predict-options" role="group" aria-label="Left table filter placement prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="d.dept_name is on the preserved left table. Putting it in WHERE removes Research completely, whereas ON would still preserve Research with NULLs.">In the <code>WHERE</code> clause (filters out Research completely)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="In a LEFT OUTER JOIN, putting a left-table condition inside ON never removes that row; it only prevents matches and emits Research with NULLs.">In the <code>ON</code> clause (prevents Research from matching)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Both placements behave differently because ON cannot discard preserved left-side rows.">Either place produces identical output</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
         </div>
 
         <h2 class="unit-subhead">4. CROSS JOIN (Cartesian Product)</h2>

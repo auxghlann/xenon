@@ -128,6 +128,17 @@
           Because Hash Match must read the entire build input before returning rows, it requests a <strong>memory grant</strong> upfront. If SQL Server underestimates build row counts, the hash table spills onto disk in <code>tempdb</code>, slowing execution noticeably.
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">A query joins 750,000 rows in <code>dbo.ApiLogs</code> to 600,000 rows in <code>dbo.ClientEvents</code> on an unindexed, unsorted <code>request_key</code> column using <code>=</code>. Which physical operator will SQL Server most likely choose?</p>
+          <div class="predict-options" role="group" aria-label="Physical join operator prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Hash Match excels at large, unsorted, unindexed equality joins by building a hash table from the smaller input and probing with the larger input.">Hash Match</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Without an index on the inner table, Nested Loops would scan 600,000 rows for every outer row.">Nested Loops</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Merge Join expects both inputs sorted on request_key; sorting 1.35 million unsorted rows upfront is usually more expensive than hashing.">Merge Join</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">5. Side-by-Side Decision Matrix</h2>
         <p>Compare how the optimizer matches common workloads to a physical operator:</p>
         <div class="table-wrapper">
@@ -140,17 +151,6 @@
               <tr><td>Range join (<code>BETWEEN</code>, no <code>=</code> predicate)</td><td><strong>Nested Loops</strong></td><td>Outer row probes inner range</td><td>Minimal</td><td>Optional range index</td></tr>
             </tbody>
           </table>
-        </div>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">A query joins a 500,000-row table to a 400,000-row table on an unindexed <code>account_code</code> column using <code>=</code>. Which physical operator will SQL Server most likely choose?</p>
-          <div class="predict-options" role="group" aria-label="Physical join operator prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Without an index on the inner input, Nested Loops would scan 400,000 rows half a million times.">Nested Loops</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Merge Join requires both inputs sorted on account_code; sorting 900,000 unsorted rows first is usually costlier than hashing.">Merge Join</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Hash Match excels at large, unsorted, unindexed equality joins by building a hash table on the smaller input and probing with the larger.">Hash Match</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
         </div>
 
         <details class="disclosure is-go-deeper">

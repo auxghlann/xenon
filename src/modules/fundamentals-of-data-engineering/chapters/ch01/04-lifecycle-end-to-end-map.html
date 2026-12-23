@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>1.4 Tracing One Record Across the Lifecycle | Fundamentals of Data Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="fundamentals-of-data-engineering" data-storage-key="fde1e_progress_v1" data-chapter="ch01" data-unit="unit-1-4" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-4">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-1-4">Tracing One Record Across the Lifecycle</h1>
+
+        <p class="lede">
+          Building on Lesson 1.3, this lesson traces a single Meridian Commerce order end to end across the five stages of the data engineering lifecycle and maps the six continuous undercurrents that keep the flow secure, testable, and reliable.
+        </p>
+
+        <h2 class="unit-subhead">1. One Order Across Five Lifecycle Stages</h2>
+        <p>
+          Tools change every few years, but the <strong>data engineering lifecycle</strong> stays stable: <strong>Generation</strong>, <strong>Storage</strong>, <strong>Ingestion</strong>, <strong>Transformation</strong>, and <strong>Serving</strong> (including <strong>Reverse ETL</strong> back into operational apps). Following one real record reveals how shape, ownership, and guarantees evolve at every hop.
+        </p>
+        <p>
+          Below is order <code>ord_9041</code> for <code>$149.00</code> (annual pro plan, customer <code>cus_318</code>) moving from checkout to finance reporting and customer-success tooling:
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-trace" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-trace">End-to-End Trace of Meridian Commerce Order ord_9041 ($149.00)</caption>
+            <thead>
+              <tr>
+                <th>Lifecycle Stage</th>
+                <th>System / Layer</th>
+                <th>Record Shape</th>
+                <th>Key Transformation or Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>1. Generation</th>
+                <td data-label="System">OLTP DB + Stripe</td>
+                <td data-label="Shape"><code>ord_9041 | 149.00 | paid</code> + JSON <code>amount_cents: 14900</code></td>
+                <td data-label="Action">Checkout commits order row; Stripe emits <code>invoice.paid</code> webhook.</td>
+              </tr>
+              <tr>
+                <th>2. Storage</th>
+                <td data-label="System">Object Store (raw zone)</td>
+                <td data-label="Shape">Immutable Parquet / JSONL partition by UTC date</td>
+                <td data-label="Action">Lands raw payloads durably with encryption and retention rules.</td>
+              </tr>
+              <tr>
+                <th>3. Ingestion</th>
+                <td data-label="System">CDC / Webhook Pipeline</td>
+                <td data-label="Shape"><code>raw_orders</code> + <code>raw_stripe_events</code> + <code>_ingested_at</code></td>
+                <td data-label="Action">Copies incrementally without slowing OLTP or duplicating retries.</td>
+              </tr>
+              <tr>
+                <th>4. Transformation</th>
+                <td data-label="System">SQL / dbt Models</td>
+                <td data-label="Shape"><code>fct_orders: net_usd = 149.00, is_sub = true</code></td>
+                <td data-label="Action">Converts cents to USD, joins refunds, enforces unique primary key tests.</td>
+              </tr>
+              <tr>
+                <th>5. Serving &amp; Reverse ETL</th>
+                <td data-label="System">BI Mart + CRM Sync</td>
+                <td data-label="Shape"><code>cus_318 | plan: annual_pro | ltv_usd: 149.00</code></td>
+                <td data-label="Action">Feeds executive revenue dashboard and syncs account tier back to CRM.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Step through the animation below to watch a record traverse the five stages and see how Reverse ETL closes the loop while undercurrents stay active underneath every hop:</p>
+
+        <div class="anim-stage" data-anim="anim-fde-lifecycle-flow"></div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            A smart-home thermostat company runs nightly ingestion jobs that finish with green "success" statuses every morning. Two weeks later, executives discover the heating-savings dashboard stopped updating 12 days ago because a source API began returning empty arrays. Which capability was missing?
+          </p>
+          <div class="predict-options" role="group" aria-label="Missing undercurrent prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="A job can exit cleanly while ingesting zero rows; DataOps observability tracks freshness, row counts, and distributions to catch silent data incidents immediately.">DataOps observability checking row counts and freshness bounds automatically</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Faster compression reduces storage cost and scan time, but it cannot detect that an upstream API returned zero records.">Higher columnar file compression ratios inside the analytical warehouse</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Adding more BI dashboard charts simply visualizes the same stale empty feed unless automated monitoring alerts on row drops.">Publishing a second copy of the executive dashboard in another BI tool</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">2. The Six Continuous Undercurrents</h2>
+        <p>
+          Notice why the thermostat incident slipped through: the lifecycle stages ran on schedule, yet a cross-cutting practice was missing. Six <strong>undercurrents</strong> run continuously beneath every stage from Generation through Serving. Neglecting any one erodes trust across the entire system.
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-undercurrents" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-undercurrents">The Six Continuous Undercurrents</caption>
+            <thead>
+              <tr>
+                <th>Undercurrent</th>
+                <th>Core Responsibility</th>
+                <th>What Breaks When Absent</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Security</th>
+                <td data-label="Responsibility">Least-privilege access, encryption, secrets, and PII protection.</td>
+                <td data-label="Breaks">Leaked customer data, over-broad keys, compliance fines.</td>
+              </tr>
+              <tr>
+                <th>Data Management</th>
+                <td data-label="Responsibility">Governance, data quality, metadata, lineage, and retention policies.</td>
+                <td data-label="Breaks">Conflicting KPI definitions and untraceable column errors.</td>
+              </tr>
+              <tr>
+                <th>DataOps</th>
+                <td data-label="Responsibility">Automation, CI/CD, observability, alerting, and incident response.</td>
+                <td data-label="Breaks">Silent multi-week stale dashboards and risky manual deploys.</td>
+              </tr>
+              <tr>
+                <th>Data Architecture</th>
+                <td data-label="Responsibility">System blueprints balancing cost, coupling, agility, and reversibility.</td>
+                <td data-label="Breaks">Brittle lock-in, runaway cloud bills, and unnatural workloads.</td>
+              </tr>
+              <tr>
+                <th>Orchestration</th>
+                <td data-label="Responsibility">Scheduling dependencies, retries, backfills, and SLA ordering.</td>
+                <td data-label="Breaks">Downstream marts build before raw ingestion finishes.</td>
+              </tr>
+              <tr>
+                <th>Software Engineering</th>
+                <td data-label="Responsibility">Version control, modular code, automated tests, and code review.</td>
+                <td data-label="Breaks">Unmaintainable copy-pasted scripts that fail under change.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Why Storage underpins every stage instead of sitting once</summary>
+          <div class="disclosure-body">
+            <p>
+              In diagrams, Storage often appears as stage 2 for visual order. In practice, data touches storage repeatedly: raw payloads land in object storage during ingestion, intermediate models write staging tables during transformation, curated marts persist for serving, and cold archives preserve audit history for years. Choosing the right temperature tier (hot, warm, cold) at each touchpoint controls both latency and cost.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Debug Stages in Order, Fix Repeating Failures With Undercurrents</span>
+          <p>
+            When a number looks wrong on a dashboard, trace one record backward from Serving to Generation to pinpoint where the value diverged. Once you fix the immediate bug, ask which undercurrent let it pass undetected: missing tests (Software Engineering), missing row-count alerts (DataOps), or unclear ownership (Data Management).
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Tracing Meridian Commerce order <code>ord_9041</code> shows how a single business event moves from Generation through Storage, Ingestion, Transformation, and Serving, looping back through Reverse ETL. Beneath every hop, the six undercurrents keep data secure, governed, observable, and maintainable.
+          </p>
+          <p>
+            You have completed all four lessons in Module 1. Head to 1.5 Knowledge Check to test OLTP vs. OLAP isolation, maturity stages, roles, contracts, and the end-to-end lifecycle on fresh scenarios.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Data engineering lifecycle</strong>: The five recurring stages data moves through: Generation, Storage, Ingestion, Transformation, and Serving.</li>
+                <li><strong>Reverse ETL</strong>: Syncing curated warehouse outputs (such as customer tier or lifetime value) back into operational SaaS tools like CRMs.</li>
+                <li><strong>Undercurrent</strong>: One of six continuous engineering disciplines (Security, Data Management, DataOps, Architecture, Orchestration, Software Engineering) supporting every stage.</li>
+                <li><strong>Lineage</strong>: A traceable map showing which source tables and transformations produced any downstream column or metric.</li>
+                <li><strong>Observability</strong>: Automated visibility into pipeline health, freshness, row volumes, and schema drift to detect silent failures early.</li>
+                <li><strong>Orchestration</strong>: Coordinating task order, dependencies, retries, and backfills across pipeline stages.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-1-4">
+          <div class="quick-check-head">
+            <h2 id="qc-1-4">Quick Check · 1.4</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="reorder"
+            data-explanation="Data flows from source Generation into durable Storage, through Ingestion and Transformation, and finally to Serving and Reverse ETL."
+            data-wrong-hint="Start with the mobile app emitting the event, then land/ingest, clean/join, and serve/sync last.">
+            <div class="quiz-q-num">1 · Drag to Reorder</div>
+            <p class="quiz-prompt">Order these five lifecycle stages for a food delivery app checkout event moving from mobile app to driver incentives.</p>
+            <ol class="reorder-list" data-reorder-list>
+              <li class="reorder-item" data-order="4"><code>Transformation: join order fees with promo rules and compute net payout</code></li>
+              <li class="reorder-item" data-order="2"><code>Storage: land immutable raw JSON payloads in partitioned object storage</code></li>
+              <li class="reorder-item" data-order="5"><code>Serving &amp; Reverse ETL: feed ops dashboard and push bonus tier to driver app</code></li>
+              <li class="reorder-item" data-order="1"><code>Generation: customer taps Place Order in mobile app database</code></li>
+              <li class="reorder-item" data-order="3"><code>Ingestion: stream incremental order changes without slowing checkout</code></li>
+            </ol>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
+            data-explanation="Leaving PII unencrypted with wide public or overly broad read access is a failure of the Security undercurrent (encryption and least privilege).">
+            <div class="quiz-q-num">2 · Identify the Missing Undercurrent</div>
+            <p class="quiz-prompt">An audit of a parcel locker network finds customer phone numbers stored unencrypted inside a staging bucket readable by every contractor account. Which undercurrent failed?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 1.4 Question 2</legend>
+              <label class="quiz-option" data-feedback="Orchestration coordinates task schedules and dependencies rather than bucket encryption and IAM permissions."><input type="radio" name="fde14-q2" value="a"> Orchestration (missing dependency scheduling between DAG tasks).</label>
+              <label class="quiz-option" data-feedback="Reverse ETL moves curated metrics back into operational apps; it does not control staging bucket access policies."><input type="radio" name="fde14-q2" value="b"> Reverse ETL (missing feedback loop into courier mobile devices).</label>
+              <label class="quiz-option" data-feedback="Data modeling shapes tables for analytics, whereas unencrypted storage and overly broad access violate security controls."><input type="radio" name="fde14-q2" value="c"> Data modeling (missing dimensional star schema grain keys).</label>
+              <label class="quiz-option"><input type="radio" name="fde14-q2" value="d"> Security (missing encryption and least-privilege access controls).</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="03-stakeholders-and-contracts.html"><span class="pager-dir">Previous</span><span class="pager-title">1.3 Stakeholders and Ownership Boundaries</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-1-4" href="05-quiz-and-practice.html"><span class="pager-dir">Next</span><span class="pager-title">1.5 Knowledge Check</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/animations.js"></script>
+  <script src="../../animations.js"></script>
+</body>
+</html>

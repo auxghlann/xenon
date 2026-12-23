@@ -159,6 +159,27 @@ ORDER BY contact_id;</code></pre>
           Passing <code>LEN(TRIM(email))</code> as the third argument of <code>SUBSTRING</code> is safe because T-SQL stops cleanly at the end of the string. Notice on row <code>502</code> that <code>RIGHT('TK-9', 3)</code> returns <code>'K-9'</code> because <code>'TK-9'</code> has only 4 characters.
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">For row <code>2</code> of <code>dbo.Profiles</code>, what does <code>CONCAT_WS(', ', middle_name, phone)</code> return when both columns are <code>NULL</code>?</p>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Profiles</caption>
+              <thead><tr><th>profile_id</th><th>first_name</th><th>middle_name</th><th>phone</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Maya</td><td><em>NULL</em></td><td>555-0100</td></tr>
+                <tr><td>2</td><td>Leo</td><td><em>NULL</em></td><td><em>NULL</em></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="CONCAT_WS with all NULL arguments prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="CONCAT_WS ignores NULL arguments completely and never emits a separator without two non-NULL values, returning an empty string ''.">'' (empty string)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Unlike the + operator, CONCAT and CONCAT_WS return a non-NULL string even when every input value is NULL.">NULL</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="CONCAT_WS skips NULL values before inserting separators, so no lone comma is emitted.">', ' (a dangling comma)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">4. Combining Strings: + vs. CONCAT and CONCAT_WS</h2>
         <p>
           The <code>+</code> operator propagates <code>NULL</code>: if any piece is <code>NULL</code>, the entire result becomes <code>NULL</code>. <code>CONCAT()</code> treats every <code>NULL</code> as an empty string <code>''</code>, and <code>CONCAT_WS(separator, ...)</code> skips <code>NULL</code> values altogether so no dangling separator appears.
@@ -190,17 +211,6 @@ ORDER BY contact_id;</code></pre>
               <tr><td>505</td><td><em>NULL</em></td><td>TK-108 | </td><td>TK-108</td></tr>
             </tbody>
           </table>
-        </div>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">Row <code>505</code> has <code>region_code = NULL</code> and <code>email = NULL</code>. What does <code>CONCAT_WS(', ', region_code, email)</code> return?</p>
-          <div class="predict-options" role="group" aria-label="CONCAT_WS with all NULL arguments prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="CONCAT_WS ignores NULL arguments completely and never inserts a separator without two non-NULL values, returning an empty string ''.">'' (empty string)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Unlike the + operator, CONCAT and CONCAT_WS return a non-NULL string even when every input value is NULL.">NULL</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="CONCAT_WS skips NULL values before inserting separators, so no lone comma is emitted.">', ' (a dangling comma)</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
         </div>
 
         <details class="disclosure is-go-deeper">

@@ -19,6 +19,28 @@
           In Lesson 3.1 you saw a single comparison return <code>UNKNOWN</code>. Real queries combine multiple conditions with <code>AND</code>, <code>OR</code>, <code>NOT</code>, and <code>NOT IN</code>. This lesson maps SQL's three-valued logic rules, traces rows step by step, shows how <code>NULL</code> spreads through expressions, and unpacks the <code>NOT IN</code> trap.
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            For cart <code>41</code> in <code>dbo.Checkouts</code> below, what does <code>is_vip = 1 OR (discount &gt; 20)</code> evaluate to?
+          </p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Checkouts</caption>
+              <thead><tr><th>cart_id</th><th>is_vip</th><th>discount</th></tr></thead>
+              <tbody>
+                <tr><td>41</td><td>1</td><td><em>NULL</em></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Short-circuit OR prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="The left side is already TRUE, and with OR one TRUE guarantees the combined result is TRUE even when the right side is UNKNOWN."><code>TRUE</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="UNKNOWN propagates through OR only when the known side is FALSE; a known TRUE already locks the outcome."><code>UNKNOWN</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="An OR expression can never evaluate to FALSE when at least one side is TRUE."><code>FALSE</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
         <h2 class="unit-subhead">1. Mental Model: Replace UNKNOWN With "Could Be Either"</h2>
         <p>
           Most programming languages use two-valued (Boolean) logic: every test is either <code>TRUE</code> or <code>FALSE</code>. SQL uses <strong>three-valued logic (3VL)</strong> by adding <code>UNKNOWN</code>.
@@ -192,17 +214,6 @@ WHERE region NOT IN ('East', NULL);
         <p>
           No row can ever produce <code>TRUE</code>, so the query silently returns <strong>0 rows</strong>.
         </p>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">What does <code>TRUE OR (freight &gt; 100)</code> evaluate to when <code>freight</code> is <code>NULL</code>?</p>
-          <div class="predict-options" role="group" aria-label="Short-circuit OR prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Regardless of whether the unknown freight comparison would be TRUE or FALSE, TRUE OR anything is always TRUE.">TRUE</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="UNKNOWN only remains with OR when the known side is FALSE.">UNKNOWN</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="One TRUE operand guarantees an OR expression cannot be FALSE.">FALSE</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <div class="callout callout-take">
           <span class="callout-title">Practical Take: Filter NULLs Out Before Using NOT IN</span>

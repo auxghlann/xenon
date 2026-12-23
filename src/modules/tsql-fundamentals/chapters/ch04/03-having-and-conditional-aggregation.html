@@ -158,6 +158,29 @@ GROUP BY region
 ORDER BY region;</code></pre>
         </figure>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">What does <code>SELECT COUNT(CASE WHEN status = 'Answered' THEN 1 ELSE 0 END) FROM dbo.Calls;</code> return?</p>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Calls</caption>
+              <thead><tr><th>call_id</th><th>status</th></tr></thead>
+              <tbody>
+                <tr><td>201</td><td>Answered</td></tr>
+                <tr><td>202</td><td>Missed</td></tr>
+                <tr><td>203</td><td>Answered</td></tr>
+                <tr><td>204</td><td>Missed</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Conditional COUNT ELSE 0 prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Both 1 and 0 are non-NULL values, so COUNT counts all 4 rows in dbo.Calls instead of only the 2 Answered rows."><code>4</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="2 is returned only when ELSE 0 is omitted so non-matching rows evaluate to NULL, or when using SUM instead of COUNT."><code>2</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="0 is a non-NULL integer; COUNT increments for every non-NULL value, including 0."><code>0</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <p>Trace how each <code>CASE</code> expression evaluates row by row for the <code>East</code> region and the <code>NULL</code> region before <code>SUM</code> and <code>COUNT</code> run:</p>
         <div class="table-wrapper">
           <table class="data-table">
@@ -192,17 +215,6 @@ ORDER BY region;</code></pre>
           <li>With <code>SUM(CASE ... THEN sale_amt ELSE 0 END)</code>, <code>ELSE 0</code> ensures a bucket with no matching rows displays <code>0.00</code> rather than <code>NULL</code> (look at the <code>NULL</code> region's <code>audio_sales</code>).</li>
           <li>With <code>COUNT(CASE ... THEN 1 END)</code>, <strong>omit <code>ELSE 0</code></strong>. Unmatched rows implicitly return <code>NULL</code>, which <code>COUNT</code> ignores. Adding <code>ELSE 0</code> makes <code>COUNT</code> count <code>0</code> as a non-<code>NULL</code> value and return the full row count by mistake.</li>
         </ul>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">What does <code>COUNT(CASE WHEN category = 'Audio' THEN 1 ELSE 0 END)</code> return for the <code>East</code> region (2 Audio, 2 Lighting rows)?</p>
-          <div class="predict-options" role="group" aria-label="Conditional COUNT ELSE 0 prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Both 1 and 0 are non-NULL values, so COUNT counts all 4 rows in East instead of only the 2 Audio rows."><code>4</code></button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="2 is returned only if you omit ELSE 0 (so non-matching rows evaluate NULL) or switch from COUNT to SUM."><code>2</code></button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="0 is not NULL; COUNT treats 0 as a real value and increments the counter for every row."><code>0</code></button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: HAVING without GROUP BY</summary>

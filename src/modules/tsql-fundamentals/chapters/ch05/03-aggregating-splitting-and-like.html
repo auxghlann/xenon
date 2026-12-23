@@ -89,6 +89,29 @@ ORDER BY ordinal;</code></pre>
           To split a column across every row of a table (such as <code>note_tags</code> in <code>dbo.SupportContacts</code>), SQL Server pairs <code>STRING_SPLIT</code> with <code>CROSS APPLY</code>, which is introduced in Module 7.
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">How many rows does <code>SELECT vendor_id FROM dbo.Vendors WHERE country_code LIKE 'C%';</code> return, and what happens to row <code>12</code>?</p>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Vendors</caption>
+              <thead><tr><th>vendor_id</th><th>vendor_name</th><th>country_code</th></tr></thead>
+              <tbody>
+                <tr><td>10</td><td>Alba</td><td>US</td></tr>
+                <tr><td>11</td><td>Boreal</td><td>CA</td></tr>
+                <tr><td>12</td><td>Crest</td><td><em>NULL</em></td></tr>
+                <tr><td>13</td><td>Delta</td><td>CZ</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="LIKE with NULL prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Rows 11 ('CA') and 13 ('CZ') match 'C%'. Row 12 evaluates NULL LIKE 'C%' to UNKNOWN, so WHERE drops it.">2 rows (11 and 13); row 12 is dropped</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="NULL never matches LIKE; NULL LIKE 'C%' evaluates to UNKNOWN rather than acting as a match.">3 rows (11, 12, and 13)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="The % wildcard matches zero or more characters, not strictly a single letter.">1 row (11 only)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">3. Pattern Matching with LIKE Wildcards</h2>
         <p>
           <code>LIKE</code> compares text against a pattern instead of requiring an exact match. SQL Server provides four wildcard tokens:
@@ -107,6 +130,10 @@ ORDER BY ordinal;</code></pre>
             </tbody>
           </table>
         </div>
+
+        <p>
+          Just like equality comparisons, <code>NULL LIKE 'pattern'</code> evaluates to <code>UNKNOWN</code>, so <code>WHERE</code> always drops rows whose tested column is <code>NULL</code> (even when the pattern is <code>'%'</code>).
+        </p>
 
         <h2 class="unit-subhead">4. Matching Literal Wildcards with ESCAPE</h2>
         <p>
@@ -153,17 +180,6 @@ WHERE note_tags LIKE '%100!%!_%' ESCAPE '!';</code></pre>
               <tr><td>504</td><td>TK-105</td><td>100%_sla,vip</td></tr>
             </tbody>
           </table>
-        </div>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">How many rows does <code>SELECT contact_id FROM dbo.SupportContacts WHERE region_code LIKE 'EU-%';</code> return, and what happens to row <code>505</code> (<code>region_code IS NULL</code>)?</p>
-          <div class="predict-options" role="group" aria-label="LIKE with NULL prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Rows 502 ('EU-DE') and 506 ('EU-FR') match. Row 505 evaluates NULL LIKE 'EU-%' to UNKNOWN, so WHERE drops it.">2 rows (502 and 506); row 505 is dropped</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="NULL never matches LIKE; it evaluates to UNKNOWN rather than acting as a wildcard.">3 rows (502, 505, and 506)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="The % wildcard matches zero or more characters, so 'EU-DE' and 'EU-FR' both match.">0 rows because % only matches 1 character</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
         </div>
 
         <details class="disclosure is-go-deeper">

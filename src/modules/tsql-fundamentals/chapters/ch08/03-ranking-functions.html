@@ -73,6 +73,29 @@ VALUES
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">Running <code>RANK() OVER (ORDER BY points DESC)</code> on <code>dbo.RaceHeats</code>, what rank does <code>Cy</code> (<code>85</code> points) receive?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.RaceHeats</caption>
+              <thead><tr><th>racer_id</th><th>racer</th><th>points</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Ava</td><td>100</td></tr>
+                <tr><td>2</td><td>Bo</td><td>100</td></tr>
+                <tr><td>3</td><td>Cy</td><td>85</td></tr>
+                <tr><td>4</td><td>Di</td><td>70</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="RANK gap on RaceHeats">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Ava and Bo both take rank 1 (2 rows consumed), so RANK() skips 2 and assigns Cy rank 3.">3</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="2 is assigned by DENSE_RANK(), which does not leave a gap after tied ranks.">2</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="4 is assigned to Di (70 points), after Cy.">4</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">2. Comparing ROW_NUMBER, RANK, and DENSE_RANK</h2>
         <p>
           All ranking functions require <code>ORDER BY</code> inside <code>OVER (...)</code>, accept an optional <code>PARTITION BY</code>, and do <strong>not</strong> accept a frame clause because they evaluate the entire partition. Each function answers a slightly different question when two or more rows share the same ordering value:
@@ -206,17 +229,6 @@ ORDER BY team, score DESC, score_id ASC;</code></pre>
         <p>
           Notice that <code>NTILE</code> ignores ties when balancing row counts: Liam and Noah both score <code>88</code> in <code>Alpha</code>, yet Liam lands in bucket <code>1</code> while Noah lands in bucket <code>2</code>. If you need tied rows to stay together in the same quantile, use <code>PERCENT_RANK()</code> or <code>CUME_DIST()</code> instead of <code>NTILE</code>.
         </p>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">In team <code>Beta</code>, Priya and Devon tie at <code>92</code>, Elena scores <code>81</code>, and Caleb scores <code>70</code>. What does <code>RANK()</code> assign to Elena?</p>
-          <div class="predict-options" role="group" aria-label="Beta team RANK prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. Two rows tie for rank 1 (Priya and Devon), so RANK() skips 2 and assigns Elena rank 3.">3</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="2 is returned by DENSE_RANK(), which leaves no gap after the tie at rank 1.">2</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="4 is assigned to Caleb, not Elena.">4</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: Making ROW_NUMBER deterministic</summary>

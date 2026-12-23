@@ -112,9 +112,49 @@ VALUES
         <p>
           Rows also need a reliable way to be told apart. In <code>dbo.Orders</code>, the <code>order_id</code> column serves as the <strong>primary key</strong>: SQL Server rejects any duplicate or missing (<code>NULL</code>) value in that column so each row represents exactly one distinct order.
         </p>
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            You insert rows <code>501</code> through <code>504</code> into <code>dbo.Invoices</code> below and run <code>SELECT invoice_id, status FROM dbo.Invoices;</code> with no <code>ORDER BY</code>. Later, a nonclustered index is added on <code>status</code>. What happens to the output row order?
+          </p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Invoices</caption>
+              <thead><tr><th>invoice_id</th><th>vendor</th><th>status</th></tr></thead>
+              <tbody>
+                <tr><td>501</td><td>Harbor Paper</td><td>Open</td></tr>
+                <tr><td>502</td><td>Pine Electric</td><td>Paid</td></tr>
+                <tr><td>503</td><td>Harbor Paper</td><td>Paid</td></tr>
+                <tr><td>504</td><td>Metro Signs</td><td>Open</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Row order prediction without ORDER BY">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server never promises to keep insertion order. Scanning a new index or reorganizing pages can return rows in a different order.">It stays locked to <code>501, 502, 503, 504</code> because rows were inserted in that sequence</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="A relational table has no built-in row order. Without ORDER BY, SQL Server chooses the cheapest access path, so adding an index on status can reorder the output.">Row order may change completely because there is no ordering guarantee without <code>ORDER BY</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Adding an index never breaks a valid SELECT query; it simply gives the engine another physical path to read the rows.">The query fails with an error until you add an <code>ORDER BY</code> clause</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
         <p>
           Notice one big place where the spreadsheet analogy breaks: a spreadsheet gives every row a fixed row number (row 1, row 2, row 3). A relational table has <strong>no built-in row order</strong>. Rearranging where rows sit on disk does not change the table, which means a query only returns a guaranteed order when you explicitly ask for one with <code>ORDER BY</code> (covered in Lesson 1.4).
         </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">T-SQL · Unguaranteed Order vs. Explicit ORDER BY</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy T-SQL</button>
+          </div>
+          <pre><code class="lang-tsql">-- Order is NOT guaranteed; index or storage changes can reorder output
+SELECT order_id, region
+FROM dbo.Orders;
+
+-- Order IS guaranteed across every run
+SELECT order_id, region
+FROM dbo.Orders
+ORDER BY order_id ASC;</code></pre>
+        </figure>
 
         <h2 class="unit-subhead">3. Writing Your First SELECT Query</h2>
         <p>
@@ -150,19 +190,6 @@ FROM dbo.Orders;</code></pre>
             </ul>
           </div>
         </details>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">
-            You insert rows <code>1001</code> through <code>1010</code> into <code>dbo.Orders</code> and run <code>SELECT order_id, region FROM dbo.Orders;</code> with no <code>ORDER BY</code>. Later, the table is reorganized or an index is added on <code>region</code>. What happens to the row order?
-          </p>
-          <div class="predict-options" role="group" aria-label="Row order prediction without ORDER BY">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server never promises to preserve insertion order. Reorganizing storage or scanning a new index often changes the apparent output order.">Rows are guaranteed to stay in order_id order because you inserted them that way</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Without ORDER BY, SQL Server is free to pick the cheapest physical way to read the rows, which can change the apparent row order.">Row order may change completely because SQL Server has no ordering contract without ORDER BY</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Adding an index is safe and transparent to correctness; it never causes a SELECT query to fail.">The query throws an error until you add an ORDER BY clause</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
-        </div>
 
         <div class="callout callout-take">
           <div class="callout-title">Practical Take: Name Your Columns Explicitly</div>

@@ -19,6 +19,28 @@
           SQL can compute new columns directly inside a query before returning rows. This lesson explains arithmetic operator precedence, why dividing two integers silently drops decimals, four everyday numeric rounding functions, and how <code>GREATEST</code> and <code>LEAST</code> compare values horizontally within one row.
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            In <code>dbo.StoreTotals</code> below, both <code>units_sold</code> and <code>store_count</code> are <code>INT</code>. What does <code>SELECT units_sold / store_count AS avg_units FROM dbo.StoreTotals;</code> return in SQL Server?
+          </p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.StoreTotals</caption>
+              <thead><tr><th>batch_id</th><th>units_sold</th><th>store_count</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>11</td><td>4</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Integer division prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server keeps an integer result type when both operands are INT, so it does not automatically produce decimals."><code>2.75</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Integer division drops the fractional .75 rather than rounding, returning the whole number 2 unless one side is promoted to a decimal type."><code>2</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Dividing two INT values truncates toward zero instead of rounding to the nearest whole number."><code>3</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
         <h2 class="unit-subhead">1. Arithmetic Operators and Data-Type Promotion</h2>
         <p>
           T-SQL supports five standard arithmetic operators: <code>+</code> (add), <code>-</code> (subtract), <code>*</code> (multiply), <code>/</code> (divide), and <strong><code>%</code> (modulo)</strong>, which returns the integer remainder after division (for example, <code>11 % 4 = 3</code>). Multiplication, division, and modulo run before addition and subtraction unless parentheses group them.
@@ -130,19 +152,6 @@ ORDER BY order_id;</code></pre>
             </ul>
           </div>
         </details>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">
-            What does <code>SELECT 7 / 2;</code> return in SQL Server?
-          </p>
-          <div class="predict-options" role="group" aria-label="Integer division prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server preserves the integer type when both operands are INT, so it does not promote the result to 3.5."><code>3.5</code></button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Both 7 and 2 are INT literals, so SQL Server performs integer division and truncates the fractional .5."><code>3</code></button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Integer division truncates toward zero rather than rounding up to 4."><code>4</code></button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
-        </div>
 
         <div class="callout callout-take">
           <div class="callout-title">Practical Take: Cast Early Before Dividing</div>

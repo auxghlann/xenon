@@ -138,7 +138,42 @@ ORDER BY d.dept_id;</code></pre>
           <strong>Many-to-many (M:M) joins</strong> amplify this problem even faster. Joining two 1:M child tables straight onto one parent table (for example, 3 assignments x 4 expense receipts for one employee) yields <code>3 x 4 = 12</code> rows per employee and corrupts sums on <em>both</em> child tables.
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">Both designers in <code>dbo.Designers</code> share a <code>2500</code> stipend and have multiple rows in <code>dbo.Revisions</code>. After an <code>INNER JOIN</code> on <code>designer_id</code>, what does <code>SUM(DISTINCT d.stipend)</code> return?</p>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Designers</caption>
+              <thead><tr><th>designer_id</th><th>designer_name</th><th>stipend</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Hana</td><td>2500</td></tr>
+                <tr><td>2</td><td>Devon</td><td>2500</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Revisions</caption>
+              <thead><tr><th>rev_id</th><th>designer_id</th><th>hrs</th></tr></thead>
+              <tbody>
+                <tr><td>10</td><td>1</td><td>4</td></tr>
+                <tr><td>11</td><td>1</td><td>2</td></tr>
+                <tr><td>12</td><td>2</td><td>3</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="SUM DISTINCT fan-out flaw">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="DISTINCT deduplicates by dollar value rather than by designer_id, collapsing both designers into a single 2500 and undercounting true total stipend (5000)."><code>2500</code> (collapses both designers into one value)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="5000 is the true total stipend, but SUM(DISTINCT d.stipend) cannot tell Hana's 2500 apart from Devon's 2500."><code>5000</code> (the true combined stipend)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="7500 is the inflated result from plain SUM(d.stipend) across the 3 joined rows, not SUM(DISTINCT)."><code>7500</code> (sums all three joined rows)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">3. Fixing Fan-Out by Pre-Aggregating</h2>
+        <p>
+          Do not try to hide fan-out with <code>SUM(DISTINCT e.salary)</code>: if two different employees share the same salary, <code>DISTINCT</code> merges them into one value and undercounts payroll.
+        </p>
         <p>
           To keep employee rows at a 1:1 grain, collapse <code>dbo.ProjectAssignments</code> down to <strong>one row per <code>emp_id</code></strong> before joining it to <code>dbo.Employees</code>. Here, a parenthesized subquery in <code>FROM</code> (called a <em>derived table</em>, covered in full in Module 7) computes these 4 intermediate rows first:
         </p>
@@ -191,17 +226,6 @@ ORDER BY d.dept_id;</code></pre>
               <tr><td>Security</td><td>105000.00</td><td>0</td></tr>
             </tbody>
           </table>
-        </div>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">Why does replacing <code>SUM(e.salary)</code> with <code>SUM(DISTINCT e.salary)</code> fail as a general fix for fan-out?</p>
-          <div class="predict-options" role="group" aria-label="SUM DISTINCT fan-out flaw">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="If two different employees in the same department earn the exact same salary (for example, both earn 100000), SUM(DISTINCT) collapses them into a single 100000 and undercounts payroll.">Two distinct employees with the same salary get collapsed into one</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server supports SUM(DISTINCT col) syntactically; the problem is semantic undercounting, not syntax.">SQL Server rejects <code>DISTINCT</code> inside <code>SUM()</code></button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SUM(DISTINCT) does not multiply rows; it drops duplicate values before summing.">It multiplies every salary value by the department size</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
         </div>
 
         <details class="disclosure is-go-deeper">

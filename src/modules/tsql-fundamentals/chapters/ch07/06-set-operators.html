@@ -189,6 +189,26 @@ ORDER BY category_id;</code></pre>
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">In SQL Server, you run <code>SELECT val FROM dbo.SetA UNION SELECT val FROM dbo.SetB INTERSECT SELECT val FROM dbo.SetC;</code> with no parentheses. Which rows return?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.SetA / dbo.SetB / dbo.SetC</caption>
+              <thead><tr><th>SetA.val</th><th>SetB.val</th><th>SetC.val</th></tr></thead>
+              <tbody>
+                <tr><td>10</td><td>20</td><td>20</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Set operator precedence on 10 and 20">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="ANSI SQL and SQL Server evaluate INTERSECT before UNION: {20} INTERSECT {20} yields {20}, then {10} UNION {20} returns 10 and 20. (SQLite differs and evaluates left to right, returning 20 only.)">2 rows: 10 and 20</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="1 row (20 only) happens under left-to-right evaluation, such as SQLite or adding parentheses around UNION first.">1 row: 20 only</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server accepts mixed set operators without parentheses and applies ANSI precedence.">Syntax error</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">5. Operator Precedence</h2>
         <p>
           In ANSI SQL and SQL Server, <strong><code>INTERSECT</code> binds tighter than <code>UNION</code> and <code>EXCEPT</code></strong>, just like multiplication binds tighter than addition. (Note that SQLite evaluates all set operators strictly left to right, so test mixed precedence in SQL Server or wrap queries with explicit parentheses.)
@@ -204,17 +224,6 @@ ORDER BY category_id;</code></pre>
               <tr><td><code>(SELECT 101 UNION SELECT 102) INTERSECT SELECT 102</code></td><td><code>({101, 102}) INTERSECT {102}</code></td><td><code>102</code> (1 row)</td></tr>
             </tbody>
           </table>
-        </div>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">In SQL Server, you run <code>SELECT 1 UNION SELECT 2 INTERSECT SELECT 2;</code> without parentheses. What rows return?</p>
-          <div class="predict-options" role="group" aria-label="Set operator precedence">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="INTERSECT runs first: {2} INTERSECT {2} = {2}. Then {1} UNION {2} returns both 1 and 2.">2 rows: 1 and 2</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Only {2} returns if you force left-to-right evaluation with parentheses: (SELECT 1 UNION SELECT 2) INTERSECT SELECT 2.">1 row: 2 only</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server accepts mixed set operators without requiring parentheses and follows ANSI precedence.">Syntax error</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
         </div>
 
         <details class="disclosure is-go-deeper">

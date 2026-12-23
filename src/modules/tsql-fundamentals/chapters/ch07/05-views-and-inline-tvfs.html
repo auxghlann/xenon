@@ -60,6 +60,29 @@ ORDER BY balance DESC;</code></pre>
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">You define <code>dbo.vOpenOrders</code> using <code>SELECT TOP (100) PERCENT order_id, order_total FROM dbo.OrdersLog WHERE status = 'Open' ORDER BY order_total DESC;</code>, then call <code>SELECT order_id, order_total FROM dbo.vOpenOrders;</code> with no outer <code>ORDER BY</code>. Is the output guaranteed sorted descending?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.OrdersLog</caption>
+              <thead><tr><th>order_id</th><th>order_total</th><th>status</th></tr></thead>
+              <tbody>
+                <tr><td>101</td><td>450</td><td>Open</td></tr>
+                <tr><td>102</td><td>1200</td><td>Open</td></tr>
+                <tr><td>103</td><td>780</td><td>Open</td></tr>
+                <tr><td>104</td><td>300</td><td>Closed</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="View ORDER BY guarantee on vOpenOrders">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="SQL Server treats views as unordered relations and can ignore TOP (100) PERCENT ... ORDER BY inside a view. Only an outer ORDER BY guarantees row order.">No; only an outer ORDER BY guarantees sort order</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="TOP (100) PERCENT only bypasses the syntax restriction on writing ORDER BY inside a view; it does not lock the caller's output order.">Yes; TOP (100) PERCENT enforces descending order</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Querying the view succeeds without error; the bug is that order can silently change as plans or indexes evolve.">SQL Server raises an error when querying the view</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">2. Ordering Inside Views and WITH CHECK OPTION</h2>
         <p>
           Because a view represents an unordered relation, SQL Server rejects an unadorned <code>ORDER BY</code> inside <code>CREATE VIEW</code>. Even if you work around that parser check with <code>SELECT TOP (100) PERCENT ... ORDER BY</code>, SQL Server does <em>not</em> guarantee that order when a caller selects from the view. Always place <code>ORDER BY</code> on the outer query.
@@ -168,17 +191,6 @@ ORDER BY a.account_id;</code></pre>
               <tr><td><strong>Multi-statement TVF (mTVF)</strong></td><td><code>BEGIN ... INSERT @Result ... RETURN END</code></td><td>Populates an intermediate table variable first; blocks plan flattening and often relies on fixed cardinality guesses (such as 100 rows in older plans)</td></tr>
             </tbody>
           </table>
-        </div>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">A developer puts <code>SELECT TOP (100) PERCENT ... ORDER BY balance DESC</code> inside <code>dbo.vActiveAccounts</code> and runs <code>SELECT * FROM dbo.vActiveAccounts;</code> without an outer <code>ORDER BY</code>. Is the output guaranteed sorted?</p>
-          <div class="predict-options" role="group" aria-label="View ORDER BY guarantee">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="SQL Server treats views as unordered relations and can ignore TOP (100) PERCENT ... ORDER BY inside a view definition. Always sort in the outer query.">No; only an outer ORDER BY guarantees sort order</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="TOP (100) PERCENT satisfies the syntax rule for writing ORDER BY in a view, but the optimizer is free to ignore that sort.">Yes; TOP (100) PERCENT enforces the sort permanently</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="The query runs without error; the hazard is receiving rows in an unexpected order as plans or indexes change.">SQL Server raises a runtime error when querying the view</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
         </div>
 
         <details class="disclosure is-go-deeper">

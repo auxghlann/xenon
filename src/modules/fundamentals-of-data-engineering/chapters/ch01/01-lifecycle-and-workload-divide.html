@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>1.1 What Data Engineering Covers and OLTP vs. OLAP | Fundamentals of Data Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="fundamentals-of-data-engineering" data-storage-key="fde1e_progress_v1" data-chapter="ch01" data-unit="unit-1-1" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-1">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-1-1">What Data Engineering Covers and OLTP vs. OLAP</h1>
+
+        <p class="lede">
+          This lesson introduces what data engineering covers across raw-to-served data systems and why operational databases must be isolated from analytical queries. It uses Meridian Commerce's day-one stack to show how reporting habits clash with live customer traffic.
+        </p>
+
+        <h2 class="unit-subhead">1. Meridian Commerce on Day One</h2>
+        <p>
+          <strong>Data engineering</strong> is the design, implementation, and maintenance of systems that take raw operational data and turn it into reliable, consistent information for analytics, operations, and machine learning. Rather than owning one vendor tool, you own the path that moves data safely from source systems to consumers.
+        </p>
+        <p>
+          Consider <strong>Meridian Commerce</strong>, an early-stage e-commerce and subscription platform. Its entire day-one data footprint consists of one operational application database (for example, SQL Server), Stripe billing webhooks, and nightly CSV exports emailed or dropped into a shared folder for finance.
+        </p>
+
+        <p>Here is a compact preview of Meridian Commerce's live <code>orders</code> table in the operational database (4 rows shown, thousands more follow):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>order_id</th><th>customer_id</th><th>plan_type</th><th>order_total</th><th>status</th><th>created_at</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>ord_9041</code></td><td><code>cus_318</code></td><td>annual_pro</td><td>149.00</td><td>paid</td><td>2026-12-20 14:02:11Z</td></tr>
+              <tr><td><code>ord_9042</code></td><td><code>cus_502</code></td><td>one_time</td><td>64.50</td><td>paid</td><td>2026-12-20 14:03:45Z</td></tr>
+              <tr><td><code>ord_9043</code></td><td><code>cus_318</code></td><td>one_time</td><td>29.00</td><td>refunded</td><td>2026-12-20 14:07:19Z</td></tr>
+              <tr><td><code>ord_9044</code></td><td><code>cus_771</code></td><td>monthly_std</td><td>19.00</td><td>pending</td><td>2026-12-20 14:09:02Z</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Alongside operational table rows, Stripe delivers billing state changes as nested JSON webhook events:</p>
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">JSON · Stripe Webhook Payload (invoice.paid)</span>
+          </div>
+          <pre><code class="lang-json">{
+  "event_id": "evt_7741a",
+  "type": "invoice.paid",
+  "created_at": "2026-12-20T14:02:14Z",
+  "data": { "customer": "cus_318", "order_ref": "ord_9041", "amount_cents": 14900, "currency": "usd" }
+}</code></pre>
+        </figure>
+
+        <p>
+          To answer a simple executive question like "What is net subscription revenue after refunds this quarter?", an analyst currently downloads a nightly CSV export from the operational database, joins it manually to a Stripe payout spreadsheet, and fixes currency cents into dollars. Three concrete failure modes appear immediately:
+        </p>
+        <ul>
+          <li><strong>Schema drift and manual rework:</strong> When checkout engineers rename a column or add a refund status, the nightly CSV breaks silently until a spreadsheet formula shows an error.</li>
+          <li><strong>Split truth:</strong> The operational database records <code>149.00</code> in dollars while Stripe emits <code>14900</code> in cents, so two analysts can compute different totals for the same day.</li>
+          <li><strong>Stale snapshots and risk:</strong> Shared CSV files lack access controls, lineage, and intraday updates, and running ad-hoc queries directly against the application database competes with customer checkouts.</li>
+        </ul>
+
+        <h2 class="unit-subhead">2. Where Data Engineering Sits in the Stack</h2>
+        <p>
+          Teams often try to jump straight to dashboards, forecasting, or machine learning before automating collection, storage, and cleaning. Step through the animation below to see how reliable analytics and AI depend on the foundational layers built by data engineers.
+        </p>
+
+        <div class="anim-stage" data-anim="anim-fde-hierarchy"></div>
+
+        <p>
+          Notice the failure mode in Step 5. Without trustworthy source instrumentation (Tier 1), durable automated storage (Tier 2), and consistent cleaning (Tier 3), analysts and data scientists spend most of their week patching CSVs instead of modeling business decisions.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            A freight logistics startup runs its live dispatch application on a single relational database holding <code>shipments</code>. At 2:00 PM during peak booking hours, an analyst runs a query summing fuel cost across all 18 million rows from the past three years. What happens first?
+          </p>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>shipments (peak operational table)</caption>
+              <thead><tr><th>shipment_id</th><th>carrier</th><th>fuel_cost</th><th>status</th></tr></thead>
+              <tbody>
+                <tr><td><code>sh_401</code></td><td>Apex</td><td>412.80</td><td>in_transit</td></tr>
+                <tr><td><code>sh_402</code></td><td>Northstar</td><td>289.15</td><td>booked</td></tr>
+                <tr><td><code>sh_403</code></td><td>Apex</td><td>518.40</td><td>delivered</td></tr>
+                <tr><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Operational database contention prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Full-history scans consume CPU, memory, and disk I/O on the same server handling fast single-row inserts and updates, spiking latency for dispatchers.">Live booking inserts and updates slow down because the scan consumes shared CPU and I/O</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Relational engines execute analytical SUM queries as valid SQL; the problem is resource contention rather than syntax rejection.">The database blocks the SUM query automatically because relational tables reject aggregations</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Reading rows for a SUM query does not delete or corrupt shipment rows, though heavy memory and I/O pressure degrade response times.">Historical rows are overwritten with NULL values as soon as the peak-hour scan begins</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">3. OLTP vs. OLAP: Isolating Two Competing Workloads</h2>
+        <p>
+          The freight dispatch conflict illustrates the central divide in data engineering. <strong>OLTP</strong> (Online Transaction Processing) databases power live software applications with fast, concurrent, single-row reads and writes. <strong>OLAP</strong> (Online Analytical Processing) systems power reporting and analytics by scanning fewer columns across millions or billions of historical rows.
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-oltp-olap" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-oltp-olap">OLTP vs. OLAP Workload Comparison</caption>
+            <thead>
+              <tr>
+                <th>Dimension</th>
+                <th>OLTP (Operational App DB)</th>
+                <th>OLAP (Analytical Warehouse / Lakehouse)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Primary Goal</th>
+                <td data-label="OLTP">Run live application transactions (create order, update status).</td>
+                <td data-label="OLAP">Analyze trends and aggregates across historical business events.</td>
+              </tr>
+              <tr>
+                <th>Typical Query Shape</th>
+                <td data-label="OLTP">Point lookups and writes touching 1 to 20 rows by primary key.</td>
+                <td data-label="OLAP">Wide scans reading 3 to 5 columns across millions of rows with <code>GROUP BY</code>.</td>
+              </tr>
+              <tr>
+                <th>Storage Layout</th>
+                <td data-label="OLTP">Row-oriented pages optimized for fast single-record updates.</td>
+                <td data-label="OLAP">Columnar files or tables optimized for compression and fast scans.</td>
+              </tr>
+              <tr>
+                <th>Latency &amp; Concurrency</th>
+                <td data-label="OLTP">Single-digit milliseconds across thousands of concurrent app requests.</td>
+                <td data-label="OLAP">Seconds to minutes for smaller groups of analysts, BI tools, and jobs.</td>
+              </tr>
+              <tr>
+                <th>Meridian Example</th>
+                <td data-label="OLTP">Application database inserting <code>ord_9041</code> at checkout.</td>
+                <td data-label="OLAP">Quarterly net subscription revenue by plan after refunds.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 1.1 · Isolate live app transactions from analytical scans</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 206" role="img" aria-labelledby="svg-t-fde11 svg-d-fde11">
+              <title id="svg-t-fde11">Workload Isolation Between OLTP and OLAP</title>
+              <desc id="svg-d-fde11">Shows customer checkout requests hitting the operational OLTP database directly while a controlled ingestion path copies changes into a separate analytical OLAP store serving BI dashboards and ML teams.</desc>
+              <defs>
+                <marker id="arr-fde11" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="svg-arrow-accent"/>
+                </marker>
+                <marker id="arr-ok-11" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="svg-arrow-ok"/>
+                </marker>
+              </defs>
+
+              <!-- Top lane: OLTP -->
+              <rect x="16" y="16" width="728" height="76" rx="8" class="svg-box-subtle"/>
+              <text x="30" y="36" class="svg-title svg-text-seq-1">Operational Path (OLTP · Low-Latency App Traffic)</text>
+
+              <rect x="30" y="46" width="176" height="34" rx="6" class="svg-box"/>
+              <text x="118" y="67" text-anchor="middle" class="svg-label">Checkout &amp; Web App</text>
+
+              <line x1="206" y1="63" x2="274" y2="63" class="svg-line-accent" marker-end="url(#arr-fde11)"/>
+
+              <rect x="278" y="46" width="196" height="34" rx="6" class="svg-seq-1"/>
+              <text x="376" y="67" text-anchor="middle" class="svg-label svg-text-seq-1">OLTP DB (Row Store)</text>
+
+              <rect x="506" y="46" width="222" height="34" rx="6" class="svg-box-ok"/>
+              <text x="617" y="67" text-anchor="middle" class="svg-mono-sm svg-text-ok">1-20 rows · ms response SLA</text>
+
+              <!-- Connector down to OLAP -->
+              <line x1="376" y1="80" x2="376" y2="122" class="svg-line-ok" marker-end="url(#arr-ok-11)"/>
+              <rect x="386" y="92" width="198" height="22" rx="4" class="svg-box"/>
+              <text x="485" y="107" text-anchor="middle" class="svg-mono-sm">Batch / CDC Copy (Isolated)</text>
+
+              <!-- Bottom lane: OLAP -->
+              <rect x="16" y="114" width="728" height="76" rx="8" class="svg-box-subtle"/>
+              <text x="30" y="134" class="svg-title svg-text-seq-4">Analytical Path (OLAP · Historical Scans &amp; Joins)</text>
+
+              <rect x="30" y="144" width="176" height="34" rx="6" class="svg-box"/>
+              <text x="118" y="165" text-anchor="middle" class="svg-label">Stripe Webhooks &amp; Files</text>
+
+              <line x1="206" y1="161" x2="274" y2="161" class="svg-line-accent" marker-end="url(#arr-fde11)"/>
+
+              <rect x="278" y="144" width="196" height="34" rx="6" class="svg-seq-4"/>
+              <text x="376" y="165" text-anchor="middle" class="svg-label svg-text-seq-4">Warehouse / Lakehouse</text>
+
+              <line x1="474" y1="161" x2="502" y2="161" class="svg-line-accent" marker-end="url(#arr-fde11)"/>
+
+              <rect x="506" y="144" width="222" height="34" rx="6" class="svg-box"/>
+              <text x="617" y="165" text-anchor="middle" class="svg-mono-sm">BI Dashboards · Finance · ML</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Moving changes out of the operational database into a separate analytical store protects checkout latency while combining orders with external sources like Stripe webhooks.
+          </figcaption>
+        </figure>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Why an operational read replica is only a temporary bridge</summary>
+          <div class="disclosure-body">
+            <p>
+              Pointing BI tools at a streaming read replica removes immediate CPU pressure from your primary OLTP server, which is often a sensible short-term step. However, a replica still stores data in row-oriented pages optimized for point lookups rather than wide scans, cannot easily unify external sources like Stripe webhooks or CSV files, and can lag or cancel long-running analytical queries during replication replay.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Separate Workloads Before Tuning SQL</span>
+          <p>
+            Before spending days rewriting indexes for a slow dashboard query on a production app database, check whether that query belongs there at all. Isolating analytical reads into an OLAP system eliminates contention with customers and creates one place to unify internal tables with external SaaS data.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Data engineering builds the reliable base that turns raw application rows, webhook events, and exported files into trustworthy analytics and ML inputs. Separating OLTP databases from OLAP systems keeps customer traffic fast while giving analysts a unified, columnar store built for historical scans.
+          </p>
+          <p>
+            Knowing what systems to separate is only half the picture. Lesson 1.2 examines how engineering priorities shift as a company grows in data maturity and how modern data teams split responsibilities across roles.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Data engineering</strong>: Developing and maintaining systems that turn raw operational data into consistent, reliable information for downstream analytics, operations, and ML.</li>
+                <li><strong>OLTP</strong>: Online Transaction Processing systems optimized for fast, concurrent, single-row reads and writes inside live applications.</li>
+                <li><strong>OLAP</strong>: Online Analytical Processing systems optimized for scanning, joining, and aggregating large volumes of historical data across fewer columns.</li>
+                <li><strong>Workload isolation</strong>: Separating operational transaction traffic from heavy analytical queries so neither degrades the other's performance or reliability.</li>
+                <li><strong>Undifferentiated heavy lifting</strong>: Building custom infrastructure that does not give a company a competitive edge over reliable managed or standard tools.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-1-1">
+          <div class="quick-check-head">
+            <h2 id="qc-1-1">Quick Check · 1.1</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="A five-year readmission analysis scans many rows across a few columns, which matches OLAP workloads and should run outside the live clinic booking database.">
+            <div class="quiz-q-num">1 · Check Understanding</div>
+            <p class="quiz-prompt">A regional hospital group runs patient appointment booking on a row-oriented database. Which query belongs on an OLAP analytical platform rather than that live booking database?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 1.1 Question 1</legend>
+              <label class="quiz-option" data-feedback="Updating a single appointment status by primary key is a fast, transactional OLTP write."><input type="radio" name="fde11-q1" value="a"> Marking appointment <code>appt_881</code> as checked in by primary key.</label>
+              <label class="quiz-option"><input type="radio" name="fde11-q1" value="b"> Calculating 5-year readmission rates grouped by clinic and age band.</label>
+              <label class="quiz-option" data-feedback="Looking up one patient's upcoming visit by ID is a low-latency point lookup suited to OLTP."><input type="radio" name="fde11-q1" value="c"> Fetching one patient's next scheduled visit time during phone intake.</label>
+              <label class="quiz-option" data-feedback="Inserting a single newly booked slot requires transactional consistency on the live OLTP store."><input type="radio" name="fde11-q1" value="d"> Inserting a single new Tuesday clinic slot selected by a patient.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Card-authorization lookups run on OLTP systems, while quarterly fraud-trend scans belong on OLAP systems to preserve workload isolation."
+            data-wrong-hint="Match live single-record transactions to OLTP and wide historical aggregations to OLAP.">
+            <div class="quiz-q-num">2 · Complete the Architecture Rule</div>
+            <p class="quiz-prompt">Complete this workload-separation policy for a fintech card-issuing platform.</p>
+            <div class="fill-code">Live card authorizations (1 row, under 20 ms) run on <button type="button" class="fill-slot" data-blank="0" data-answer="OLTP"></button>.
+Quarterly chargeback trend scans (millions of rows) run on <button type="button" class="fill-slot" data-blank="1" data-answer="OLAP"></button>.
+Separating both paths prevents analytical scans from causing <button type="button" class="fill-slot" data-blank="2" data-answer="contention"></button> with cardholders.</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="OLAP">OLAP</button>
+              <button type="button" class="fill-chip" data-token="CSV">CSV</button>
+              <button type="button" class="fill-chip" data-token="contention">contention</button>
+              <button type="button" class="fill-chip" data-token="OLTP">OLTP</button>
+              <button type="button" class="fill-chip" data-token="deduplication">deduplication</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="index.html"><span class="pager-dir">Previous</span><span class="pager-title">Module 1 Overview</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-1-1" href="02-maturity-and-roles.html"><span class="pager-dir">Next</span><span class="pager-title">1.2 Data Maturity and Role Archetypes</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/animations.js"></script>
+  <script src="../../animations.js"></script>
+</body>
+</html>

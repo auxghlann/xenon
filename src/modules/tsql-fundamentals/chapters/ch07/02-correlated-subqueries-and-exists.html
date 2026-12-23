@@ -120,6 +120,28 @@ ORDER BY a.account_id;</code></pre>
           Notice how account <code>104</code> (6200.00) falls below the overall table average (8066.67) from Lesson 7.1, yet it is kept here because it beats the <code>Savings</code> average (5700.00). Always qualify columns with explicit table aliases (<code>a</code> vs. <code>a2</code>): omitting <code>a2.</code> on a column shared by both tables makes SQL bind it to the inner table first, silently breaking the correlation.
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">Because <code>dbo.StockMoves</code> contains a <code>NULL</code> <code>depot_id</code>, what does <code>SELECT d.depot_id, d.city FROM dbo.Depots AS d WHERE NOT EXISTS (SELECT 1 FROM dbo.StockMoves AS m WHERE m.depot_id = d.depot_id);</code> return?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Depots / dbo.StockMoves</caption>
+              <thead><tr><th>depot_id (Depots)</th><th>city</th><th>move_id</th><th>depot_id (StockMoves)</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Austin</td><td>10</td><td>1</td></tr>
+                <tr><td>2</td><td>Denver</td><td>11</td><td><em>NULL</em></td></tr>
+                <tr><td>3</td><td>Miami</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="NOT EXISTS with NULL on Depots">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Inside NOT EXISTS, the NULL row fails m.depot_id = d.depot_id (UNKNOWN) and is ignored by the inner query. Depots 2 and 3 produce zero inner rows, so NOT EXISTS returns TRUE for both.">2 rows (Denver and Miami)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Collapsing to zero rows happens with NOT IN on a nullable column, not with correlated NOT EXISTS.">0 rows (collapsed by NULL)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Depot 1 matches move 10, so the inner query returns a row and NOT EXISTS evaluates FALSE for Austin.">3 rows (all depots)</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">2. EXISTS and NOT EXISTS (Two-Valued and Short-Circuit)</h2>
         <p>
           The <strong><code>EXISTS</code></strong> predicate checks only one question: does the subquery return <strong>at least one row</strong>? Because it checks row existence rather than comparing column values directly, it always evaluates strictly to <code>TRUE</code> or <code>FALSE</code> (never <code>UNKNOWN</code>).
@@ -218,17 +240,6 @@ ORDER BY c.category_id;</code></pre>
         </figure>
 
         <p>Exact result (2 rows): <code>1 (Income)</code> and <code>2 (Expenses)</code>. When checking for matches that <em>do</em> exist, prefer <code>EXISTS</code> over <code>INNER JOIN</code> whenever you do not need columns from the right table, because <code>INNER JOIN</code> duplicates an outer row once per match.</p>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">Which account does <code>SELECT a.account_id FROM dbo.Accounts AS a WHERE NOT EXISTS (SELECT 1 FROM dbo.AccountEntries AS e WHERE e.account_id = a.account_id);</code> return?</p>
-          <div class="predict-options" role="group" aria-label="Account with no entries">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Account 106 (Petty Cash) has zero rows in dbo.AccountEntries, so NOT EXISTS evaluates TRUE for 106 and FALSE for accounts 101 through 105.">106 (Petty Cash)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Account 105 (Legacy Escrow) is inactive, but it still has Debit entry 510 in dbo.AccountEntries.">105 (Legacy Escrow)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="NOT EXISTS is unaffected by entry 507's NULL category_id, and the filter matches on account_id anyway.">0 rows</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: Finding the latest row per group</summary>

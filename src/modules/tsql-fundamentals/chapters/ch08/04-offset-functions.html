@@ -60,6 +60,29 @@ ORDER BY metric_date, metric_id;</code></pre>
           Row <code>1</code> has no row 1 or 2 steps behind it, so <code>prev_1</code> falls back to <code>0</code> and <code>prev_2</code> falls back to <code>-1</code>. Row <code>5</code> has no row ahead of it, so <code>next_1</code> receives the default fallback <code>NULL</code> while <code>next_2</code> receives <code>0</code>.
         </p>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">Running <code>SELECT hr, LAST_VALUE(temp_c) OVER (ORDER BY hr) AS end_temp FROM dbo.Temps;</code> with no frame clause, what value does <code>end_temp</code> return on the <code>09:00</code> row (<code>temp_c = 17</code>)?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Temps</caption>
+              <thead><tr><th>reading_id</th><th>hr</th><th>temp_c</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>08:00</td><td>14</td></tr>
+                <tr><td>2</td><td>09:00</td><td>17</td></tr>
+                <tr><td>3</td><td>10:00</td><td>21</td></tr>
+                <tr><td>4</td><td>11:00</td><td>19</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Default LAST_VALUE frame on Temps">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="With ORDER BY and no explicit frame, the default frame ends at CURRENT ROW. At 09:00, the last row inside that frame is 09:00 itself (17).">17</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="19 (the 11:00 reading) only returns if you explicitly extend the frame to UNBOUNDED FOLLOWING.">19</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="14 (the 08:00 reading) is the start of the frame, returned by FIRST_VALUE rather than LAST_VALUE.">14</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">2. Reading Frame Endpoints with FIRST_VALUE and LAST_VALUE</h2>
         <p>
           <strong><code>FIRST_VALUE</code></strong> and <strong><code>LAST_VALUE</code></strong> return the expression from the first or last row of the <strong>current window frame</strong>, not automatically the entire partition.
@@ -107,17 +130,6 @@ ORDER BY score DESC, score_id ASC;</code></pre>
         <p>
           If you also omit the <code>score_id</code> tie-breaker in <code>ORDER BY score DESC</code>, the default <code>RANGE</code> frame includes tied peers: <code>trap_last</code> returns <code>Noah</code> for both Liam and Noah (both <code>88</code>) and <code>Omar</code> for Zoe and Omar (both <code>76</code>), still missing the true partition endpoint on the earlier rows.
         </p>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">In team <code>Alpha</code> (Maya 95, Liam 88, Noah 88, Zoe 76, Omar 76), what does <code>FIRST_VALUE(agent_name) OVER (ORDER BY score ASC, score_id DESC)</code> return on every row?</p>
-          <div class="predict-options" role="group" aria-label="Reversed FIRST_VALUE prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Correct. Sorting score ASC and score_id DESC puts Omar (76, score_id 105) first, so FIRST_VALUE returns Omar across the whole partition.">Omar</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Zoe also has score 76, but her score_id is 104, which comes after Omar's 105 under score_id DESC.">Zoe</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Maya has the highest score (95), so she sits at the end when sorting ASC.">Maya</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: IGNORE NULLS in SQL Server 2022</summary>

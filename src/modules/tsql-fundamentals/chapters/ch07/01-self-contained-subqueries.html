@@ -314,6 +314,28 @@ ORDER BY category_id;</code></pre>
           </table>
         </div>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">What does <code>SELECT bid_id FROM dbo.Bids WHERE bid_amount &gt; ALL (SELECT min_price FROM dbo.ReservePrices);</code> return?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Bids / dbo.ReservePrices</caption>
+              <thead><tr><th>bid_id</th><th>bid_amount</th><th>lot_id</th><th>min_price</th></tr></thead>
+              <tbody>
+                <tr><td>10</td><td>800</td><td>1</td><td>500</td></tr>
+                <tr><td>11</td><td>600</td><td>2</td><td><em>NULL</em></td></tr>
+                <tr><td>12</td><td>400</td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="ALL predicate with NULL on Bids">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="ALL expands into an AND chain. Comparing bid_amount &gt; NULL evaluates to UNKNOWN, turning the entire chain UNKNOWN for every bid.">0 rows</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="ALL does not skip NULL values the way MAX() does inside a subquery. Every row is compared against NULL with &gt;.">2 rows (bids 10 and 11)</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL evaluates NULL inside an ALL subquery using three-valued logic rather than raising an error.">Runtime error</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
         <h2 class="unit-subhead">6. ANY and ALL Predicates</h2>
         <p>
           SQL also offers quantified predicates. <code>&gt; ALL (subquery)</code> means "greater than every returned value" (matching <code>&gt; MAX(...)</code> when there are no <code>NULL</code>s). <code>&gt; ANY (subquery)</code> (synonym: <code>SOME</code>) means "greater than at least one returned value" (matching <code>&gt; MIN(...)</code>).
@@ -369,17 +391,6 @@ ORDER BY account_id;</code></pre>
         <p>
           Just like <code>NOT IN</code>, <code>ALL</code> expands into an <code>AND</code> chain across every returned row. If even one row in the inner query is <code>NULL</code>, <code>balance &gt; ALL (...)</code> collapses to <code>UNKNOWN</code> for every outer row and returns zero rows.
         </p>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">What does <code>SELECT account_id FROM dbo.Accounts WHERE balance &gt; ALL (SELECT amount FROM dbo.AccountEntries WHERE category_id IS NULL UNION ALL SELECT NULL);</code> return?</p>
-          <div class="predict-options" role="group" aria-label="ALL predicate with NULL">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="ALL expands into an AND chain. Comparing balance > NULL evaluates to UNKNOWN, collapsing the whole predicate to UNKNOWN for every row.">0 rows</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="NULL is not skipped by ALL the way aggregates skip NULL inside MAX(). Every balance gets compared to NULL with >, returning UNKNOWN.">All 6 accounts (NULL ignored)</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL accepts NULL inside an ALL subquery without raising an error.">Runtime error</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden></div>
-        </div>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: Why explicit MAX/MIN beats ANY/ALL</summary>

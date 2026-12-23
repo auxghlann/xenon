@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>1.5 Knowledge Check | Fundamentals of Data Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="fundamentals-of-data-engineering" data-storage-key="fde1e_progress_v1" data-chapter="ch01" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span>~9 min</span></div>
+        <h1>Module 1 Knowledge Check</h1>
+        <p class="lede">
+          This knowledge check tests OLTP versus OLAP isolation, data maturity stages, Type A and Type B engineering roles, lightweight ownership contracts, the five lifecycle stages, and the bottom-up data hierarchy.
+        </p>
+      </header>
+
+      <section aria-labelledby="h-quiz">
+        <div class="quiz-summary-bar">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);">
+            <h2 id="h-quiz" style="margin: 0; font-size: 1.2rem;">6 Challenges</h2>
+            <span class="chapter-meta-line" data-quiz-score aria-live="polite">Complete all 6 items, then check.</span>
+          </div>
+          <div style="display: flex; gap: var(--sp-2);">
+            <button type="button" class="btn btn-primary btn-sm" data-quiz-grade>
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check-sm"/></svg>
+              <span>Check</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm icon-action-btn" data-quiz-reset aria-label="Reset quiz" title="Reset quiz">
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-reset"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Moving analytical scans into a separate columnar OLAP warehouse isolates heavy historical reads from live carrier booking transactions while supporting multi-source joins.">
+          <div class="quiz-q-num">1 · Workload Isolation</div>
+          <p class="quiz-prompt">A freight brokerage runs live load dispatch on one relational database. Whenever finance runs a 24-month route-margin report against <code>loads</code>, dispatchers hit timeouts. What is the strongest architectural fix?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>loads (sample operational rows)</caption>
+              <thead><tr><th>load_id</th><th>lane</th><th>carrier_cost</th><th>status</th></tr></thead>
+              <tbody>
+                <tr><td><code>ld_810</code></td><td>DAL-CHI</td><td>1840.00</td><td>in_transit</td></tr>
+                <tr><td><code>ld_811</code></td><td>LAX-PHX</td><td>790.00</td><td>booked</td></tr>
+                <tr><td><code>ld_812</code></td><td>SEA-DEN</td><td>2150.00</td><td>delivered</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1</legend>
+            <label class="quiz-option" data-feedback="Adding extra columns or storing JSON blobs on the same OLTP table does not stop wide scans from contending with live bookings."><input type="radio" name="fde-m1-q1" value="a"> Pack route-margin fields as JSON inside the live <code>loads</code> table.</label>
+            <label class="quiz-option" data-feedback="Exporting unverified spreadsheets daily adds manual rework and split truth without isolating real-time query patterns cleanly."><input type="radio" name="fde-m1-q1" value="b"> Ask finance to manually retype totals from screenshots every morning.</label>
+            <label class="quiz-option"><input type="radio" name="fde-m1-q1" value="c"> Copy changes incrementally to a separate OLAP store for reporting.</label>
+            <label class="quiz-option" data-feedback="Dropping primary keys removes transactional integrity and slows live single-row lookups even further."><input type="radio" name="fde-m1-q1" value="d"> Remove primary key constraints so dispatch writes bypass validation.</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="Type A engineers favor managed abstractions to avoid undifferentiated heavy lifting, while Type B engineers reserve custom builds for core competitive differentiation."
+          data-wrong-hint="Pair Type A with abstraction, Type B with custom systems, and reserve custom work for a competitive moat.">
+          <div class="quiz-q-num">2 · Complete the Role Policy</div>
+          <p class="quiz-prompt">Complete this hiring guideline for an online learning platform evaluating its first data engineering roles.</p>
+          <div class="fill-code">A Type A engineer prioritizes proven <button type="button" class="fill-slot" data-blank="0" data-answer="abstraction"></button> and managed tools.
+A Type B engineer focuses on custom <button type="button" class="fill-slot" data-blank="1" data-answer="builds"></button> where pipelines power a core <button type="button" class="fill-slot" data-blank="2" data-answer="moat"></button>.</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="builds">builds</button>
+            <button type="button" class="fill-chip" data-token="moat">moat</button>
+            <button type="button" class="fill-chip" data-token="abstraction">abstraction</button>
+            <button type="button" class="fill-chip" data-token="slides">slides</button>
+            <button type="button" class="fill-chip" data-token="spreadsheet">spreadsheet</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="reorder"
+          data-explanation="A hotel reservation follows the five-stage lifecycle: Generation in the booking app, Storage in raw object files, Ingestion into analytics, Transformation into clean stay metrics, and Serving plus Reverse ETL."
+          data-wrong-hint="Start where the booking record is created, store and ingest it next, transform it, and serve/sync back last.">
+          <div class="quiz-q-num">3 · Drag to Reorder</div>
+          <p class="quiz-prompt">Put these five stages in order for a hospitality booking record moving from reservation to loyalty-tier sync.</p>
+          <ol class="reorder-list" data-reorder-list>
+            <li class="reorder-item" data-order="3"><code>Ingestion: copy incremental reservation changes off the booking DB</code></li>
+            <li class="reorder-item" data-order="5"><code>Serving &amp; Reverse ETL: update occupancy BI and push VIP flag to CRM</code></li>
+            <li class="reorder-item" data-order="1"><code>Generation: guest confirms room reservation in the booking service</code></li>
+            <li class="reorder-item" data-order="4"><code>Transformation: normalize currencies, deduplicate edits, compute ADR</code></li>
+            <li class="reorder-item" data-order="2"><code>Storage: persist encrypted raw booking payloads in partitioned storage</code></li>
+          </ol>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="a"
+          data-explanation="Company age and revenue do not create data maturity. Siloed exports and manual spreadsheets place the bank in Stage 1, where executive sponsorship, turnkey ingestion, and quick wins matter most.">
+          <div class="quiz-q-num">4 · Maturity Diagnosis</div>
+          <p class="quiz-prompt">A 70-year-old regional bank with $900M in revenue relies on emailed branch CSVs to compute weekly deposit totals. Which diagnosis and next step fit best?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 4</legend>
+            <label class="quiz-option"><input type="radio" name="fde-m1-q4" value="a"> Stage 1: secure sponsorship and automate turnkey ingestion first.</label>
+            <label class="quiz-option" data-feedback="Revenue and company age do not create Stage 3 maturity; self-service governance and live data products do."><input type="radio" name="fde-m1-q4" value="b"> Stage 3: build custom low-latency ML serving infrastructure today.</label>
+            <label class="quiz-option" data-feedback="Without clean automated pipelines, hiring a large research team leaves scientists manually cleaning emailed CSV files."><input type="radio" name="fde-m1-q4" value="c"> Stage 2: pause ingestion and hire six deep-learning researchers.</label>
+            <label class="quiz-option" data-feedback="Enterprise data catalogs add overhead before foundational pipelines and trusted source definitions exist."><input type="radio" name="fde-m1-q4" value="d"> Stage 3: deploy an enterprise mesh catalog over emailed spreadsheets.</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="A lightweight producer-to-consumer boundary names the accountable owner, a measurable freshness SLA, and a deprecation window before dropping or altering fields."
+          data-wrong-hint="Use owner for accountability, freshness for latency target, and deprecation for retiring old columns safely.">
+          <div class="quiz-q-num">5 · Complete the Ownership Boundary</div>
+          <p class="quiz-prompt">Fill in the missing fields of a lightweight data contract for a B2B CRM vendor's <code>accounts</code> table.</p>
+          <div class="fill-code">Accountable <button type="button" class="fill-slot" data-blank="0" data-answer="owner"></button>: Core Accounts Team
+Maximum <button type="button" class="fill-slot" data-blank="1" data-answer="freshness"></button> lag: 30 minutes
+Column <button type="button" class="fill-slot" data-blank="2" data-answer="deprecation"></button> window: Keep old field 30 days before removal</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="deprecation">deprecation</button>
+            <button type="button" class="fill-chip" data-token="sharding">sharding</button>
+            <button type="button" class="fill-chip" data-token="owner">owner</button>
+            <button type="button" class="fill-chip" data-token="freshness">freshness</button>
+            <button type="button" class="fill-chip" data-token="sampling">sampling</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="reorder"
+          data-explanation="Organizations build the data stack bottom-up: reliable collection first, moving and storing second, cleaning and transforming third, metrics and aggregation fourth, and AI/ML at the top."
+          data-wrong-hint="Place raw data collection at the bottom (step 1) and AI/ML deployment at the top (step 5).">
+          <div class="quiz-q-num">6 · Drag to Reorder</div>
+          <p class="quiz-prompt">Order the Data Science Hierarchy of Needs from foundational base (1) to top-tier capability (5) for a retail inventory team.</p>
+          <ol class="reorder-list" data-reorder-list>
+            <li class="reorder-item" data-order="4"><code>Aggregate &amp; metrics: compute weekly stockout KPIs and labels</code></li>
+            <li class="reorder-item" data-order="2"><code>Move &amp; store: automate reliable ingestion into durable storage</code></li>
+            <li class="reorder-item" data-order="5"><code>AI &amp; ML: train production demand-forecasting models</code></li>
+            <li class="reorder-item" data-order="1"><code>Collect: instrument point-of-sale events and inventory logs</code></li>
+            <li class="reorder-item" data-order="3"><code>Explore &amp; transform: clean SKU records and resolve duplicates</code></li>
+          </ol>
+        </article>
+      </section>
+
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card is-prev" href="04-lifecycle-end-to-end-map.html"><span class="pager-dir">Previous</span><span class="pager-title">1.4 Tracing One Record Across the Lifecycle</span></a>
+        <a class="pager-card is-next" href="../ch02/index.html"><span class="pager-dir">Next Module</span><span class="pager-title">Module 2: Data Systems Architecture and Tradeoffs</span></a>
+      </nav>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

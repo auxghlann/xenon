@@ -64,6 +64,31 @@
           </figcaption>
         </figure>
 
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Why does <code>SELECT DISTINCT room_code FROM dbo.Sessions ORDER BY session_id;</code> raise <code>Msg 145</code> in SQL Server?
+          </p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.Sessions</caption>
+              <thead><tr><th>session_id</th><th>room_code</th></tr></thead>
+              <tbody>
+                <tr><td>801</td><td>A-1</td></tr>
+                <tr><td>802</td><td>B-2</td></tr>
+                <tr><td>803</td><td>A-1</td></tr>
+                <tr><td>804</td><td>B-2</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="DISTINCT ORDER BY prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Normal queries without DISTINCT can sort by any column from the table in FROM, even if it is not displayed."><code>ORDER BY</code> can never sort by a column omitted from <code>SELECT</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Room A-1 combines sessions 801 and 803, and B-2 combines 802 and 804, so SQL Server cannot decide which session_id orders each deduplicated row.">Each distinct <code>room_code</code> merges multiple <code>session_id</code> values with no single sort key</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Sorting a text column by an integer key works normally whenever each output row maps cleanly to one sort value.">SQL Server cannot sort text values using an integer column</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
+        </div>
+
         <figure class="code-figure">
           <div class="code-header">
             <span class="code-label">T-SQL · Deterministic Sorting, Alias Sorting, and the DISTINCT Restriction</span>
@@ -134,19 +159,6 @@ ORDER BY order_id;</code></pre>
             </ul>
           </div>
         </details>
-
-        <div class="predict-box" data-predict>
-          <div class="predict-kicker">Predict Before Checking</div>
-          <p class="predict-prompt">
-            Why does <code>SELECT DISTINCT region FROM dbo.Orders ORDER BY order_id;</code> raise <code>Msg 145</code>?
-          </p>
-          <div class="predict-options" role="group" aria-label="DISTINCT ORDER BY prediction">
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Without DISTINCT, ORDER BY can sort by columns not listed in SELECT (as long as they belong to the table in FROM).">ORDER BY can never sort by a column omitted from SELECT</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="DISTINCT collapses 10 rows into 4 regions. Each region corresponds to multiple order_id values, so SQL Server has no single sort key per output row.">Each distinct region maps to multiple order_id values with no single sort key</button>
-            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Sorting text output by an integer column works fine in normal queries without DISTINCT.">You cannot sort a VARCHAR column using an INT column</button>
-          </div>
-          <div class="predict-feedback" data-predict-feedback hidden aria-live="polite"></div>
-        </div>
 
         <div class="callout callout-take">
           <div class="callout-title">Practical Take: Always Break Ties When Order Matters</div>
