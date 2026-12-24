@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>2.4 Degenerate Dimensions and Factless Fact Tables | Dimensional Modeling</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="dimensional-modeling" data-storage-key="dwt3e_progress_v1" data-chapter="ch02" data-unit="unit-2-4" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-4">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-2-4">Degenerate Dimensions and Factless Fact Tables</h1>
+
+        <p class="lede">
+          Building on Lesson 2.3, this lesson covers degenerate dimensions that stay directly inside a fact table and factless fact tables that record events or eligibility with zero numeric measures, including a SQL Server <code>NOT EXISTS</code> query for zero-sale promotions.
+        </p>
+
+        <h2 class="unit-subhead">1. Degenerate Dimensions: Keys Without a Dimension Table</h2>
+        <p>
+          A <strong>degenerate dimension</strong> is an operational control number (such as a receipt number, order ID, or invoice number) stored directly on the fact table row with no separate dimension table behind it.
+        </p>
+        <p>
+          In Northstar's <code>dbo.fct_retail_sales</code>, <code>pos_receipt_num</code> groups multiple scanned lines from the same checkout trip. Creating a separate <code>dim_receipt</code> table that holds nothing except the receipt string would waste storage and add a pointless join.
+        </p>
+
+        <figure class="code-figure">
+          <figcaption>SQL Server · Computing basket count and average basket value with a degenerate dimension</figcaption>
+          <pre><code class="lang-tsql">SELECT store_key,
+       COUNT(DISTINCT pos_receipt_num) AS basket_count,
+       SUM(net_sales_amt)              AS total_net_sales,
+       CAST(SUM(net_sales_amt)
+            / NULLIF(COUNT(DISTINCT pos_receipt_num), 0) AS DECIMAL(10, 2)) AS avg_basket_value
+FROM dbo.fct_retail_sales
+GROUP BY store_key
+ORDER BY store_key;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>store_key</th><th>basket_count</th><th>total_net_sales</th><th>avg_basket_value</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>101</td><td>2</td><td>180.00</td><td>90.00</td></tr>
+              <tr><td>102</td><td>2</td><td>166.00</td><td>83.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Keeping <code>pos_receipt_num</code> on the fact row unlocks <strong>basket counts</strong> (<code>COUNT(DISTINCT pos_receipt_num)</code>), market-basket analysis ("which products appear on the same receipt?"), and quick lookups back to source POS tickets without joining another table.
+        </p>
+
+        <h2 class="unit-subhead">2. Two Types of Factless Fact Tables</h2>
+        <p>
+          A <strong>factless fact table</strong> contains foreign keys to dimensions but no numeric dollar or quantity measurement. It exists solely to capture relationships or occurrences using one of two patterns:
+        </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Pattern</th><th>Question Answered</th><th>Northstar Example</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Event-tracking fact</strong></td>
+                <td>What happened?</td>
+                <td><code>dbo.fct_store_promo_scan</code>: one row per loyalty member scanning a promotional display QR code.</td>
+              </tr>
+              <tr>
+                <td><strong>Coverage table</strong></td>
+                <td>What was <em>eligible</em> to happen (even if it never did)?</td>
+                <td><code>dbo.fct_promo_coverage</code>: one row per product placed on promotion in a store on a calendar date.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt"><strong>Oakridge Cinema</strong> logs every ticket sold in <code>dbo.fct_showtime_sales</code> (transaction fact). Management asks: "Which scheduled movies on Friday sold <em>zero</em> tickets?" Why can <code>dbo.fct_showtime_sales</code> alone never answer that question?</p>
+          <div class="predict-options" role="group" aria-label="Coverage fact prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Transaction facts only write rows when an event occurs. A showtime with zero ticket sales simply has no row in fct_showtime_sales, so you need a coverage table listing all scheduled showtimes.">Because a transaction fact only stores showtimes that sold at least one ticket; zero-sale showtimes do not exist in that table.</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SUM() or GROUP BY cannot resurrect rows that were never written to the sales table.">Because SQL Server hides zero totals unless you add HAVING SUM(tickets) = 0.</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Adding a movie title column still only describes movies that actually sold tickets.">Because fct_showtime_sales is missing a movie_title text column.</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">3. Coverage Tables and Finding What Did Not Happen</h2>
+        <p>
+          Transaction fact tables are blind to non-events. When Northstar puts four products on Spring promotion (<code>promo_key = 12</code>) on April 10, 2026, only two of them appear in <code>dbo.fct_retail_sales</code>. To identify the two promoted products that sat untouched on shelves, pair <code>dbo.fct_promo_coverage</code> with <code>NOT EXISTS</code>.
+        </p>
+
+        <figure class="code-figure">
+          <figcaption>SQL Server · Creating dbo.fct_promo_coverage and finding zero-sale promoted products</figcaption>
+          <pre><code class="lang-tsql">CREATE TABLE dbo.fct_promo_coverage (
+    date_key    INT NOT NULL,
+    store_key   INT NOT NULL,
+    product_key INT NOT NULL,
+    promo_key   INT NOT NULL,
+    CONSTRAINT PK_fct_promo_coverage
+        PRIMARY KEY (date_key, store_key, product_key, promo_key)
+);
+
+INSERT INTO dbo.fct_promo_coverage VALUES
+    (20260410, 101, 502, 12),
+    (20260410, 101, 505, 12),
+    (20260410, 102, 501, 12),
+    (20260410, 102, 506, 12);
+
+SELECT c.date_key, c.store_key, c.product_key, c.promo_key
+FROM dbo.fct_promo_coverage AS c
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM dbo.fct_retail_sales AS s
+    WHERE s.date_key    = c.date_key
+      AND s.store_key   = c.store_key
+      AND s.product_key = c.product_key
+      AND s.promo_key   = c.promo_key
+)
+ORDER BY c.store_key, c.product_key;</code></pre>
+        </figure>
+
+        <p>Row-by-row evaluation showing how <code>NOT EXISTS</code> checks each eligible promo row against actual sales in <code>dbo.fct_retail_sales</code>:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>date_key</th><th>store_key</th><th>product_key</th><th>promo_key</th><th>Match in fct_retail_sales?</th><th>Kept by NOT EXISTS?</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>20260410</td><td>101</td><td>502</td><td>12</td><td>Yes (<code>R-10421</code> line 2)</td><td>Dropped</td></tr>
+              <tr><td>20260410</td><td>101</td><td>505</td><td>12</td><td>No matching sale</td><td><strong>Kept (zero sales)</strong></td></tr>
+              <tr><td>20260410</td><td>102</td><td>501</td><td>12</td><td>Yes (<code>R-20810</code> line 1)</td><td>Dropped</td></tr>
+              <tr><td>20260410</td><td>102</td><td>506</td><td>12</td><td>No matching sale</td><td><strong>Kept (zero sales)</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Exact result returned by the query:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>date_key</th><th>store_key</th><th>product_key</th><th>promo_key</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>20260410</td><td>101</td><td>505</td><td>12</td></tr>
+              <tr><td>20260410</td><td>102</td><td>506</td><td>12</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Using <code>NOT EXISTS</code> also avoids subtle <code>NULL</code> pitfalls compared to <code>NOT IN</code>, and lets SQL Server short-circuit as soon as a single matching sales row is found.
+        </p>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Adding a dummy constant 1 column</summary>
+          <div class="disclosure-body">
+            <p>
+              Pure factless tables contain only foreign keys and require <code>COUNT(*)</code> to count occurrences. Some BI tools expect at least one summable numeric field on every fact table. Adding a constant column such as <code>event_cnt TINYINT NOT NULL DEFAULT 1</code> lets analysts run <code>SUM(event_cnt)</code> cleanly without changing the grain or semantics.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Separate Eligibility from Transactions</span>
+          <p>
+            Never pad a high-volume transaction sales table with zero-dollar "did not sell" rows for every SKU in every store. Store actual events in <code>fct_retail_sales</code> and store eligibility in a compact coverage table (<code>fct_promo_coverage</code>), then compare them with <code>NOT EXISTS</code> when you need gap reporting.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Degenerate dimensions keep operational transaction numbers right inside the fact table so basket counts and audit lookups stay fast without dummy tables. Factless fact tables capture both discrete no-amount events and eligibility sets, unlocking "what did not happen?" queries via <code>NOT EXISTS</code>.
+          </p>
+          <p>
+            Even with exact grains and clean table patterns, a single misplaced <code>NULL</code> can silently drop millions of dollars during an inner join. Lesson 2.5 covers fact table hygiene for <code>NULL</code> foreign keys versus nullable numeric measures.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Degenerate dimension</strong>: A transaction control identifier (such as receipt or order number) kept inside the fact table with no separate dimension table.</li>
+                <li><strong>Basket count</strong>: Distinct transaction total computed via <code>COUNT(DISTINCT pos_receipt_num)</code> over line-item rows.</li>
+                <li><strong>Factless fact table</strong>: A fact table containing only dimension foreign keys (and optional constant <code>1</code> count) with no business numeric measurements.</li>
+                <li><strong>Event-tracking fact</strong>: A factless table recording that a specific multi-dimensional event occurred.</li>
+                <li><strong>Coverage table</strong>: A factless table listing every valid or eligible combination so queries can identify missing events via <code>NOT EXISTS</code>.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-2-4">
+          <div class="quick-check-head">
+            <h2 id="qc-2-4">Quick Check · 2.4</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
+            data-explanation="Pairing an enrollment coverage table with an attendance event table lets NOT EXISTS isolate every enrolled student with no attendance row for that date.">
+            <div class="quiz-q-num">1 · Factless Pattern Selection</div>
+            <p class="quiz-prompt"><strong>Silverbrook University</strong> records every student attending a lecture in <code>dbo.fct_course_attendance</code> (event fact). Which table pattern lets the registrar list enrolled students who <em>missed</em> class today?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 2.4 Question 1</legend>
+              <label class="quiz-option" data-feedback="A degenerate dimension stores a single ticket number, not the full roster of absent students."><input type="radio" name="m24-q1" value="a"> Add a degenerate dimension <code>room_code</code> to <code>fct_course_attendance</code>.</label>
+              <label class="quiz-option" data-feedback="A dummy column of 1s still only counts students who actually showed up."><input type="radio" name="m24-q1" value="b"> Add a constant <code>attendance_cnt = 1</code> column to <code>fct_course_attendance</code>.</label>
+              <label class="quiz-option" data-feedback="Combining enrollment and attendance rows inside one table mixes two grains and breaks counts."><input type="radio" name="m24-q1" value="c"> Insert enrolled-but-absent students as summary rows inside <code>fct_course_attendance</code>.</label>
+              <label class="quiz-option"><input type="radio" name="m24-q1" value="d"> Create a coverage table <code>dbo.fct_course_enrollment</code> and query absent students with <code>NOT EXISTS</code>.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="reorder"
+            data-explanation="Start with the outer SELECT over the coverage table (fct_scheduled_shifts), filter with WHERE NOT EXISTS, then open the subquery against actual logged hours (fct_worked_hours) matching shift_id and date_key."
+            data-wrong-hint="Begin with SELECT/FROM on scheduled shifts, then WHERE NOT EXISTS, then the correlated subquery on worked hours, and end with closing parenthesis and ORDER BY.">
+            <div class="quiz-q-num">2 · Drag to Reorder</div>
+            <p class="quiz-prompt">Drag these SQL Server lines into valid order to list scheduled shifts with zero logged hours for <strong>Westgate Staffing</strong>.</p>
+            <ol class="reorder-list" data-reorder-list>
+              <li class="reorder-item" data-order="4"><code>SELECT 1 FROM dbo.fct_worked_hours AS w</code></li>
+              <li class="reorder-item" data-order="2"><code>FROM dbo.fct_scheduled_shifts AS s</code></li>
+              <li class="reorder-item" data-order="6"><code>) ORDER BY s.date_key, s.shift_id;</code></li>
+              <li class="reorder-item" data-order="3"><code>WHERE NOT EXISTS (</code></li>
+              <li class="reorder-item" data-order="5"><code>WHERE w.date_key = s.date_key AND w.shift_id = s.shift_id</code></li>
+              <li class="reorder-item" data-order="1"><code>SELECT s.date_key, s.worker_key, s.shift_id</code></li>
+            </ol>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="03-additivity-rules.html"><span class="pager-dir">Previous</span><span class="pager-title">2.3 Additive, Semi-Additive, and Non-Additive Facts</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-2-4" href="05-nulls-and-fact-table-hygiene.html"><span class="pager-dir">Next</span><span class="pager-title">2.5 Handling NULLs and Fact Table Hygiene</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

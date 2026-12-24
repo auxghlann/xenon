@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>2.6 Knowledge Check | Dimensional Modeling</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="dimensional-modeling" data-storage-key="dwt3e_progress_v1" data-chapter="ch02" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span>~9 min</span></div>
+        <h1>Module 2 Knowledge Check</h1>
+        <p class="lede">
+          This knowledge check tests mixed-grain duplication, weighted ratios, semi-additive balances, sentinel foreign keys, degenerate dimensions, coverage queries with <code>NOT EXISTS</code>, and nullable numeric measures.
+        </p>
+      </header>
+
+      <section aria-labelledby="h-quiz">
+        <div class="quiz-summary-bar">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);">
+            <h2 id="h-quiz" style="margin: 0; font-size: 1.2rem;">6 Challenges</h2>
+            <span class="chapter-meta-line" data-quiz-score aria-live="polite">Complete all 6 items, then check.</span>
+          </div>
+          <div style="display: flex; gap: var(--sp-2);">
+            <button type="button" class="btn btn-primary btn-sm" data-quiz-grade>
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check-sm"/></svg>
+              <span>Check</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm icon-action-btn" data-quiz-reset aria-label="Reset quiz" title="Reset quiz">
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-reset"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="b"
+          data-explanation="SUM() blindly adds both individual scan rows (12 + 18 = 30) and the depot daily summary row (30), returning 60.0 kg (double the actual parcel weight).">
+          <div class="quiz-q-num">1 · Predict Output</div>
+          <p class="quiz-prompt"><strong>Canyon Parcel</strong> accidentally inserted a daily depot summary row into its scan-level table. What does <code>SELECT SUM(weight_kg) FROM dbo.fct_parcel_mixed;</code> return?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.fct_parcel_mixed</caption>
+              <thead><tr><th>row_id</th><th>row_type</th><th>depot_id</th><th>weight_kg</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>scan</td><td>40</td><td>12.0</td></tr>
+                <tr><td>2</td><td>scan</td><td>40</td><td>18.0</td></tr>
+                <tr><td>3</td><td>depot_day</td><td>40</td><td>30.0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1</legend>
+            <label class="quiz-option" data-feedback="SQL Server cannot tell that row 3 duplicates rows 1 and 2 without an explicit WHERE filter."><input type="radio" name="m2-q1" value="a"> <code>30.0</code> kg (true depot weight only)</label>
+            <label class="quiz-option"><input type="radio" name="m2-q1" value="b"> <code>60.0</code> kg (double-counts scans plus summary)</label>
+            <label class="quiz-option" data-feedback="SUM() includes every numeric row; row 3 is not ignored automatically."><input type="radio" name="m2-q1" value="c"> <code>48.0</code> kg (excludes only row 1 scan)</label>
+            <label class="quiz-option" data-feedback="Mixing row_type strings raises no error inside SUM(weight_kg)."><input type="radio" name="m2-q1" value="d"> SQL error due to mixed grain rows</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="Discount rate is non-additive: divide SUM(discount_amt) by NULLIF(SUM(gross_sales_amt), 0) to weight every region by actual sales volume and avoid divide-by-zero errors."
+          data-wrong-hint="Use SUM for numerator and denominator, and wrap the denominator with NULLIF(..., 0).">
+          <div class="quiz-q-num">2 · Complete the Code</div>
+          <p class="quiz-prompt">On <strong>Meadowbrook Dairy</strong> <code>dbo.fct_milk_sales</code>, compute the true volume-weighted discount percentage per region safely.</p>
+          <div class="fill-code">SELECT region,
+       <button type="button" class="fill-slot" data-blank="0" data-answer="SUM"></button>(discount_amt) * 100.0
+       / <button type="button" class="fill-slot" data-blank="1" data-answer="NULLIF"></button>(<button type="button" class="fill-slot" data-blank="2" data-answer="SUM"></button>(gross_sales_amt), 0) AS discount_pct
+FROM dbo.fct_milk_sales
+GROUP BY region;</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="AVG">AVG</button>
+            <button type="button" class="fill-chip" data-token="SUM">SUM</button>
+            <button type="button" class="fill-chip" data-token="NULLIF">NULLIF</button>
+            <button type="button" class="fill-chip" data-token="SUM">SUM</button>
+            <button type="button" class="fill-chip" data-token="COUNT">COUNT</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Active policies are semi-additive: sum across branches on the Q1 ending month (202603) to get 420 + 315 = 735 active policies. Summing all three months yields 2,150, triple-counting customers.">
+          <div class="quiz-q-num">3 · Semi-Additive Rollup</div>
+          <p class="quiz-prompt"><strong>Beacon Insurance</strong> snapshots active policies at month-end. What is the correct Q1 ending active policy count across both branches?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.fct_policy_snapshot</caption>
+              <thead><tr><th>month_key</th><th>branch_id</th><th>active_policies</th></tr></thead>
+              <tbody>
+                <tr><td>202601</td><td>1</td><td>400</td></tr>
+                <tr><td>202602</td><td>1</td><td>410</td></tr>
+                <tr><td>202603</td><td>1</td><td>420</td></tr>
+                <tr><td>202601</td><td>2</td><td>300</td></tr>
+                <tr><td>202602</td><td>2</td><td>305</td></tr>
+                <tr><td>202603</td><td>2</td><td>315</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 3</legend>
+            <label class="quiz-option" data-feedback="2,150 sums the same active policyholders three times (January, February, and March)."><input type="radio" name="m2-q3" value="a"> <code>2,150</code> policies (sum all 6 rows)</label>
+            <label class="quiz-option" data-feedback="420 counts only Branch 1 at March end, omitting Branch 2's 315 policies."><input type="radio" name="m2-q3" value="b"> <code>420</code> policies (Branch 1 March balance)</label>
+            <label class="quiz-option"><input type="radio" name="m2-q3" value="c"> <code>735</code> policies (sum both branches for <code>202603</code>)</label>
+            <label class="quiz-option" data-feedback="700 captures January starting balances instead of Q1 ending balances."><input type="radio" name="m2-q3" value="d"> <code>700</code> policies (sum both branches for <code>202601</code>)</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="COUNT(DISTINCT ticket_num) counts baskets accurately via the degenerate dimension, and COALESCE(coupon_key, -2) protects INNER JOINs from NULL foreign keys."
+          data-wrong-hint="Use DISTINCT inside COUNT for basket count, and COALESCE with sentinel -2 for missing coupon keys.">
+          <div class="quiz-q-num">4 · Complete the Code</div>
+          <p class="quiz-prompt">On <strong>Linden Electronics</strong> <code>dbo.fct_elec_sales</code>, count distinct checkout baskets and safely assign missing coupon keys to sentinel <code>-2</code>.</p>
+          <div class="fill-code">SELECT COUNT(<button type="button" class="fill-slot" data-blank="0" data-answer="DISTINCT"></button> ticket_num) AS basket_count,
+       <button type="button" class="fill-slot" data-blank="1" data-answer="COALESCE"></button>(coupon_key, <button type="button" class="fill-slot" data-blank="2" data-answer="-2"></button>) AS clean_coupon_key
+FROM dbo.fct_elec_sales
+GROUP BY COALESCE(coupon_key, -2);</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="ALL">ALL</button>
+            <button type="button" class="fill-chip" data-token="DISTINCT">DISTINCT</button>
+            <button type="button" class="fill-chip" data-token="COALESCE">COALESCE</button>
+            <button type="button" class="fill-chip" data-token="NULLIF">NULLIF</button>
+            <button type="button" class="fill-chip" data-token="-2">-2</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="reorder"
+          data-explanation="Start from the coverage table (fct_route_schedule), apply WHERE NOT EXISTS, then match against ticket sales (fct_flight_sales) on both date_key and route_key."
+          data-wrong-hint="Place outer SELECT and FROM first, then WHERE NOT EXISTS, then the correlated subquery over fct_flight_sales, closing with ORDER BY.">
+          <div class="quiz-q-num">5 · Drag to Reorder</div>
+          <p class="quiz-prompt">Drag these SQL Server lines into valid order to list scheduled routes with zero ticket sales for <strong>Kestrel Airlines</strong>.</p>
+          <ol class="reorder-list" data-reorder-list>
+            <li class="reorder-item" data-order="4"><code>SELECT 1 FROM dbo.fct_flight_sales AS f</code></li>
+            <li class="reorder-item" data-order="2"><code>FROM dbo.fct_route_schedule AS r</code></li>
+            <li class="reorder-item" data-order="6"><code>) ORDER BY r.date_key, r.route_key;</code></li>
+            <li class="reorder-item" data-order="3"><code>WHERE NOT EXISTS (</code></li>
+            <li class="reorder-item" data-order="5"><code>WHERE f.date_key = r.date_key AND f.route_key = r.route_key</code></li>
+            <li class="reorder-item" data-order="1"><code>SELECT r.date_key, r.route_key</code></li>
+          </ol>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="a"
+          data-explanation="AVG() ignores NULL, averaging only readings 1, 2, and 3: (18 + 24 + 21) / 3 = 21.0 C. Substituting 0 for the missing sensor reading would pull the average down to 63 / 4 = 15.75 C.">
+          <div class="quiz-q-num">6 · Predict Output</div>
+          <p class="quiz-prompt"><strong>Valley Transit</strong> leaves missing bus cabin readings as <code>NULL</code> in <code>dbo.fct_bus_temp</code>. What does <code>AVG(temp_c)</code> return compared with replacing <code>NULL</code> with <code>0</code>?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.fct_bus_temp</caption>
+              <thead><tr><th>reading_id</th><th>temp_c</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>18.0</td></tr>
+                <tr><td>2</td><td>24.0</td></tr>
+                <tr><td>3</td><td>21.0</td></tr>
+                <tr><td>4</td><td>NULL</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 6</legend>
+            <label class="quiz-option"><input type="radio" name="m2-q6" value="a"> <code>21.00</code> with NULL vs. <code>15.75</code> with zero</label>
+            <label class="quiz-option" data-feedback="AVG() skips NULL automatically rather than counting reading 4 as 0 in the denominator."><input type="radio" name="m2-q6" value="b"> <code>15.75</code> with NULL vs. <code>15.75</code> with zero</label>
+            <label class="quiz-option" data-feedback="SQL Server AVG() ignores NULL rows unless every row in the group is NULL."><input type="radio" name="m2-q6" value="c"> <code>NULL</code> with NULL vs. <code>21.00</code> with zero</label>
+            <label class="quiz-option" data-feedback="63.0 is the sum of the three valid readings, not the average."><input type="radio" name="m2-q6" value="d"> <code>63.00</code> with NULL vs. <code>21.00</code> with zero</label>
+          </fieldset>
+        </article>
+      </section>
+
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card is-prev" href="05-nulls-and-fact-table-hygiene.html"><span class="pager-dir">Previous</span><span class="pager-title">2.5 Handling NULLs and Fact Table Hygiene</span></a>
+        <a class="pager-card is-next" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">All Modules</span></a>
+      </nav>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

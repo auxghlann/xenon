@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
   <title>Courses · xenon</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230065b3'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='14' font-weight='700' fill='%23ffffff'%3EXe%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='14' font-weight='700' fill='%23ffffff'%3EXe%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body data-platform-catalog="true" data-root=".">
@@ -62,11 +62,33 @@
             <h3 class="course-card-title">
               <a href="modules/fundamentals-of-data-engineering/index.html">Fundamentals of Data Engineering</a>
             </h3>
-            <span class="course-card-meta" data-course-count>11 chapters</span>
+            <span class="course-card-meta" data-course-count>10 chapters</span>
             <p class="course-card-overview">Planning and building data systems across generation, storage, ingestion, transformation, and serving.</p>
           </header>
 
           <div class="course-card-ring-row" aria-label="Fundamentals of Data Engineering progress">
+            <div class="course-ring-wrap">
+              <span data-course-ring></span>
+              <span class="course-ring-pct" data-course-pct>0%</span>
+            </div>
+            <div class="course-time-meta">
+              <span class="course-time-left" data-course-time-left>-- min left</span>
+            </div>
+            <span class="card-chevron" data-card-chevron aria-hidden="true"></span>
+          </div>
+        </article>
+
+        <!-- Course 3: Dimensional Modeling -->
+        <article class="course-card is-minimal" data-course="dimensional-modeling">
+          <header class="course-card-head">
+            <h3 class="course-card-title">
+              <a href="modules/dimensional-modeling/index.html">Dimensional Modeling</a>
+            </h3>
+            <span class="course-card-meta" data-course-count>16 chapters</span>
+            <p class="course-card-overview">Design analytical star schemas, declare unambiguous grains, track history with SCDs, and apply patterns across real industry case studies.</p>
+          </header>
+
+          <div class="course-card-ring-row" aria-label="Dimensional Modeling progress">
             <div class="course-ring-wrap">
               <span data-course-ring></span>
               <span class="course-ring-pct" data-course-pct>0%</span>

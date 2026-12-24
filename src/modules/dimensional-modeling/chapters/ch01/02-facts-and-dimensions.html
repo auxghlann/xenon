@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>1.2 Facts vs. Dimensions | Dimensional Modeling</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="dimensional-modeling" data-storage-key="dwt3e_progress_v1" data-chapter="ch01" data-unit="unit-1-2" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-2">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-1-2">Facts vs. Dimensions</h1>
+
+        <p class="lede">
+          Building on Lesson 1.1, this lesson introduces the two core table types in dimensional modeling: facts and dimensions. It shows how numeric event measurements differ from descriptive context and how to avoid classifying numeric labels as facts.
+        </p>
+
+        <h2 class="unit-subhead">1. Two Complementary Table Roles</h2>
+        <p>
+          Every dimensional model splits data into two distinct roles. Think of a business question as "show me <em>numbers</em> grouped by <em>context</em>":
+        </p>
+        <ul>
+          <li><strong>Fact tables</strong> store numeric measurements captured from a business event, along with foreign keys linking to context tables. They are <strong>long and narrow</strong>: millions or billions of rows, relatively few columns.</li>
+          <li><strong>Dimension tables</strong> store descriptive text and attributes describing <em>who, what, where, when, and why</em> around each event. They are <strong>wide and shorter</strong>: fewer rows, many readable columns used for filtering (<code>WHERE</code>), grouping (<code>GROUP BY</code>), and report labels.</li>
+        </ul>
+
+        <p>Here is how Northstar Retail's checkout events split across <code>fct_retail_sales</code> and two surrounding dimension tables:</p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>dbo.fct_retail_sales (long, narrow event measurements)</caption>
+            <thead><tr><th>date_key</th><th>product_key</th><th>store_key</th><th>receipt_id</th><th>line_num</th><th>units_sold</th><th>gross_sales_amt</th><th>discount_amt</th><th>net_sales_amt</th></tr></thead>
+            <tbody>
+              <tr><td>20261203</td><td>1</td><td>1</td><td>5001</td><td>1</td><td>2</td><td>56.00</td><td>4.00</td><td>52.00</td></tr>
+              <tr><td>20261203</td><td>2</td><td>1</td><td>5001</td><td>2</td><td>1</td><td>16.00</td><td>0.00</td><td>16.00</td></tr>
+              <tr><td>20261203</td><td>3</td><td>2</td><td>5002</td><td>1</td><td>1</td><td>45.00</td><td>5.00</td><td>40.00</td></tr>
+              <tr><td>20261204</td><td>4</td><td>1</td><td>5003</td><td>1</td><td>1</td><td>65.00</td><td>0.00</td><td>65.00</td></tr>
+              <tr><td>20261205</td><td>2</td><td>3</td><td>5004</td><td>1</td><td>3</td><td>48.00</td><td>3.00</td><td>45.00</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>dbo.dim_product (descriptive "what")</caption>
+            <thead><tr><th>product_key</th><th>sku_code</th><th>sku_name</th><th>brand_name</th><th>dept_name</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>SKU-101</td><td>Insulated Bottle 24oz</td><td>TrailPeak</td><td>Outdoor</td></tr>
+              <tr><td>2</td><td>SKU-102</td><td>Whole Bean Roast 12oz</td><td>PureBean</td><td>Grocery</td></tr>
+              <tr><td>3</td><td>SKU-103</td><td>Cotton Throw Blanket</td><td>HomeLoom</td><td>Home</td></tr>
+              <tr><td>4</td><td>SKU-104</td><td>Trailhead Daypack 20L</td><td>TrailPeak</td><td>Outdoor</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>dbo.dim_store (descriptive "where")</caption>
+            <thead><tr><th>store_key</th><th>store_code</th><th>store_name</th><th>city</th><th>region</th><th>store_sqft</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>STR-01</td><td>Northgate Mall</td><td>Seattle</td><td>Pacific</td><td>18500</td></tr>
+              <tr><td>2</td><td>STR-02</td><td>Lakeside Plaza</td><td>Chicago</td><td>Midwest</td><td>22000</td></tr>
+              <tr><td>3</td><td>STR-03</td><td>Riverfront Hub</td><td>Austin</td><td>South</td><td>16000</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 1.2 · Facts feed SUM(), dimensions feed WHERE and GROUP BY</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 198" role="img" aria-labelledby="svg-t-dm12 svg-d-dm12">
+              <title id="svg-t-dm12">Fact Table Versus Dimension Table Roles</title>
+              <desc id="svg-d-dm12">Shows a tall narrow fact table holding foreign keys and numeric sales measurements connected to wide descriptive dimension tables holding text labels used for filtering and grouping.</desc>
+              <defs>
+                <marker id="arr-dm12" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="svg-arrow-accent"/>
+                </marker>
+              </defs>
+
+              <rect x="28" y="20" width="236" height="156" rx="8" class="svg-seq-1"/>
+              <text x="146" y="44" text-anchor="middle" class="svg-title svg-text-seq-1">Fact Table (Tall &amp; Narrow)</text>
+              <line x1="44" y1="54" x2="248" y2="54" class="svg-line-subtle"/>
+              <text x="48" y="76" class="svg-mono-sm">FK  date_key, product_key</text>
+              <text x="48" y="96" class="svg-mono-sm">FK  store_key</text>
+              <text x="48" y="120" class="svg-mono-sm svg-text-ok">NUM units_sold</text>
+              <text x="48" y="140" class="svg-mono-sm svg-text-ok">NUM net_sales_amt</text>
+              <text x="146" y="164" text-anchor="middle" class="svg-sub">Millions of rows -> SUM() / COUNT()</text>
+
+              <line x1="264" y1="84" x2="340" y2="84" class="svg-line-accent" marker-end="url(#arr-dm12)"/>
+              <text x="302" y="76" text-anchor="middle" class="svg-mono-sm">FK -> PK</text>
+
+              <rect x="344" y="20" width="388" height="72" rx="8" class="svg-box-ok"/>
+              <text x="362" y="44" class="svg-title svg-text-ok">dim_product (Wide &amp; Shorter)</text>
+              <text x="362" y="64" class="svg-mono-sm">product_key | sku_name | brand_name | dept_name</text>
+              <text x="716" y="80" text-anchor="end" class="svg-sub">Filter &amp; Group By</text>
+
+              <line x1="264" y1="138" x2="340" y2="138" class="svg-line-accent" marker-end="url(#arr-dm12)"/>
+
+              <rect x="344" y="104" width="388" height="72" rx="8" class="svg-box-ok"/>
+              <text x="362" y="128" class="svg-title svg-text-ok">dim_store (Wide &amp; Shorter)</text>
+              <text x="362" y="148" class="svg-mono-sm">store_key | store_name | city | region | sqft</text>
+              <text x="716" y="164" text-anchor="end" class="svg-sub">Filter &amp; Group By</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Store keys link each event row to descriptive dimension rows, letting SQL filter and group using plain labels while summing numbers only inside the fact table.
+          </figcaption>
+        </figure>
+
+        <h2 class="unit-subhead">2. How a Query Uses Both Roles Together</h2>
+        <p>
+          In SQL, facts and dimensions play clean, predictable roles. Every column inside <code>SUM()</code> comes from the fact table, while every filter in <code>WHERE</code> and label in <code>GROUP BY</code> comes from a dimension table:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">SQL Server · Facts aggregated, dimensions filtered and grouped</span>
+          </div>
+          <pre><code class="lang-tsql">SELECT s.region,
+       p.dept_name,
+       SUM(f.units_sold)    AS units_sold,
+       SUM(f.net_sales_amt) AS net_sales
+FROM dbo.fct_retail_sales AS f
+INNER JOIN dbo.dim_product AS p ON f.product_key = p.product_key
+INNER JOIN dbo.dim_store   AS s ON f.store_key   = s.store_key
+WHERE p.dept_name IN ('Outdoor', 'Grocery')
+GROUP BY s.region, p.dept_name
+ORDER BY net_sales DESC;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Result: Outdoor and Grocery sales by region</caption>
+            <thead><tr><th>region</th><th>dept_name</th><th>units_sold</th><th>net_sales</th></tr></thead>
+            <tbody>
+              <tr><td>Pacific</td><td>Outdoor</td><td>3</td><td>117.00</td></tr>
+              <tr><td>South</td><td>Grocery</td><td>3</td><td>45.00</td></tr>
+              <tr><td>Pacific</td><td>Grocery</td><td>1</td><td>16.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Notice how readable that query is even to someone seeing Northstar's schema for the first time. A business user can immediately verify which columns slice the report and which columns calculate totals.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Oakwood Property Management is modeling monthly apartment rent collections. Its source table stores the columns below. Which column belongs in a <strong>dimension</strong> table even though it is stored as an integer?
+          </p>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>source_leases (Oakwood Property Management)</caption>
+              <thead><tr><th>lease_id</th><th>zip_code</th><th>rent_paid</th><th>late_fee</th><th>utility_charge</th></tr></thead>
+              <tbody>
+                <tr><td>9001</td><td>98109</td><td>2100.00</td><td>0.00</td><td>85.00</td></tr>
+                <tr><td>9002</td><td>98109</td><td>1850.00</td><td>50.00</td><td>70.00</td></tr>
+                <tr><td>9003</td><td>60614</td><td>2400.00</td><td>0.00</td><td>95.00</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Numeric dimension trap prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Adding 98109 + 98109 + 60614 produces a meaningless number. Postal codes identify locations for grouping and filtering, so they belong in a dimension."><code>zip_code</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Summing rent_paid across leases produces total monthly rental revenue, which is a core additive fact."><code>rent_paid</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Summing late_fee across leases yields total late fee income collected during the month."><code>late_fee</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Summing utility_charge yields meaningful billed utility totals across properties."><code>utility_charge</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">3. Numeric Does Not Automatically Mean Fact</h2>
+        <p>
+          New modelers often sort columns strictly by data type: "numbers go in the fact table, text goes in dimensions." That shortcut breaks quickly because real systems store identifiers, categories, and reference specs as numbers.
+        </p>
+        <p>
+          Use a stricter behavioral test instead: <strong>"Does it make sense to filter or group by this value, or sum it across events?"</strong> The table below covers six common classification traps:
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-traps" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-traps">Common Fact vs. Dimension Classification Traps</caption>
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th>Storage Type</th>
+                <th>Correct Home</th>
+                <th>Why</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th><code>postal_code</code></th>
+                <td data-label="Type"><code>INT</code> / <code>CHAR</code></td>
+                <td data-label="Home">Dimension</td>
+                <td data-label="Why">Summing zip codes is nonsense; analysts group sales by geography.</td>
+              </tr>
+              <tr>
+                <th><code>phone_number</code></th>
+                <td data-label="Type"><code>BIGINT</code> / <code>VARCHAR</code></td>
+                <td data-label="Home">Dimension</td>
+                <td data-label="Why">Contact identifier for lookup, never a measurable event quantity.</td>
+              </tr>
+              <tr>
+                <th><code>status_code</code> (1, 2, 3)</th>
+                <td data-label="Type"><code>TINYINT</code></td>
+                <td data-label="Home">Dimension</td>
+                <td data-label="Why">Represents discrete labels (Active, Paused, Closed); decode to text in the dimension.</td>
+              </tr>
+              <tr>
+                <th><code>model_year</code> (2026)</th>
+                <td data-label="Type"><code>SMALLINT</code></td>
+                <td data-label="Home">Dimension</td>
+                <td data-label="Why">Used to slice and compare cohorts, not summed across transactions.</td>
+              </tr>
+              <tr>
+                <th><code>store_sqft</code></th>
+                <td data-label="Type"><code>INT</code></td>
+                <td data-label="Home">Dimension (usually)</td>
+                <td data-label="Why">Fixed property of the store; summing it per sales line explodes total square footage.</td>
+              </tr>
+              <tr>
+                <th><code>unit_price</code></th>
+                <td data-label="Type"><code>DECIMAL</code></td>
+                <td data-label="Home">Depends on role</td>
+                <td data-label="Why">Catalog list price belongs in <code>dim_product</code>; price actually paid at checkout is a non-additive fact (covered in Module 2).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Replace cryptic numeric codes with readable text in dimensions</summary>
+          <div class="disclosure-body">
+            <p>
+              Operational databases often store compact numeric flags like <code>status_code = 2</code> or <code>tier = 3</code>. In your dimension tables, decode those integers into plain labels such as <code>'Temporarily Closed'</code> or <code>'Gold Member'</code> so every BI chart reads cleanly without forcing analysts to memorize lookup legends.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Classify by Behavior, Not Data Type</span>
+          <p>
+            Before putting a numeric column inside a fact table, ask: "If I run <code>SUM()</code> across 10,000 events, does the answer mean something real to the business?" If not, it almost certainly describes an entity and belongs in a dimension.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Fact tables capture numeric measurements of business events at high row volume, while dimension tables supply readable descriptive attributes for filtering, grouping, and labeling. Classifying columns by analytical behavior protects your model from meaningless sums like totaled postal codes or repeated store square footage.
+          </p>
+          <p>
+            With both table roles clear, Lesson 1.3 shows how to arrange fact and dimension tables into a star schema versus a snowflake schema, and where normalized layers still belong.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Fact table</strong>: A tall, narrow table holding numeric measurements of a business event plus foreign keys linking to dimension tables.</li>
+                <li><strong>Dimension table</strong>: A wide, shorter table holding descriptive text and attributes used to filter, group, and label analytical queries.</li>
+                <li><strong>Foreign key</strong>: A column in a fact table whose values match the primary key of a related dimension table.</li>
+                <li><strong>Surrogate key</strong>: A warehouse-generated integer identifier (such as <code>product_key</code>) that decouples analytical joins from source system keys.</li>
+                <li><strong>Categorical numeric attribute</strong>: A value stored as a number (such as <code>postal_code</code> or <code>status_code</code>) that labels or groups rows instead of measuring an event.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-1-2">
+          <div class="quick-check-head">
+            <h2 id="qc-1-2">Quick Check · 1.2</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="Model year is a discrete attribute of a truck used to group and filter fuel efficiency; summing 2022 + 2024 + 2026 across fill-ups has no business meaning.">
+            <div class="quiz-q-num">1 · Check Understanding</div>
+            <p class="quiz-prompt">Redwood Fleet Logistics records every fuel stop. Which numeric column belongs in <code>dim_truck</code> rather than <code>fct_fuel_purchases</code>?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 1.2 Question 1</legend>
+              <label class="quiz-option" data-feedback="Gallons pumped at each fill-up can be summed meaningfully to measure total fuel consumption."><input type="radio" name="dm12-q1" value="a"> <code>gallons_pumped</code></label>
+              <label class="quiz-option"><input type="radio" name="dm12-q1" value="b"> <code>truck_model_year</code></label>
+              <label class="quiz-option" data-feedback="Total fuel cost paid is an additive measurement of each purchase event."><input type="radio" name="dm12-q1" value="c"> <code>fuel_total_usd</code></label>
+              <label class="quiz-option" data-feedback="Discount amount applied at the pump sums cleanly across purchase events."><input type="radio" name="dm12-q1" value="d"> <code>fleet_discount_usd</code></label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Revenue is summed inside the fact table, while building postal code and room type describe the hotel context used in GROUP BY."
+            data-wrong-hint="Put measurable revenue in fact, descriptive zip code in dimension, and grouping categories inside GROUP BY.">
+            <div class="quiz-q-num">2 · Complete the Rule</div>
+            <p class="quiz-prompt">Classify these columns for Clearwater Hotel Group's nightly stay model.</p>
+            <div class="fill-code">Store <code>room_revenue</code> as a numeric <button type="button" class="fill-slot" data-blank="0" data-answer="fact"></button> because totals sum across stays.
+Store <code>building_zip</code> inside a <button type="button" class="fill-slot" data-blank="1" data-answer="dimension"></button> table because it labels location.
+Use <code>room_type</code> inside <button type="button" class="fill-slot" data-blank="2" data-answer="GROUP BY"></button> to compare revenue by suite class.</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="dimension">dimension</button>
+              <button type="button" class="fill-chip" data-token="GROUP BY">GROUP BY</button>
+              <button type="button" class="fill-chip" data-token="fact">fact</button>
+              <button type="button" class="fill-chip" data-token="SUM">SUM</button>
+              <button type="button" class="fill-chip" data-token="trigger">trigger</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="01-oltp-vs-analytical-models.html"><span class="pager-dir">Previous</span><span class="pager-title">1.1 Why Transactional Schemas Hurt Analytics</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-1-2" href="03-star-vs-snowflake-schemas.html"><span class="pager-dir">Next</span><span class="pager-title">1.3 Star Schema vs. Snowflake Schema</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>1.1 Why Transactional Schemas Hurt Analytics | Dimensional Modeling</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="dimensional-modeling" data-storage-key="dwt3e_progress_v1" data-chapter="ch01" data-unit="unit-1-1" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-1">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-1-1">Why Transactional Schemas Hurt Analytics</h1>
+
+        <p class="lede">
+          This lesson covers why normalized operational schemas struggle under analytical reporting and how dimensional modeling reorganizes the same data for readable, fast queries. It uses Northstar Retail's point-of-sale source tables to contrast transactional writes with analytical reads.
+        </p>
+
+        <h2 class="unit-subhead">1. How Operational Databases Capture Data</h2>
+        <p>
+          An <strong>OLTP</strong> (Online Transaction Processing) database runs live business software such as checkout registers, inventory updates, and online carts. Its top priority is recording thousands of small, concurrent transactions accurately without losing or contradicting data.
+        </p>
+        <p>
+          To protect write speed and prevent duplicates, operational architects organize tables in <strong>Third Normal Form (3NF)</strong>. Normalization splits each concept into its own lookup table so a single fact, like a brand's department name, is stored in exactly one row. Updating that name avoids an <strong>update anomaly</strong>, where half your rows show the old name and half show the new one.
+        </p>
+        <p>
+          Here is a compact preview of four normalized point-of-sale tables inside <strong>Northstar Retail &amp; Subscriptions</strong>:
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>dbo.pos_receipts (1 row per checkout)</caption>
+            <thead><tr><th>receipt_id</th><th>store_id</th><th>cashier_id</th><th>receipt_date</th><th>payment_method</th></tr></thead>
+            <tbody>
+              <tr><td>5001</td><td>1</td><td>14</td><td>2026-12-03</td><td>Card</td></tr>
+              <tr><td>5002</td><td>2</td><td>22</td><td>2026-12-03</td><td>Card</td></tr>
+              <tr><td>5003</td><td>1</td><td>14</td><td>2026-12-04</td><td>Cash</td></tr>
+              <tr><td>5004</td><td>3</td><td>31</td><td>2026-12-05</td><td>Mobile</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>dbo.pos_items (1 row per line scanned)</caption>
+            <thead><tr><th>receipt_id</th><th>line_num</th><th>sku_id</th><th>qty</th><th>unit_price</th><th>discount_amt</th></tr></thead>
+            <tbody>
+              <tr><td>5001</td><td>1</td><td>101</td><td>2</td><td>28.00</td><td>4.00</td></tr>
+              <tr><td>5001</td><td>2</td><td>102</td><td>1</td><td>16.00</td><td>0.00</td></tr>
+              <tr><td>5002</td><td>1</td><td>103</td><td>1</td><td>45.00</td><td>5.00</td></tr>
+              <tr><td>5003</td><td>1</td><td>104</td><td>1</td><td>65.00</td><td>0.00</td></tr>
+              <tr><td>5004</td><td>1</td><td>102</td><td>3</td><td>16.00</td><td>3.00</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>dbo.sku_catalog and dbo.brand_lookup</caption>
+            <thead><tr><th>sku_id</th><th>sku_name</th><th>brand_id</th><th>package_size</th><th>brand_name</th><th>dept_name</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>Insulated Bottle 24oz</td><td>10</td><td>1 ct</td><td>TrailPeak</td><td>Outdoor</td></tr>
+              <tr><td>102</td><td>Whole Bean Roast 12oz</td><td>11</td><td>12 oz</td><td>PureBean</td><td>Grocery</td></tr>
+              <tr><td>103</td><td>Cotton Throw Blanket</td><td>12</td><td>1 ct</td><td>HomeLoom</td><td>Home</td></tr>
+              <tr><td>104</td><td>Trailhead Daypack 20L</td><td>10</td><td>1 ct</td><td>TrailPeak</td><td>Outdoor</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          In the real OLTP database, <code>sku_catalog</code> holds only <code>brand_id</code> and links to a separate <code>brand_lookup</code> table for <code>brand_name</code> and <code>dept_name</code>. That layout works well when a register inserts one receipt in milliseconds.
+        </p>
+
+        <h2 class="unit-subhead">2. What Happens When Analysts Query Those Tables Directly</h2>
+        <p>
+          Now imagine a merchandise manager asks one flat business question: "What were our net sales and units sold by department in December 2026?" Answering directly against the normalized source requires chaining all four tables together in SQL Server:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">SQL Server · 4-table normalized query for net sales by department</span>
+          </div>
+          <pre><code class="lang-tsql">SELECT b.dept_name,
+       SUM(i.qty) AS units_sold,
+       SUM(i.qty * i.unit_price - i.discount_amt) AS net_sales
+FROM dbo.pos_receipts AS r
+INNER JOIN dbo.pos_items    AS i ON r.receipt_id = i.receipt_id
+INNER JOIN dbo.sku_catalog  AS s ON i.sku_id     = s.sku_id
+INNER JOIN dbo.brand_lookup AS b ON s.brand_id   = b.brand_id
+WHERE r.receipt_date &gt;= '2026-12-01'
+  AND r.receipt_date &lt;  '2027-01-01'
+GROUP BY b.dept_name
+ORDER BY net_sales DESC;</code></pre>
+        </figure>
+
+        <p>Before grouping by department, the joins produce one wide line-item stream so the database can compute net line sales row by row:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Intermediate joined rows (before GROUP BY dept_name)</caption>
+            <thead><tr><th>receipt_id</th><th>line_num</th><th>sku_name</th><th>dept_name</th><th>qty</th><th>unit_price</th><th>discount_amt</th><th>net_line</th></tr></thead>
+            <tbody>
+              <tr><td>5001</td><td>1</td><td>Insulated Bottle 24oz</td><td>Outdoor</td><td>2</td><td>28.00</td><td>4.00</td><td>52.00</td></tr>
+              <tr><td>5001</td><td>2</td><td>Whole Bean Roast 12oz</td><td>Grocery</td><td>1</td><td>16.00</td><td>0.00</td><td>16.00</td></tr>
+              <tr><td>5002</td><td>1</td><td>Cotton Throw Blanket</td><td>Home</td><td>1</td><td>45.00</td><td>5.00</td><td>40.00</td></tr>
+              <tr><td>5003</td><td>1</td><td>Trailhead Daypack 20L</td><td>Outdoor</td><td>1</td><td>65.00</td><td>0.00</td><td>65.00</td></tr>
+              <tr><td>5004</td><td>1</td><td>Whole Bean Roast 12oz</td><td>Grocery</td><td>3</td><td>16.00</td><td>3.00</td><td>45.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Grouping those five rows produces the final department summary:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Result: net sales by department</caption>
+            <thead><tr><th>dept_name</th><th>units_sold</th><th>net_sales</th></tr></thead>
+            <tbody>
+              <tr><td>Outdoor</td><td>3</td><td>117.00</td></tr>
+              <tr><td>Grocery</td><td>4</td><td>61.00</td></tr>
+              <tr><td>Home</td><td>1</td><td>40.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          That query already spans four tables for one department label. Adding store region, promotion campaign, fiscal week, and customer loyalty tier often pushes real retail queries past 10 to 15 joins. Business analysts and self-service <strong>BI</strong> (business intelligence) tools struggle to navigate cryptic foreign-key chains, and the database spends heavy CPU assembling joins on every dashboard filter click.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Harborview Clinic stores patient billing across four normalized EHR tables: <code>visit_headers</code>, <code>visit_charges</code>, <code>procedure_codes</code>, and <code>department_map</code>. Analysts want quarterly billed revenue by medical specialty directly inside a self-service BI tool. What is the main design problem they face?
+          </p>
+          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+            <table class="data-table quiz-data-table">
+              <caption>Sample normalized links at Harborview Clinic</caption>
+              <thead><tr><th>table_name</th><th>primary_key</th><th>links_to</th></tr></thead>
+              <tbody>
+                <tr><td><code>visit_headers</code></td><td>visit_id</td><td>patient_id, clinic_id</td></tr>
+                <tr><td><code>visit_charges</code></td><td>charge_id</td><td>visit_id, proc_code</td></tr>
+                <tr><td><code>procedure_codes</code></td><td>proc_code</td><td>dept_id</td></tr>
+                <tr><td><code>department_map</code></td><td>dept_id</td><td>(stores specialty_name)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Normalized analytical query prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Normalized schemas optimize single-row writes, so analytical questions force multi-hop join chains across tables designed for software, not human exploration.">Analysts must navigate multi-hop joins across software-oriented tables for every specialty report</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL handles SUM and GROUP BY accurately across normalized tables; the pain comes from join complexity, readability, and workload contention.">SUM queries return rounded integers whenever more than two tables are joined together</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Reading normalized lookup tables does not mutate or delete any source rows; it only makes querying harder and slower.">Joining procedure_codes to department_map deletes duplicate billing lines automatically</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">3. Comparing Transactional and Analytical Design Goals</h2>
+        <p>
+          Harborview Clinic's reporting friction shows why the same schema cannot excel at both jobs. <strong>Dimensional modeling</strong> accepts controlled redundancy in a separate analytical database so the model maximizes two goals: <strong>understandability</strong> for humans and BI tools, and <strong>query performance</strong> for scanning and aggregating millions of rows.
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-oltp-dm" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-oltp-dm">Design Goals: Operational 3NF vs. Analytical Dimensional Model</caption>
+            <thead>
+              <tr>
+                <th>Design Aspect</th>
+                <th>Operational Schema (3NF / OLTP)</th>
+                <th>Analytical Schema (Dimensional)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Primary Goal</th>
+                <td data-label="OLTP">Capture live transactions quickly and accurately.</td>
+                <td data-label="Dimensional">Answer business questions quickly and intuitively.</td>
+              </tr>
+              <tr>
+                <th>Normalization</th>
+                <td data-label="OLTP">Heavily normalized to eliminate redundant text.</td>
+                <td data-label="Dimensional">Selectively flattened so labels sit together.</td>
+              </tr>
+              <tr>
+                <th>Typical Operation</th>
+                <td data-label="OLTP">Insert or update 1 receipt and its lines by ID.</td>
+                <td data-label="Dimensional">Scan months or years of lines with <code>SUM</code> and <code>GROUP BY</code>.</td>
+              </tr>
+              <tr>
+                <th>Join Depth</th>
+                <td data-label="OLTP">Deep multi-hop chains across lookup tables.</td>
+                <td data-label="Dimensional">Shallow single-hop joins around one event table.</td>
+              </tr>
+              <tr>
+                <th>Primary Users</th>
+                <td data-label="OLTP">Application code and API services.</td>
+                <td data-label="Dimensional">Analysts, managers, finance teams, and BI tools.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 1.1 · Transactional write path vs. analytical read path</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 206" role="img" aria-labelledby="svg-t-dm11 svg-d-dm11">
+              <title id="svg-t-dm11">OLTP Write Path Versus Analytical Read Path</title>
+              <desc id="svg-d-dm11">Compares the top operational lane where a checkout register writes one normalized receipt into four linked tables against the bottom analytical lane where an ETL load reshapes those records into one readable sales table joined to descriptive lookups.</desc>
+              <defs>
+                <marker id="arr-dm11" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="svg-arrow-accent"/>
+                </marker>
+                <marker id="arr-ok-dm11" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="svg-arrow-ok"/>
+                </marker>
+              </defs>
+
+              <rect x="16" y="16" width="728" height="76" rx="8" class="svg-box-subtle"/>
+              <text x="30" y="36" class="svg-title svg-text-seq-1">Operational Write Path (3NF · Fast Single-Row Updates)</text>
+              <rect x="30" y="46" width="136" height="34" rx="6" class="svg-box"/>
+              <text x="98" y="67" text-anchor="middle" class="svg-label">POS Register</text>
+              <line x1="166" y1="63" x2="206" y2="63" class="svg-line-accent" marker-end="url(#arr-dm11)"/>
+              <rect x="210" y="46" width="118" height="34" rx="6" class="svg-seq-1"/>
+              <text x="269" y="67" text-anchor="middle" class="svg-mono-sm svg-text-seq-1">pos_receipts</text>
+              <line x1="328" y1="63" x2="352" y2="63" class="svg-line-subtle"/>
+              <rect x="354" y="46" width="104" height="34" rx="6" class="svg-seq-1"/>
+              <text x="406" y="67" text-anchor="middle" class="svg-mono-sm svg-text-seq-1">pos_items</text>
+              <line x1="458" y1="63" x2="482" y2="63" class="svg-line-subtle"/>
+              <rect x="484" y="46" width="114" height="34" rx="6" class="svg-seq-1"/>
+              <text x="541" y="67" text-anchor="middle" class="svg-mono-sm svg-text-seq-1">sku_catalog</text>
+              <line x1="598" y1="63" x2="622" y2="63" class="svg-line-subtle"/>
+              <rect x="624" y="46" width="104" height="34" rx="6" class="svg-seq-1"/>
+              <text x="676" y="67" text-anchor="middle" class="svg-mono-sm svg-text-seq-1">brand_lookup</text>
+
+              <line x1="380" y1="92" x2="380" y2="122" class="svg-line-ok" marker-end="url(#arr-ok-dm11)"/>
+              <rect x="292" y="96" width="176" height="20" rx="4" class="svg-box"/>
+              <text x="380" y="110" text-anchor="middle" class="svg-mono-sm">ETL Reshape &amp; Load</text>
+
+              <rect x="16" y="118" width="728" height="72" rx="8" class="svg-box-subtle"/>
+              <text x="30" y="138" class="svg-title svg-text-seq-4">Analytical Read Path (Dimensional · Fast Broad Scans)</text>
+              <rect x="30" y="148" width="184" height="32" rx="6" class="svg-box-ok"/>
+              <text x="122" y="168" text-anchor="middle" class="svg-mono-sm svg-text-ok">dim_product (flattened)</text>
+              <line x1="214" y1="164" x2="262" y2="164" class="svg-line-ok"/>
+              <rect x="264" y="148" width="232" height="32" rx="6" class="svg-seq-4"/>
+              <text x="380" y="168" text-anchor="middle" class="svg-mono-sm svg-text-seq-4">fct_retail_sales (events)</text>
+              <line x1="496" y1="164" x2="544" y2="164" class="svg-line-ok" marker-end="url(#arr-ok-dm11)"/>
+              <rect x="546" y="148" width="182" height="32" rx="6" class="svg-box"/>
+              <text x="637" y="168" text-anchor="middle" class="svg-label">BI Dashboards &amp; SQL</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Reshaping normalized tables during ETL keeps checkout writes safe while handing analysts one event table paired with flattened descriptive context.
+          </figcaption>
+        </figure>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Why renaming columns on a read replica is not dimensional modeling</summary>
+          <div class="disclosure-body">
+            <p>
+              Teams sometimes expose a streaming read replica of the OLTP database and create views with friendlier column names. That shields the primary write node from CPU contention, yet analysts still inherit deep multi-hop joins, missing historical changes when lookup values are overwritten in place, and operational artifacts like soft-delete flags or cryptic numeric codes.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Shape Each Database for Its Dominant Job</span>
+          <p>
+            Normalization is not bad design; it is the right design for operational software writing single transactions. Keep 3NF in your source applications and reshape data into a dimensional model when serving business reporting and BI dashboards.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Operational schemas split data into many normalized tables to make single-row writes fast and consistent. Analytical reporting needs the opposite tradeoff: fewer joins, readable labels, and predictable structures built for scanning and grouping large histories.
+          </p>
+          <p>
+            Now that you know why analytical tables take a different shape, Lesson 1.2 breaks that shape into its two core building blocks: facts and dimensions.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>OLTP</strong>: Online Transaction Processing systems built to record fast, concurrent, single-event updates inside live applications.</li>
+                <li><strong>Third Normal Form (3NF)</strong>: A relational modeling approach that removes duplicate attributes by splitting each entity into its own lookup table.</li>
+                <li><strong>Update anomaly</strong>: An inconsistency caused when redundant copies of a value are stored in multiple rows and only some copies are updated.</li>
+                <li><strong>Dimensional modeling</strong>: A data warehouse design method that organizes data into measurable event tables and descriptive context tables for fast, understandable analytics.</li>
+                <li><strong>BI (Business Intelligence)</strong>: Reporting tools, dashboards, and ad-hoc query workflows that turn stored data into business decisions.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-1-1">
+          <div class="quick-check-head">
+            <h2 id="qc-1-1">Quick Check · 1.1</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="Checking out one book updates a single loan row quickly, which is the exact workload a normalized OLTP database is optimized to protect.">
+            <div class="quiz-q-num">1 · Check Understanding</div>
+            <p class="quiz-prompt">Cedar Ridge Public Library tracks books across normalized checkout tables. Which task is best served by the normalized OLTP schema rather than an analytical dimensional model?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 1.1 Question 1</legend>
+              <label class="quiz-option" data-feedback="Multi-year circulation trends by genre and branch require wide scans and grouping, which belong on a dimensional model."><input type="radio" name="dm11-q1" value="a"> Comparing 5-year checkout volume grouped by genre and branch.</label>
+              <label class="quiz-option" data-feedback="Ranking overdue rates across every age group and neighborhood is an analytical BI query."><input type="radio" name="dm11-q1" value="b"> Ranking overdue rates across neighborhoods and cardholder tiers.</label>
+              <label class="quiz-option"><input type="radio" name="dm11-q1" value="c"> Recording one patron's book checkout and flipping copy status to loaned.</label>
+              <label class="quiz-option" data-feedback="Summing replacement costs by publisher across all branches is an aggregate reporting scan."><input type="radio" name="dm11-q1" value="d"> Summing annual replacement costs grouped by publisher and decade.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Summit Credit Union stores live accounts in 3NF to prevent update anomalies, and reshapes history into a dimensional model for readable BI queries."
+            data-wrong-hint="Pair normalized write protection with 3NF, inconsistent edits with anomaly, and reporting design with dimensional.">
+            <div class="quiz-q-num">2 · Complete the Rule</div>
+            <p class="quiz-prompt">Complete this architecture guideline for Summit Credit Union.</p>
+            <div class="fill-code">Keep live teller databases in <button type="button" class="fill-slot" data-blank="0" data-answer="3NF"></button> so branch renames do not trigger an update <button type="button" class="fill-slot" data-blank="1" data-answer="anomaly"></button>.
+Serve monthly loan dashboards from a <button type="button" class="fill-slot" data-blank="2" data-answer="dimensional"></button> model built for fast scans and simple joins.</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="dimensional">dimensional</button>
+              <button type="button" class="fill-chip" data-token="anomaly">anomaly</button>
+              <button type="button" class="fill-chip" data-token="3NF">3NF</button>
+              <button type="button" class="fill-chip" data-token="spreadsheet">spreadsheet</button>
+              <button type="button" class="fill-chip" data-token="backup">backup</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="index.html"><span class="pager-dir">Previous</span><span class="pager-title">Module 1 Overview</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-1-1" href="02-facts-and-dimensions.html"><span class="pager-dir">Next</span><span class="pager-title">1.2 Facts vs. Dimensions</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

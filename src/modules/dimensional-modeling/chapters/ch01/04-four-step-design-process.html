@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>1.4 The Four-Step Design Contract | Dimensional Modeling</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="dimensional-modeling" data-storage-key="dwt3e_progress_v1" data-chapter="ch01" data-unit="unit-1-4" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-4">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-1-4">The Four-Step Design Contract</h1>
+
+        <p class="lede">
+          This lesson introduces the four-step design process for building any dimensional model in a strict sequence before writing DDL. It applies all four steps to Northstar Retail's point-of-sale checkout process, writes SQL Server <code>CREATE TABLE</code> DDL, and clarifies two common modeling myths.
+        </p>
+
+        <h2 class="unit-subhead">1. Four Decisions in Strict Order</h2>
+        <p>
+          Effective dimensional models do not start by sketching tables or copying dashboard charts. They follow four deliberate decisions in order, because each choice constrains the next one:
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 1.4 · The four-step dimensional design sequence</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 132" role="img" aria-labelledby="svg-t-dm14 svg-d-dm14">
+              <title id="svg-t-dm14">Four-Step Dimensional Design Process</title>
+              <desc id="svg-d-dm14">Shows four ordered boxes moving left to right: Step 1 Select business process, Step 2 Declare the grain, Step 3 Identify dimensions, and Step 4 Identify facts.</desc>
+              <defs>
+                <marker id="arr-dm14" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="svg-arrow-accent"/>
+                </marker>
+              </defs>
+
+              <rect x="16" y="22" width="164" height="86" rx="8" class="svg-seq-1"/>
+              <text x="98" y="48" text-anchor="middle" class="svg-title svg-text-seq-1">1. Business Process</text>
+              <text x="98" y="70" text-anchor="middle" class="svg-mono-sm">Pick the real event</text>
+              <text x="98" y="88" text-anchor="middle" class="svg-sub">e.g. POS Checkout</text>
+
+              <line x1="180" y1="65" x2="202" y2="65" class="svg-line-accent" marker-end="url(#arr-dm14)"/>
+
+              <rect x="206" y="22" width="164" height="86" rx="8" class="svg-seq-2"/>
+              <text x="288" y="48" text-anchor="middle" class="svg-title svg-text-seq-2">2. Declare Grain</text>
+              <text x="288" y="70" text-anchor="middle" class="svg-mono-sm">What 1 row means</text>
+              <text x="288" y="88" text-anchor="middle" class="svg-sub">Always atomic first</text>
+
+              <line x1="370" y1="65" x2="392" y2="65" class="svg-line-accent" marker-end="url(#arr-dm14)"/>
+
+              <rect x="396" y="22" width="164" height="86" rx="8" class="svg-seq-3"/>
+              <text x="478" y="48" text-anchor="middle" class="svg-title svg-text-seq-3">3. Dimensions</text>
+              <text x="478" y="70" text-anchor="middle" class="svg-mono-sm">Descriptive context</text>
+              <text x="478" y="88" text-anchor="middle" class="svg-sub">Who, what, where, when</text>
+
+              <line x1="560" y1="65" x2="582" y2="65" class="svg-line-accent" marker-end="url(#arr-dm14)"/>
+
+              <rect x="586" y="22" width="158" height="86" rx="8" class="svg-seq-4"/>
+              <text x="665" y="48" text-anchor="middle" class="svg-title svg-text-seq-4">4. Facts</text>
+              <text x="665" y="70" text-anchor="middle" class="svg-mono-sm">Numeric measures</text>
+              <text x="665" y="88" text-anchor="middle" class="svg-sub">Strictly true to grain</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Never skip Step 2: once you declare what one row represents, both the valid dimensions and valid facts follow naturally without ambiguity.
+          </figcaption>
+        </figure>
+
+        <p>
+          A <strong>business process</strong> is a measurable operational activity (such as taking a checkout receipt, shipping an order, or billing a subscription). The <strong>grain</strong> states in one plain sentence exactly what a single row in the fact table represents.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Metro Air Cargo designs a shipment fact table by immediately listing KPIs (<code>total_weight_kg</code>, <code>delay_minutes</code>) and picking <code>dim_airport</code> and <code>dim_aircraft</code>. Nobody agrees whether one row represents a single parcel, a loaded pallet, or an entire flight leg. Which step did they skip, and what failure follows?
+          </p>
+          <div class="predict-options" role="group" aria-label="Skipped design step prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Skipping the grain declaration lets engineers mix parcel rows, pallet rows, and flight rows in one table, causing double-counted totals and broken joins.">Step 2 (Declare the grain): teams risk mixing detail levels and double-counting totals</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="They already started picking numeric KPIs, so Step 4 was not the missing foundational step.">Step 4 (Identify the facts): the table will lack numeric columns to aggregate</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="They already selected airport and aircraft dimensions; the problem is not knowing how many rows represent a single flight or parcel.">Step 3 (Identify the dimensions): no filtering attributes exist yet</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">2. Applying All Four Steps to Northstar POS Checkout</h2>
+        <p>
+          Metro Air Cargo's mismatch disappears once you write the four-step contract down explicitly. Here is the completed contract for Northstar Retail's point-of-sale checkout table, <code>dbo.fct_retail_sales</code>:
+        </p>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-contract" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-contract">Four-Step Design Contract: Northstar POS Checkout</caption>
+            <thead>
+              <tr>
+                <th>Step</th>
+                <th>Decision for Northstar</th>
+                <th>Rationale / Boundary</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>1. Business Process</th>
+                <td data-label="Decision">Point-of-sale (POS) retail checkout.</td>
+                <td data-label="Rationale">Models one operational event stream, not "the Finance department" or a single dashboard.</td>
+              </tr>
+              <tr>
+                <th>2. Declare the Grain</th>
+                <td data-label="Decision">One row per individual product line item scanned on a customer POS receipt.</td>
+                <td data-label="Rationale">Most atomic level captured at the register; supports rolling up to receipt, store, day, or brand.</td>
+              </tr>
+              <tr>
+                <th>3. Dimensions</th>
+                <td data-label="Decision"><code>dim_date</code>, <code>dim_product</code>, <code>dim_store</code> (plus <code>receipt_id</code> + <code>line_num</code> line keys).</td>
+                <td data-label="Rationale">Each has one unambiguous value for every product line item on a receipt.</td>
+              </tr>
+              <tr>
+                <th>4. Facts</th>
+                <td data-label="Decision"><code>units_sold</code>, <code>gross_sales_amt</code>, <code>discount_amt</code>, <code>net_sales_amt</code>, <code>ext_cost_amt</code>.</td>
+                <td data-label="Rationale">Every measure matches the single line-item grain (no receipt-wide totals repeated on every line).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Notice how strictly Step 2 protects Step 4: you would never store a whole-receipt tax total on every line item if it is not allocated down to the line, because summing across lines would count that receipt total multiple times.
+        </p>
+
+        <h2 class="unit-subhead">3. Translating the Contract into SQL Server DDL</h2>
+        <p>
+          With the contract agreed upon, writing the physical tables in SQL Server is straightforward. Dimensions are created first so the fact table can enforce foreign-key relationships cleanly:
+        </p>
+
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">SQL Server · Northstar POS Star Schema DDL</span>
+          </div>
+          <pre><code class="lang-tsql">CREATE TABLE dbo.dim_date (
+    date_key       INT          NOT NULL PRIMARY KEY,
+    calendar_date  DATE         NOT NULL,
+    day_of_week    NVARCHAR(12) NOT NULL,
+    month_name     NVARCHAR(12) NOT NULL,
+    fiscal_quarter CHAR(2)      NOT NULL,
+    fiscal_year    SMALLINT     NOT NULL
+);
+
+CREATE TABLE dbo.dim_product (
+    product_key   INT           NOT NULL PRIMARY KEY,
+    sku_code      NVARCHAR(20)  NOT NULL,
+    sku_name      NVARCHAR(120) NOT NULL,
+    brand_name    NVARCHAR(60)  NOT NULL,
+    dept_name     NVARCHAR(60)  NOT NULL,
+    package_size  NVARCHAR(30)  NOT NULL
+);
+
+CREATE TABLE dbo.dim_store (
+    store_key   INT           NOT NULL PRIMARY KEY,
+    store_code  NVARCHAR(20)  NOT NULL,
+    store_name  NVARCHAR(100) NOT NULL,
+    city        NVARCHAR(60)  NOT NULL,
+    region      NVARCHAR(40)  NOT NULL,
+    store_sqft  INT           NOT NULL
+);
+
+CREATE TABLE dbo.fct_retail_sales (
+    date_key        INT            NOT NULL,
+    product_key     INT            NOT NULL,
+    store_key       INT            NOT NULL,
+    receipt_id      INT            NOT NULL,
+    line_num        SMALLINT       NOT NULL,
+    units_sold      INT            NOT NULL,
+    gross_sales_amt DECIMAL(12, 2) NOT NULL,
+    discount_amt    DECIMAL(12, 2) NOT NULL,
+    net_sales_amt   DECIMAL(12, 2) NOT NULL,
+    ext_cost_amt    DECIMAL(12, 2) NOT NULL,
+    CONSTRAINT PK_fct_retail_sales PRIMARY KEY (receipt_id, line_num),
+    CONSTRAINT FK_sales_date    FOREIGN KEY (date_key)    REFERENCES dbo.dim_date(date_key),
+    CONSTRAINT FK_sales_product FOREIGN KEY (product_key) REFERENCES dbo.dim_product(product_key),
+    CONSTRAINT FK_sales_store   FOREIGN KEY (store_key)   REFERENCES dbo.dim_store(store_key)
+);</code></pre>
+        </figure>
+
+        <p>Sample rows confirming the grain contract (<code>receipt_id = 5001</code> has two distinct line items, and <code>net_sales_amt = gross_sales_amt - discount_amt</code> on every row):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Verified sample rows in dbo.fct_retail_sales</caption>
+            <thead><tr><th>receipt_id</th><th>line_num</th><th>date_key</th><th>product_key</th><th>store_key</th><th>units_sold</th><th>gross_sales_amt</th><th>discount_amt</th><th>net_sales_amt</th></tr></thead>
+            <tbody>
+              <tr><td>5001</td><td>1</td><td>20261203</td><td>1</td><td>1</td><td>2</td><td>56.00</td><td>4.00</td><td>52.00</td></tr>
+              <tr><td>5001</td><td>2</td><td>20261203</td><td>2</td><td>1</td><td>1</td><td>16.00</td><td>0.00</td><td>16.00</td></tr>
+              <tr><td>5002</td><td>1</td><td>20261203</td><td>3</td><td>2</td><td>1</td><td>45.00</td><td>5.00</td><td>40.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">4. Two Common Myths About Dimensional Models</h2>
+        <p>
+          Two misconceptions frequently lead teams to reject star schemas before building one:
+        </p>
+        <ul>
+          <li><strong>Myth 1: "Dimensional models are only for pre-aggregated summary tables."</strong> Reality: Always start at the most detailed, <strong>atomic grain</strong> available. Atomic rows answer unexpected drill-down questions tomorrow, while summary tables can always be rolled up from atomic rows later. Lost detail cannot be rebuilt from a summary.</li>
+          <li><strong>Myth 2: "Each department gets a disconnected silo."</strong> Reality: Separate business processes (POS sales, online orders, warehouse inventory) stay in separate fact tables, yet they share standardized <strong>conformed dimensions</strong> such as <code>dim_date</code> and <code>dim_product</code>. That shared vocabulary lets teams integrate metrics across departments cleanly (covered in depth in Module 5).</li>
+        </ul>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Name fact tables after events, not departments</summary>
+          <div class="disclosure-body">
+            <p>
+              Avoid names like <code>fct_finance_sales</code> or <code>fct_exec_dashboard</code>. Departments reorganize and dashboards get retired, whereas the business event stays durable. Naming the table <code>fct_retail_sales</code> signals that any team needing POS checkout metrics should reuse this single source of truth.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Put the Grain Sentence at the Top of Every Design Doc</span>
+          <p>
+            If two engineers read your fact table design and disagree on what a single row represents, stop coding immediately. Agree on the plain-English grain sentence first, then approve every dimension and fact column strictly against that sentence.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            The four-step design process gives you a repeatable contract: select the business process, declare an atomic grain, attach valid dimensions, and list only facts true to that grain. Starting at the atomic level and naming tables after real events keeps the model extensible as new reporting needs arrive.
+          </p>
+          <p>
+            Next, complete the Module 1 Knowledge Check to test all four lessons on fresh non-Northstar scenarios before moving to Module 2 on grain edge cases and fact additivity.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Business process</strong>: A concrete operational activity (such as POS checkout or order shipment) that generates measurable events.</li>
+                <li><strong>Grain</strong>: A one-sentence declaration defining exactly what a single row in a fact table represents.</li>
+                <li><strong>Atomic grain</strong>: The lowest level of detail captured by a source business process before any summarization or roll-up.</li>
+                <li><strong>Design contract</strong>: The documented four-step agreement connecting process, grain, dimensions, and facts before building physical tables.</li>
+                <li><strong>Conformed dimension</strong>: A standardized dimension shared across multiple fact tables so metrics integrate consistently across business processes.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-1-4">
+          <div class="quick-check-head">
+            <h2 id="qc-1-4">Quick Check · 1.4</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="reorder"
+            data-explanation="Always follow the sequence: (1) select the business process, (2) declare the grain, (3) identify dimensions, and (4) identify facts."
+            data-wrong-hint="Start with the business process, lock down what one row means next, then list descriptive dimensions, and end with numeric facts.">
+            <div class="quiz-q-num">1 · Drag to Reorder</div>
+            <p class="quiz-prompt">Drag the four design steps into the correct sequence for modeling video visits at Horizon Telehealth.</p>
+            <ol class="reorder-list" data-reorder-list>
+              <li class="reorder-item" data-order="3">Identify dimensions: <code>dim_date</code>, <code>dim_patient</code>, <code>dim_clinician</code></li>
+              <li class="reorder-item" data-order="1">Select the business process: completed patient video visit</li>
+              <li class="reorder-item" data-order="4">Identify facts: <code>visit_duration_min</code>, <code>billed_fee_usd</code>, <code>copay_usd</code></li>
+              <li class="reorder-item" data-order="2">Declare the grain: one row per completed video consultation</li>
+            </ol>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="d"
+            data-explanation="Stacking individual gate scans and daily summary rows inside one table mixes two different grains, so any SUM() double-counts the same skiers.">
+            <div class="quiz-q-num">2 · Check Understanding</div>
+            <p class="quiz-prompt">Alpine Ski Resorts loads both individual lift-gate scan rows and daily resort-wide pass summary rows into one <code>fct_lift_activity</code> table. What happens when an analyst runs <code>SUM(scans)</code> for January?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 1.4 Question 2</legend>
+              <label class="quiz-option" data-feedback="SQL SUM() cannot automatically distinguish summary rows from atomic rows unless explicitly filtered out."><input type="radio" name="dm14-q2" value="a"> SQL Server skips the daily summary rows automatically and returns the exact count.</label>
+              <label class="quiz-option" data-feedback="Mixing grains in one table causes totals to be inflated rather than reduced."><input type="radio" name="dm14-q2" value="b"> The query undercounts total rides because gate scans override summary rows.</label>
+              <label class="quiz-option" data-feedback="Both row types are valid numeric entries, so SQL returns a number silently instead of raising an error."><input type="radio" name="dm14-q2" value="c"> SQL Server rejects the SUM query with a grain-violation syntax error.</label>
+              <label class="quiz-option"><input type="radio" name="dm14-q2" value="d"> Totals double-count rides already captured inside the individual gate-scan rows.</label>
+            </fieldset>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="03-star-vs-snowflake-schemas.html"><span class="pager-dir">Previous</span><span class="pager-title">1.3 Star Schema vs. Snowflake Schema</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-1-4" href="05-quiz-and-practice.html"><span class="pager-dir">Next</span><span class="pager-title">1.5 Knowledge Check</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

@@ -542,6 +542,112 @@
         ]
       }
     ]
+  },
+  {
+    "id": "dimensional-modeling",
+    "title": "Dimensional Modeling",
+    "icon": "workflow",
+    "storageKey": "dwt3e_progress_v1",
+    "totalChapters": 16,
+    "chapters": [
+      {
+        "id": "ch01",
+        "num": 1,
+        "title": "Module 1: Dimensional Modeling Foundations",
+        "estMinutes": 50,
+        "exerciseCount": 0,
+        "quizCount": 6,
+        "nav": [
+          {
+            "id": "unit-1-1",
+            "href": "01-oltp-vs-analytical-models.html",
+            "label": "1.1 Why Transactional Schemas Hurt Analytics",
+            "crumb": "1.1 OLTP vs. Analytics",
+            "pageLabel": "M01 · 1.1"
+          },
+          {
+            "id": "unit-1-2",
+            "href": "02-facts-and-dimensions.html",
+            "label": "1.2 Facts vs. Dimensions",
+            "crumb": "1.2 Facts & Dimensions",
+            "pageLabel": "M01 · 1.2"
+          },
+          {
+            "id": "unit-1-3",
+            "href": "03-star-vs-snowflake-schemas.html",
+            "label": "1.3 Star Schema vs. Snowflake Schema",
+            "crumb": "1.3 Star vs. Snowflake",
+            "pageLabel": "M01 · 1.3"
+          },
+          {
+            "id": "unit-1-4",
+            "href": "04-four-step-design-process.html",
+            "label": "1.4 The Four-Step Design Contract",
+            "crumb": "1.4 Four-Step Contract",
+            "pageLabel": "M01 · 1.4"
+          },
+          {
+            "id": "quiz-practice",
+            "href": "05-quiz-and-practice.html",
+            "label": "1.5 Knowledge Check",
+            "crumb": "Knowledge Check",
+            "pageLabel": "M01 · 1.5"
+          }
+        ]
+      },
+      {
+        "id": "ch02",
+        "num": 2,
+        "title": "Module 2: Grain, Transaction Facts, and Additivity",
+        "estMinutes": 60,
+        "exerciseCount": 0,
+        "quizCount": 6,
+        "nav": [
+          {
+            "id": "unit-2-1",
+            "href": "01-declaring-the-grain.html",
+            "label": "2.1 Declaring Exact Grain (Atomic vs. Summary)",
+            "crumb": "2.1 Declaring the Grain",
+            "pageLabel": "M02 · 2.1"
+          },
+          {
+            "id": "unit-2-2",
+            "href": "02-transaction-fact-tables.html",
+            "label": "2.2 Transaction Fact Tables",
+            "crumb": "2.2 Transaction Facts",
+            "pageLabel": "M02 · 2.2"
+          },
+          {
+            "id": "unit-2-3",
+            "href": "03-additivity-rules.html",
+            "label": "2.3 Additive, Semi-Additive, and Non-Additive Facts",
+            "crumb": "2.3 Additivity Rules",
+            "pageLabel": "M02 · 2.3"
+          },
+          {
+            "id": "unit-2-4",
+            "href": "04-degenerate-and-factless-facts.html",
+            "label": "2.4 Degenerate Dimensions and Factless Fact Tables",
+            "crumb": "2.4 Degenerate & Factless",
+            "pageLabel": "M02 · 2.4"
+          },
+          {
+            "id": "unit-2-5",
+            "href": "05-nulls-and-fact-table-hygiene.html",
+            "label": "2.5 Handling NULLs and Fact Table Hygiene",
+            "crumb": "2.5 NULLs & Hygiene",
+            "pageLabel": "M02 · 2.5"
+          },
+          {
+            "id": "quiz-practice",
+            "href": "06-quiz-and-practice.html",
+            "label": "2.6 Knowledge Check",
+            "crumb": "Knowledge Check",
+            "pageLabel": "M02 · 2.6"
+          }
+        ]
+      }
+    ]
   }
 ];
 
