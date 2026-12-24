@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>1.5 Knowledge Check | Dimensional Modeling</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="dimensional-modeling" data-storage-key="dwt3e_progress_v1" data-chapter="ch01" data-unit="quiz-practice" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span>~9 min</span></div>
+        <h1>Module 1 Knowledge Check</h1>
+        <p class="lede">
+          This knowledge check tests transactional versus analytical design goals, fact-versus-dimension classification, star versus snowflake tradeoffs, and the four-step design process.
+        </p>
+      </header>
+
+      <section aria-labelledby="h-quiz">
+        <div class="quiz-summary-bar">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3);">
+            <h2 id="h-quiz" style="margin: 0; font-size: 1.2rem;">6 Challenges</h2>
+            <span class="chapter-meta-line" data-quiz-score aria-live="polite">Complete all 6 items, then check.</span>
+          </div>
+          <div style="display: flex; gap: var(--sp-2);">
+            <button type="button" class="btn btn-primary btn-sm" data-quiz-grade>
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check-sm"/></svg>
+              <span>Check</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm icon-action-btn" data-quiz-reset aria-label="Reset quiz" title="Reset quiz">
+              <svg class="ui-icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-reset"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="b"
+          data-explanation="Normalized 3NF tables protect fast prescription inserts and prevent update anomalies, whereas a separate dimensional star schema cuts join depth and isolates heavy quarterly reporting scans.">
+          <div class="quiz-q-num">1 · Architecture Choice</div>
+          <p class="quiz-prompt">Riverbend Pharmacy records fills across five normalized tables: <code>rx_orders</code>, <code>rx_lines</code>, <code>drug_catalog</code>, <code>manufacturer_ref</code>, and <code>therapeutic_class</code>. Pharmacists check one prescription in milliseconds, while regional directors run quarterly revenue-by-therapeutic-class reports. What is the best architecture?</p>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 1</legend>
+            <label class="quiz-option" data-feedback="Flattening the live OLTP tables risks update anomalies and hurts fast single-prescription writes."><input type="radio" name="dm1-q1" value="a"> Flatten all five live dispensing tables into one wide OLTP table.</label>
+            <label class="quiz-option"><input type="radio" name="dm1-q1" value="b"> Keep dispensing normalized in OLTP and load a dimensional star schema for reporting.</label>
+            <label class="quiz-option" data-feedback="Normalizing further adds even more joins for analysts without solving reporting complexity."><input type="radio" name="dm1-q1" value="c"> Split <code>rx_lines</code> into three additional lookup tables so writes stay normalized.</label>
+            <label class="quiz-option" data-feedback="Views over a live OLTP server still incur five-table joins and compete with live pharmacy checkouts."><input type="radio" name="dm1-q1" value="d"> Run BI dashboards directly against the live OLTP database using a SQL view.</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="c"
+          data-explanation="Summing fare_paid yields real passenger fare revenue. Zone codes, postal codes, and model years are numeric labels used strictly for filtering and grouping in dimensions.">
+          <div class="quiz-q-num">2 · Fact vs. Dimension</div>
+          <p class="quiz-prompt">Westport Municipal Transit logs bus fare-card taps using the table below. Which column is a true additive fact rather than a descriptive dimension attribute?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>bus_tap_events</caption>
+              <thead><tr><th>tap_id</th><th>zone_code</th><th>stop_zip</th><th>bus_model_year</th><th>fare_paid</th></tr></thead>
+              <tbody>
+                <tr><td>301</td><td>2</td><td>06880</td><td>2023</td><td>2.75</td></tr>
+                <tr><td>302</td><td>3</td><td>06881</td><td>2021</td><td>3.50</td></tr>
+                <tr><td>303</td><td>2</td><td>06880</td><td>2023</td><td>2.75</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 2</legend>
+            <label class="quiz-option" data-feedback="Zone codes classify fare tiers; adding zone 2 + 3 + 2 produces a meaningless number."><input type="radio" name="dm1-q2" value="a"> <code>zone_code</code></label>
+            <label class="quiz-option" data-feedback="Postal codes label stop locations for geographic grouping and should never be summed."><input type="radio" name="dm1-q2" value="b"> <code>stop_zip</code></label>
+            <label class="quiz-option"><input type="radio" name="dm1-q2" value="c"> <code>fare_paid</code></label>
+            <label class="quiz-option" data-feedback="Vehicle model year groups buses into fleet cohorts rather than measuring a rider event."><input type="radio" name="dm1-q2" value="d"> <code>bus_model_year</code></label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="Silverline Insurance keeps staging normalized to clean feeds once, exposes star schemas in presentation marts for single-hop BI queries, and recognizes snowflake chains as multi-hop lookups."
+          data-wrong-hint="Match upstream cleaning to normalized, single-hop BI tables to star, and chained lookup sub-tables to snowflake.">
+          <div class="quiz-q-num">3 · Complete the Architecture Rule</div>
+          <p class="quiz-prompt">Complete this schema standard for Silverline Insurance's analytics platform.</p>
+          <div class="fill-code">Standardize incoming claims feeds inside a <button type="button" class="fill-slot" data-blank="0" data-answer="normalized"></button> staging layer.
+Deliver claims dashboards from a <button type="button" class="fill-slot" data-blank="1" data-answer="star"></button> schema so BI tools query in one hop.
+Reserve a <button type="button" class="fill-slot" data-blank="2" data-answer="snowflake"></button> hierarchy only for rare multi-grain sub-dimension needs.</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="snowflake">snowflake</button>
+            <button type="button" class="fill-chip" data-token="normalized">normalized</button>
+            <button type="button" class="fill-chip" data-token="star">star</button>
+            <button type="button" class="fill-chip" data-token="temporary">temporary</button>
+            <button type="button" class="fill-chip" data-token="denormalized">denormalized</button>
+          </div>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="mcq" data-answer="a"
+          data-explanation="In both schemas, Espresso sums Latte (4 + 1 = 5 cups, 22.00 + 5.50 = 27.50) and Cortado (2 cups, 9.00) to 7 cups and 36.50; Filter totals 3 cups and 15.00.">
+          <div class="quiz-q-num">4 · Compare Query Output</div>
+          <p class="quiz-prompt">Kestrel Coffee Roasters stores these sales rows in both a star schema (<code>cat_name</code> flattened on <code>k_product</code>) and a snowflake schema (<code>cat_name</code> separated in <code>k_category</code>). What total does <strong>each</strong> schema return for <code>Espresso</code>?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>k_sales joined to k_product / k_category</caption>
+              <thead><tr><th>sale_id</th><th>prod_name</th><th>cat_name</th><th>cups</th><th>sales_amt</th></tr></thead>
+              <tbody>
+                <tr><td>10</td><td>Latte</td><td>Espresso</td><td>4</td><td>22.00</td></tr>
+                <tr><td>11</td><td>Cortado</td><td>Espresso</td><td>2</td><td>9.00</td></tr>
+                <tr><td>12</td><td>Pour Over</td><td>Filter</td><td>3</td><td>15.00</td></tr>
+                <tr><td>13</td><td>Latte</td><td>Espresso</td><td>1</td><td>5.50</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <fieldset class="quiz-options">
+            <legend class="sr-only">Question 4</legend>
+            <label class="quiz-option"><input type="radio" name="dm1-q4" value="a"> Both return <code>7</code> cups and <code>36.50</code> in sales.</label>
+            <label class="quiz-option" data-feedback="Both schemas join the exact same rows 1:1 to category names, so the snowflake schema does not double values."><input type="radio" name="dm1-q4" value="b"> Star gives <code>36.50</code>; snowflake doubles to <code>73.00</code>.</label>
+            <label class="quiz-option" data-feedback="Sale 13 is another Espresso order (Latte, 1 cup, 5.50) that must be included in the sum."><input type="radio" name="dm1-q4" value="c"> Both return <code>6</code> cups and <code>31.00</code> in sales.</label>
+            <label class="quiz-option" data-feedback="Flattening cat_name onto k_product never removes Cortado rows from the sales fact table."><input type="radio" name="dm1-q4" value="d"> Snowflake gives <code>36.50</code>; star drops Cortado (<code>27.50</code>).</label>
+          </fieldset>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="reorder"
+          data-explanation="Follow the strict four-step contract: select the business process first, declare the atomic grain second, attach descriptive dimensions third, and list grain-matched facts fourth."
+          data-wrong-hint="Start with the clinical process, declare what a single row represents second, pick dimensions third, and list numeric facts last.">
+          <div class="quiz-q-num">5 · Drag to Reorder</div>
+          <p class="quiz-prompt">Drag the four design steps into valid order to model patient procedures at Bayside Dental Group.</p>
+          <ol class="reorder-list" data-reorder-list>
+            <li class="reorder-item" data-order="4">Identify facts: <code>billed_amt</code>, <code>insurance_paid_amt</code>, <code>patient_balance_amt</code></li>
+            <li class="reorder-item" data-order="2">Declare the grain: one row per performed procedure line on a patient invoice</li>
+            <li class="reorder-item" data-order="1">Select the business process: dental procedure billing</li>
+            <li class="reorder-item" data-order="3">Identify dimensions: <code>dim_date</code>, <code>dim_patient</code>, <code>dim_dentist</code>, <code>dim_procedure</code></li>
+          </ol>
+        </article>
+
+        <article class="quiz-card" data-quiz-type="fill"
+          data-explanation="Facts (kwh_used) are aggregated with SUM(), descriptive filters and groupings (region_name) come from dim_region in GROUP BY, and the join connects foreign key to primary key."
+          data-wrong-hint="Use SUM for the numeric fact, INNER JOIN to attach dim_region, and GROUP BY to slice output by region_name.">
+          <div class="quiz-q-num">6 · Complete the SQL Server Query</div>
+          <p class="quiz-prompt">Complete this analytical query for Clearpeak Energy to sum kilowatt-hours used by region.</p>
+          <div class="fill-code">SELECT r.region_name,
+       <button type="button" class="fill-slot" data-blank="0" data-answer="SUM"></button>(f.kwh_used) AS total_kwh
+FROM dbo.fct_meter_readings AS f
+<button type="button" class="fill-slot" data-blank="1" data-answer="INNER JOIN"></button> dbo.dim_region AS r
+  ON f.region_key = r.region_key
+<button type="button" class="fill-slot" data-blank="2" data-answer="GROUP BY"></button> r.region_name;</div>
+          <div class="fill-bank" role="group" aria-label="Token choices">
+            <button type="button" class="fill-chip" data-token="GROUP BY">GROUP BY</button>
+            <button type="button" class="fill-chip" data-token="ORDER BY">ORDER BY</button>
+            <button type="button" class="fill-chip" data-token="SUM">SUM</button>
+            <button type="button" class="fill-chip" data-token="INNER JOIN">INNER JOIN</button>
+            <button type="button" class="fill-chip" data-token="WHERE">WHERE</button>
+          </div>
+        </article>
+      </section>
+
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card is-prev" href="04-four-step-design-process.html"><span class="pager-dir">Previous</span><span class="pager-title">1.4 The Four-Step Design Contract</span></a>
+        <a class="pager-card is-next" href="../ch02/index.html"><span class="pager-dir">Next Module</span><span class="pager-title">Module 2: Grain, Transaction Facts, and Additivity</span></a>
+      </nav>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

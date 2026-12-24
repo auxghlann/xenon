@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>2.5 Handling NULLs and Fact Table Hygiene | Dimensional Modeling</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="dimensional-modeling" data-storage-key="dwt3e_progress_v1" data-chapter="ch02" data-unit="unit-2-5" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-5">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-2-5">Handling NULLs and Fact Table Hygiene</h1>
+
+        <p class="lede">
+          Building on Lesson 2.4, this lesson explains why <code>NULL</code> foreign keys silently drop revenue during inner joins, how sentinel dimension rows preserve referential integrity, and why numeric measures follow the opposite rule for <code>NULL</code> versus <code>0</code>.
+        </p>
+
+        <h2 class="unit-subhead">1. Two Different Rules for NULL in a Fact Table</h2>
+        <p>
+          In dimensional modeling, <code>NULL</code> behaves completely differently depending on which kind of column holds it:
+        </p>
+        <ul>
+          <li><strong>Foreign key columns</strong>: <strong>Never allow <code>NULL</code>.</strong> Replace missing or inapplicable keys with explicit <strong>sentinel dimension rows</strong> such as <code>-1</code> ("Unknown") or <code>-2</code> ("No Promotion").</li>
+          <li><strong>Numeric measure columns</strong>: <strong>Allow <code>NULL</code> when unmeasured or inapplicable.</strong> Substituting <code>0</code> for a missing measurement falsely pulls averages downward.</li>
+        </ul>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt"><strong>Riverstone Outdoors</strong> allows <code>promo_key</code> to be <code>NULL</code> when no promo applies. What does <code>SUM(o.order_amt)</code> return when an analyst runs an <code>INNER JOIN</code> to <code>dim_camp_promo</code>?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.fct_camp_orders</caption>
+              <thead><tr><th>order_id</th><th>promo_key</th><th>order_amt</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>5</td><td>80.00</td></tr>
+                <tr><td>2</td><td>NULL</td><td>140.00</td></tr>
+                <tr><td>3</td><td>NULL</td><td>60.00</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="NULL foreign key join prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL evaluates NULL = NULL and NULL = any key as UNKNOWN, never TRUE, so INNER JOIN drops orders 2 and 3 silently.">280.00, because all three orders match or stay unmatched.</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Only order 1 (promo_key = 5) matches a dimension row. Orders 2 and 3 vanish silently from the INNER JOIN result, dropping $200.00 (71% of revenue).">80.00, because orders with NULL promo_key vanish silently from the INNER JOIN.</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL Server executes the query normally with zero warnings or errors.">A runtime error, because SQL Server forbids joining on NULL values.</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">2. Why NULL Foreign Keys Drop Revenue Silently</h2>
+        <p>
+          In SQL three-valued logic, <code>NULL = promo_key</code> evaluates to <code>UNKNOWN</code>, never <code>TRUE</code>. Any BI dashboard issuing a standard <code>INNER JOIN</code> silently discards every row whose foreign key is <code>NULL</code>, producing <strong>silent row loss</strong> with zero error messages.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 2.3 · INNER JOIN behavior with NULL foreign keys versus sentinel row -2</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 185" role="img" aria-labelledby="svg-t-23 svg-d-23">
+              <title id="svg-t-23">Comparison of INNER JOIN with NULL key versus sentinel key</title>
+              <desc id="svg-d-23">On the left, two Northstar rows with NULL promo_key fail to match dim_promotion and drop $240.00. On the right, sentinel key -2 matches the No Promotion row and preserves all $360.00.</desc>
+
+              <!-- Left: Broken -->
+              <rect x="20" y="18" width="345" height="148" rx="8" class="svg-box-err"/>
+              <text x="192" y="42" text-anchor="middle" class="svg-title svg-text-err">NULL Foreign Key (Broken)</text>
+              <rect x="38" y="56" width="309" height="30" rx="4" class="svg-box"/>
+              <text x="50" y="75" class="svg-mono-sm">sale 2 | promo_key = 12</text>
+              <text x="335" y="75" text-anchor="end" class="svg-mono-sm svg-text-ok">$120 kept</text>
+              <rect x="38" y="92" width="309" height="30" rx="4" class="svg-box"/>
+              <text x="50" y="111" class="svg-mono-sm">sale 1, 3 | promo_key = NULL</text>
+              <text x="335" y="111" text-anchor="end" class="svg-mono-sm svg-text-err">$240 LOST</text>
+              <text x="192" y="148" text-anchor="middle" class="svg-label svg-text-err">INNER JOIN reports $120.00 of $360.00</text>
+
+              <!-- Right: Clean -->
+              <rect x="395" y="18" width="345" height="148" rx="8" class="svg-box-ok"/>
+              <text x="567" y="42" text-anchor="middle" class="svg-title svg-text-ok">Sentinel Key -2 (Clean)</text>
+              <rect x="413" y="56" width="309" height="30" rx="4" class="svg-box"/>
+              <text x="425" y="75" class="svg-mono-sm">sale 2 | promo_key = 12</text>
+              <text x="710" y="75" text-anchor="end" class="svg-mono-sm svg-text-ok">$120 kept</text>
+              <rect x="413" y="92" width="309" height="30" rx="4" class="svg-box"/>
+              <text x="425" y="111" class="svg-mono-sm">sale 1, 3 | promo_key = -2</text>
+              <text x="710" y="111" text-anchor="end" class="svg-mono-sm svg-text-ok">$240 kept</text>
+              <text x="567" y="148" text-anchor="middle" class="svg-label svg-text-ok">INNER JOIN reports full $360.00</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Sentinel rows turn invisible join drops into explicit, filterable categories such as "No Promotion" or "Unknown".
+          </figcaption>
+        </figure>
+
+        <figure class="code-figure">
+          <figcaption>SQL Server · Comparing NULL FK loss versus sentinel key -2 on Northstar</figcaption>
+          <pre><code class="lang-tsql">CREATE TABLE dbo.dim_promotion (
+    promo_key  INT         NOT NULL PRIMARY KEY,
+    promo_name VARCHAR(50) NOT NULL
+);
+
+INSERT INTO dbo.dim_promotion VALUES
+    (-2, 'No Promotion'),
+    (-1, 'Unknown'),
+    (12, 'Spring 15% Off');
+
+-- Compare clean sentinel-keyed fact table with INNER JOIN
+SELECT p.promo_name,
+       SUM(f.net_sales_amt) AS total_sales
+FROM dbo.fct_sales_sentinel AS f
+INNER JOIN dbo.dim_promotion AS p
+    ON f.promo_key = p.promo_key
+GROUP BY p.promo_name
+ORDER BY p.promo_name;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Table Version</th><th>promo_name</th><th>total_sales</th><th>% of True $360.00</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>NULL FK (<code>fct_sales_null_fk</code>)</td><td>Spring 15% Off</td><td><strong>120.00</strong></td><td>33.3% (silent drop)</td></tr>
+              <tr><td>Sentinel <code>-2</code> (<code>fct_sales_sentinel</code>)</td><td>No Promotion</td><td>240.00</td><td>66.7%</td></tr>
+              <tr><td>Sentinel <code>-2</code> (<code>fct_sales_sentinel</code>)</td><td>Spring 15% Off</td><td>120.00</td><td>33.3%</td></tr>
+              <tr><td><strong>Sentinel Total</strong></td><td>All rows</td><td><strong>360.00</strong></td><td><strong>100.0% preserved</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Numeric Measures: NULL vs. Zero</h2>
+        <p>
+          Inside numeric measure columns, the rule flips completely. Use <code>0</code> only when the measured value is genuinely zero (for example, $0.00 discount on a full-price item). Use <code>NULL</code> when a reading is missing, unrecorded, or inapplicable so aggregate functions treat it honestly.
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Scenario (Northstar Cooler Sensor)</th><th>Row 1</th><th>Row 2</th><th>Row 3</th><th><code>AVG(temp_c)</code></th><th><code>SUM(temp_c)</code></th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Missing reading stored as <code>NULL</code></td>
+                <td>20.0</td>
+                <td>40.0</td>
+                <td><code>NULL</code></td>
+                <td><strong>30.00</strong> (ignores missing)</td>
+                <td>60.0</td>
+              </tr>
+              <tr>
+                <td>Missing reading replaced with <code>0</code></td>
+                <td>20.0</td>
+                <td>40.0</td>
+                <td><code>0.0</code></td>
+                <td><strong>20.00</strong> (skewed down)</td>
+                <td>60.0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          SQL aggregates (<code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>COUNT(col)</code>) automatically skip <code>NULL</code> values, preventing missing data from disguising itself as a zero measurement.
+        </p>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Standardizing negative sentinel key conventions</summary>
+          <div class="disclosure-body">
+            <p>
+              Keep negative sentinel keys consistent across every dimension in your warehouse so engineers and analysts memorize them once:
+            </p>
+            <ul>
+              <li><code>-1</code>: <strong>Unknown</strong> (source supplied a bad or missing code that should have matched a real member).</li>
+              <li><code>-2</code>: <strong>Not Applicable</strong> (no value applies conceptually, such as "No Promotion" on full-price sales).</li>
+              <li><code>-3</code>: <strong>Pending / Late-Arriving</strong> (dimension record has not arrived yet and will be resolved in a later load).</li>
+            </ul>
+            <p>
+              Pair every fact foreign key with <code>NOT NULL</code> and a foreign key constraint referencing its dimension so <code>NULL</code> or orphan integers cannot enter during ETL.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Protect Every Join in ETL</span>
+          <p>
+            Wrap dimension lookups during staging loads with <code>COALESCE(d.promo_key, -1)</code> (or <code>-2</code> when legitimately inapplicable), declare every fact foreign key <code>NOT NULL</code>, and reserve <code>NULL</code> strictly for genuinely missing numeric measures.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Never place <code>NULL</code> inside a fact table foreign key: standard <code>INNER JOIN</code> queries drop those rows silently and understate totals. Use explicit negative sentinel rows (<code>-1</code>, <code>-2</code>) on dimensions to preserve full <strong>referential integrity</strong>, while keeping numeric measures nullable whenever a measurement is truly absent.
+          </p>
+          <p>
+            You now have all core grain, transaction fact, additivity, degenerate key, coverage, and hygiene rules for Module 2. Move next to the 2.6 Knowledge Check to test every rule on fresh scenarios.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Sentinel dimension row</strong>: A reserved placeholder row in a dimension (commonly key <code>-1</code> or <code>-2</code>) representing Unknown or Not Applicable members.</li>
+                <li><strong>Unknown member</strong>: The sentinel row (typically <code>-1</code>) assigned when a source key is missing or unmatched during load.</li>
+                <li><strong>Silent row loss</strong>: Dropped rows caused by <code>INNER JOIN</code> comparisons against <code>NULL</code> or orphan keys without raising a SQL error.</li>
+                <li><strong>Referential integrity</strong>: Ensuring every foreign key value on a fact row matches an existing primary key row in its dimension table.</li>
+                <li><strong>Nullable measure</strong>: A numeric fact column permitted to store <code>NULL</code> when an observation is genuinely missing so <code>AVG()</code> is not distorted by fake zeros.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-2-5">
+          <div class="quick-check-head">
+            <h2 id="qc-2-5">Quick Check · 2.5</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="Only the $150.00 rental matches coupon_key = 7. Replacing NULL with sentinel -2 ('No Coupon') ensures the INNER JOIN reports all $450.00.">
+            <div class="quiz-q-num">1 · Predict INNER JOIN Revenue</div>
+            <p class="quiz-prompt"><strong>Clearwater Marina</strong> stores <code>NULL</code> in <code>coupon_key</code> when no coupon is used. How much revenue is silently <em>dropped</em> by an <code>INNER JOIN</code> to <code>dbo.dim_coupon</code>?</p>
+            <div class="table-wrapper quiz-table-wrap">
+              <table class="data-table quiz-data-table">
+                <caption>dbo.fct_slip_rentals</caption>
+                <thead><tr><th>rental_id</th><th>coupon_key</th><th>rental_amt</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>7</td><td>150.00</td></tr>
+                  <tr><td>2</td><td>NULL</td><td>200.00</td></tr>
+                  <tr><td>3</td><td>NULL</td><td>100.00</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 2.5 Question 1</legend>
+              <label class="quiz-option" data-feedback="Only rental 1 ($150.00) is kept; it is not the amount dropped."><input type="radio" name="m25-q1" value="a"> $150.00 dropped ($300.00 kept).</label>
+              <label class="quiz-option"><input type="radio" name="m25-q1" value="b"> $300.00 dropped ($150.00 kept).</label>
+              <label class="quiz-option" data-feedback="An INNER JOIN against NULL keys fails to match rentals 2 and 3, so $0.00 dropped is incorrect."><input type="radio" name="m25-q1" value="c"> $0.00 dropped ($450.00 kept).</label>
+              <label class="quiz-option" data-feedback="Rental 1 has a valid coupon_key (7) and still matches dim_coupon."><input type="radio" name="m25-q1" value="d"> $450.00 dropped ($0.00 kept).</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="LEFT JOIN keeps every staging order, and COALESCE(p.promo_key, -2) substitutes sentinel -2 ('No Promotion') whenever no matching promo exists."
+            data-wrong-hint="Use COALESCE to replace missing keys with -2 and LEFT JOIN so unmatched staging rows are not dropped during load.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Complete the ETL staging load for <strong>Ironwood Bikes</strong> so orders without a promo map safely to sentinel key <code>-2</code> instead of <code>NULL</code>.</p>
+            <div class="fill-code">INSERT INTO dbo.fct_bike_sales (order_id, promo_key, order_amt)
+SELECT s.order_id,
+       <button type="button" class="fill-slot" data-blank="0" data-answer="COALESCE"></button>(p.promo_key, <button type="button" class="fill-slot" data-blank="1" data-answer="-2"></button>) AS promo_key,
+       s.order_amt
+FROM stg.bike_orders AS s
+<button type="button" class="fill-slot" data-blank="2" data-answer="LEFT JOIN"></button> dbo.dim_promotion AS p
+    ON s.promo_code = p.promo_code;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="INNER JOIN">INNER JOIN</button>
+              <button type="button" class="fill-chip" data-token="NULLIF">NULLIF</button>
+              <button type="button" class="fill-chip" data-token="-2">-2</button>
+              <button type="button" class="fill-chip" data-token="COALESCE">COALESCE</button>
+              <button type="button" class="fill-chip" data-token="LEFT JOIN">LEFT JOIN</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="04-degenerate-and-factless-facts.html"><span class="pager-dir">Previous</span><span class="pager-title">2.4 Degenerate Dimensions and Factless Fact Tables</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-2-5" href="06-quiz-and-practice.html"><span class="pager-dir">Next</span><span class="pager-title">2.6 Knowledge Check</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

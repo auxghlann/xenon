@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Module 2: Grain, Transaction Facts, and Additivity | Dimensional Modeling</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="dimensional-modeling" data-storage-key="dwt3e_progress_v1" data-chapter="ch02" data-unit="overview" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span>~60 min read</span></div>
+        <h1>Grain, Transaction Facts, and Additivity</h1>
+        <p class="lede">
+          This module covers how to declare an unambiguous table grain, structure transaction fact tables, classify additive, semi-additive, and non-additive metrics, and keep fact tables clean of silent join bugs. Every lesson builds on the <strong>Northstar Retail &amp; Subscriptions</strong> schema using SQL Server examples.
+        </p>
+
+        <div class="objectives-box">
+          <h2>What You Will Be Able to Do</h2>
+          <ul>
+            <li><strong>Declare</strong> a single exact grain statement for any fact table and prevent mixed-grain duplication.</li>
+            <li><strong>Design</strong> a transaction fact table with proper foreign keys, additive numeric measures, and consistent sign conventions.</li>
+            <li><strong>Classify</strong> measures as additive, semi-additive, or non-additive and write accurate weighted ratio aggregations.</li>
+            <li><strong>Handle</strong> degenerate dimensions, factless coverage tables, and <code>NULL</code> keys versus nullable measures without dropping rows.</li>
+          </ul>
+        </div>
+      </header>
+
+      <section aria-labelledby="h-syllabus">
+        <h2 id="h-syllabus">Module 2 Roadmap</h2>
+        <p>Start with grain contracts in 2.1, build the Northstar sales fact table in 2.2, master additivity rules in 2.3, then cover degenerate keys, factless tables, and <code>NULL</code> hygiene in 2.4 and 2.5. Click Next at the bottom of a lesson to record it as complete.</p>
+
+        <ol class="subtopic-list">
+          <li class="subtopic-row">
+            <span class="subtopic-code">2.1</span>
+            <div>
+              <a class="subtopic-title" href="01-declaring-the-grain.html">Declaring Exact Grain (Atomic vs. Summary)</a>
+              <p class="subtopic-desc">~10 min · Writing a one-sentence grain contract, atomic versus summary grains, and why mixing grains duplicates revenue.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-2-1">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">2.2</span>
+            <div>
+              <a class="subtopic-title" href="02-transaction-fact-tables.html">Transaction Fact Tables</a>
+              <p class="subtopic-desc">~10 min · Designing <code>dbo.fct_retail_sales</code> with foreign keys, additive measures, derived gross profit, and SQL Server DDL.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-2-2">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">2.3</span>
+            <div>
+              <a class="subtopic-title" href="03-additivity-rules.html">Additive, Semi-Additive, and Non-Additive Facts</a>
+              <p class="subtopic-desc">~11 min · Summing safely across dimensions, handling balance snapshots, fixing averaged percentages, and an interactive classifier lab.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-2-3">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">2.4</span>
+            <div>
+              <a class="subtopic-title" href="04-degenerate-and-factless-facts.html">Degenerate Dimensions and Factless Fact Tables</a>
+              <p class="subtopic-desc">~10 min · Keeping receipt numbers inside facts for basket counts and finding zero-sale promotions with coverage tables and <code>NOT EXISTS</code>.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-2-4">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">2.5</span>
+            <div>
+              <a class="subtopic-title" href="05-nulls-and-fact-table-hygiene.html">Handling NULLs and Fact Table Hygiene</a>
+              <p class="subtopic-desc">~10 min · Replacing <code>NULL</code> foreign keys with sentinel dimension rows and choosing <code>NULL</code> versus <code>0</code> for numeric measures.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-2-5">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">2.6</span>
+            <div>
+              <a class="subtopic-title" href="06-quiz-and-practice.html">Knowledge Check</a>
+              <p class="subtopic-desc">~9 min · 6 interactive challenges (scenario MCQs, fill blanks, drag to reorder).</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
+          </li>
+        </ol>
+      </section>
+
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">All Modules</span></a>
+        <a class="pager-card is-next" href="01-declaring-the-grain.html"><span class="pager-dir">Next</span><span class="pager-title">2.1 Declaring Exact Grain (Atomic vs. Summary)</span></a>
+      </nav>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

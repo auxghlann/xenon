@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>Module 1: Dimensional Modeling Foundations | Dimensional Modeling</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="dimensional-modeling" data-storage-key="dwt3e_progress_v1" data-chapter="ch01" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <header class="module-header">
+        <div class="unit-meta-line"><span>~50 min read</span></div>
+        <h1>Dimensional Modeling Foundations</h1>
+        <p class="lede">
+          This module introduces why operational databases hurt analytical reporting, how facts differ from dimensions, when to choose a star schema over a snowflake schema, and how to follow the four-step design process. Every lesson uses Northstar Retail &amp; Subscriptions, an omnichannel business operating physical point-of-sale stores, online orders, warehouse inventory, and recurring subscriptions.
+        </p>
+
+        <div class="objectives-box">
+          <h2>What You Will Be Able to Do</h2>
+          <ul>
+            <li>Explain why normalized operational schemas slow down analytical queries and frustrate business users.</li>
+            <li>Classify columns accurately into fact tables or dimension tables, avoiding numeric attribute traps.</li>
+            <li>Compare star schemas, snowflake schemas, and hub-and-spoke normalized enterprise warehouses to pick the right layer shape.</li>
+            <li>Apply the four-step design process to draft a clear grain contract and SQL Server star schema DDL for a real business process.</li>
+          </ul>
+        </div>
+      </header>
+
+      <section aria-labelledby="h-syllabus">
+        <h2 id="h-syllabus">Module 1 Roadmap</h2>
+        <p>Start with Northstar Retail's normalized point-of-sale tables in Lesson 1.1 and work forward into facts, dimensions, star schemas, and the four-step design contract. Click Next at the bottom of a lesson to record it as complete.</p>
+
+        <ol class="subtopic-list">
+          <li class="subtopic-row">
+            <span class="subtopic-code">1.1</span>
+            <div>
+              <a class="subtopic-title" href="01-oltp-vs-analytical-models.html">Why Transactional Schemas Hurt Analytics</a>
+              <p class="subtopic-desc">~10 min · Inspect Northstar's normalized POS source tables, run a four-join SQL Server query, and contrast operational write paths with analytical read paths.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-1-1">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">1.2</span>
+            <div>
+              <a class="subtopic-title" href="02-facts-and-dimensions.html">Facts vs. Dimensions</a>
+              <p class="subtopic-desc">~10 min · Separate numeric event measurements from descriptive context and catch common numeric classification traps such as postal codes and status flags.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-1-2">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">1.3</span>
+            <div>
+              <a class="subtopic-title" href="03-star-vs-snowflake-schemas.html">Star Schema vs. Snowflake Schema</a>
+              <p class="subtopic-desc">~10 min · Step through the 3NF-to-star transformation, compare join hops and usability tradeoffs, and place hub-and-spoke normalization in staging layers.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-1-3">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">1.4</span>
+            <div>
+              <a class="subtopic-title" href="04-four-step-design-process.html">The Four-Step Design Contract</a>
+              <p class="subtopic-desc">~11 min · Walk through process, grain, dimensions, and facts on Northstar POS checkout, draft SQL Server CREATE TABLE DDL, and test two common myths.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="unit-1-4">Start</span>
+          </li>
+
+          <li class="subtopic-row">
+            <span class="subtopic-code">1.5</span>
+            <div>
+              <a class="subtopic-title" href="05-quiz-and-practice.html">Knowledge Check</a>
+              <p class="subtopic-desc">~9 min · 6 interactive challenges mixing multiple-choice questions, click-to-fill blanks, and drag-to-reorder sequences.</p>
+            </div>
+            <span class="status-tag is-ready" data-subtopic-status="quiz-practice">Practice</span>
+          </li>
+        </ol>
+      </section>
+
+      <nav class="unit-pager" aria-label="Module navigation">
+        <a class="pager-card" href="../../index.html"><span class="pager-dir">Course</span><span class="pager-title">All Modules</span></a>
+        <a class="pager-card is-next" href="01-oltp-vs-analytical-models.html"><span class="pager-dir">Next</span><span class="pager-title">1.1 Why Transactional Schemas Hurt Analytics</span></a>
+      </nav>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

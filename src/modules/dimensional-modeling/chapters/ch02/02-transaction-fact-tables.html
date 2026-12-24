@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>2.2 Transaction Fact Tables | Dimensional Modeling</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="dimensional-modeling" data-storage-key="dwt3e_progress_v1" data-chapter="ch02" data-unit="unit-2-2" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-2">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-2-2">Transaction Fact Tables</h1>
+
+        <p class="lede">
+          Building on Lesson 2.1, this lesson covers the structure of a transaction fact table, its foreign keys and numeric measures, and how to aggregate Northstar Retail &amp; Subscriptions sales lines cleanly in SQL Server.
+        </p>
+
+        <h2 class="unit-subhead">1. Anatomy of a Transaction Fact Table</h2>
+        <p>
+          A <strong>transaction fact table</strong> records one row for each discrete business event at a specific point in time, such as one product scanned at a checkout register. If a product does not sell on a given day, no row is written for it.
+        </p>
+        <p>
+          Every column in a transaction fact table plays one of three roles:
+        </p>
+        <ul>
+          <li><strong>Foreign keys to dimensions</strong>: Integer or surrogate keys linking each event to descriptive context (<code>date_key</code>, <code>store_key</code>, <code>product_key</code>, <code>customer_key</code>, <code>promo_key</code>).</li>
+          <li><strong>Degenerate identifiers</strong>: Operational transaction numbers kept directly on the row for grouping or auditing (<code>pos_receipt_num</code>, <code>pos_line_num</code>).</li>
+          <li><strong>Numeric measures</strong>: Additive quantities and extended dollar amounts captured at the event grain (<code>sales_qty</code>, <code>gross_sales_amt</code>, <code>discount_amt</code>, <code>net_sales_amt</code>, <code>cost_amt</code>).</li>
+        </ul>
+
+        <h2 class="unit-subhead">2. Northstar <code>dbo.fct_retail_sales</code> Schema and Sample Data</h2>
+        <p>
+          Northstar declares the grain of <code>dbo.fct_retail_sales</code> as: <strong>one row per individual product line scanned on a customer receipt</strong>. Its composite primary key (<code>pos_receipt_num</code>, <code>pos_line_num</code>) enforces that grain directly in SQL Server.
+        </p>
+
+        <figure class="code-figure">
+          <figcaption>SQL Server · Creating and seeding Northstar dbo.fct_retail_sales</figcaption>
+          <pre><code class="lang-tsql">CREATE TABLE dbo.fct_retail_sales (
+    date_key         INT            NOT NULL,
+    store_key        INT            NOT NULL,
+    product_key      INT            NOT NULL,
+    customer_key     INT            NOT NULL,
+    promo_key        INT            NOT NULL,
+    pos_receipt_num  VARCHAR(20)    NOT NULL,
+    pos_line_num     INT            NOT NULL,
+    sales_qty        INT            NOT NULL,
+    gross_sales_amt  DECIMAL(12, 2) NOT NULL,
+    discount_amt     DECIMAL(12, 2) NOT NULL,
+    net_sales_amt    DECIMAL(12, 2) NOT NULL,
+    cost_amt         DECIMAL(12, 2) NOT NULL,
+    gross_profit_amt AS (net_sales_amt - cost_amt) PERSISTED,
+    CONSTRAINT PK_fct_retail_sales PRIMARY KEY (pos_receipt_num, pos_line_num)
+);
+
+INSERT INTO dbo.fct_retail_sales (
+    date_key, store_key, product_key, customer_key, promo_key,
+    pos_receipt_num, pos_line_num,
+    sales_qty, gross_sales_amt, discount_amt, net_sales_amt, cost_amt
+) VALUES
+    (20260410, 101, 501, 9001, -2, 'R-10421', 1, 2,  40.00,  0.00,  40.00, 22.00),
+    (20260410, 101, 502, 9001, 12, 'R-10421', 2, 1,  60.00, 10.00,  50.00, 32.00),
+    (20260410, 101, 503, 9002, -2, 'R-10422', 1, 3,  90.00,  0.00,  90.00, 54.00),
+    (20260410, 102, 501, 9003, 12, 'R-20810', 1, 1,  20.00,  4.00,  16.00, 11.00),
+    (20260411, 102, 504, 9004, -2, 'R-20815', 1, 2, 150.00,  0.00, 150.00, 90.00);</code></pre>
+        </figure>
+
+        <p>Compact preview of the five seeded lines (with <code>gross_profit_amt</code> computed per row as <code>net_sales_amt - cost_amt</code>):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>date_key</th><th>store</th><th>product</th><th>receipt</th><th>ln</th><th>qty</th><th>gross</th><th>disc</th><th>net</th><th>cost</th><th>profit</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>20260410</td><td>101</td><td>501</td><td>R-10421</td><td>1</td><td>2</td><td>40.00</td><td>0.00</td><td>40.00</td><td>22.00</td><td>18.00</td></tr>
+              <tr><td>20260410</td><td>101</td><td>502</td><td>R-10421</td><td>2</td><td>1</td><td>60.00</td><td>10.00</td><td>50.00</td><td>32.00</td><td>18.00</td></tr>
+              <tr><td>20260410</td><td>101</td><td>503</td><td>R-10422</td><td>1</td><td>3</td><td>90.00</td><td>0.00</td><td>90.00</td><td>54.00</td><td>36.00</td></tr>
+              <tr><td>20260410</td><td>102</td><td>501</td><td>R-20810</td><td>1</td><td>1</td><td>20.00</td><td>4.00</td><td>16.00</td><td>11.00</td><td>5.00</td></tr>
+              <tr><td>20260411</td><td>102</td><td>504</td><td>R-20815</td><td>1</td><td>2</td><td>150.00</td><td>0.00</td><td>150.00</td><td>90.00</td><td>60.00</td></tr>
+              <tr><td colspan="11" style="text-align:center; color: var(--fg-muted);">...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Notice <code>promo_key = -2</code> on non-discounted lines. Instead of storing <code>NULL</code> in a foreign key, Northstar points those lines to a placeholder "No Promotion" dimension row (covered in detail in Lesson 2.5).</p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt"><strong>Bayside Bakery</strong> records a <em>line-level</em> coupon discount in <code>line_discount_amt</code> (a single coupon taken off the entire line, not per unit). Which expression returns the true total net sales?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.fct_bakery_sales</caption>
+              <thead><tr><th>line_id</th><th>item</th><th>sales_qty</th><th>unit_price_amt</th><th>line_discount_amt</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>Sourdough Loaf</td><td>3</td><td>8.00</td><td>4.00</td></tr>
+                <tr><td>2</td><td>Croissant</td><td>2</td><td>5.00</td><td>0.00</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Extended amount calculation prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Multiply qty by unit_price_amt to get gross line sales (24.00 and 10.00), then subtract the single line-level discount (4.00) to get 20.00 + 10.00 = 30.00.">30.00 using <code>SUM(sales_qty * unit_price_amt - line_discount_amt)</code></button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Parentheses multiply the 4.00 line coupon by 3 loaves (subtracting 12.00 instead of 4.00), understating sales at 22.00.">22.00 using <code>SUM(sales_qty * (unit_price_amt - line_discount_amt))</code></button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">3. Measures, Derived Facts, and Store-Level Aggregation</h2>
+        <p>
+          Storing pre-multiplied <strong>extended amounts</strong> (<code>gross_sales_amt</code>, <code>discount_amt</code>, <code>net_sales_amt</code>, <code>cost_amt</code>) avoids repeating fragile line-level arithmetic across dozens of dashboards. A <strong>derived fact</strong> like <code>gross_profit_amt</code> can be computed cleanly from those base additive columns using a SQL Server persisted computed column (or inside a reporting view).
+        </p>
+
+        <figure class="code-figure">
+          <figcaption>SQL Server · Aggregating Northstar transaction facts by store</figcaption>
+          <pre><code class="lang-tsql">SELECT store_key,
+       COUNT(DISTINCT pos_receipt_num) AS receipts,
+       SUM(sales_qty)                  AS units_sold,
+       SUM(gross_sales_amt)            AS gross_sales,
+       SUM(discount_amt)               AS discounts,
+       SUM(net_sales_amt)              AS net_sales,
+       SUM(gross_profit_amt)           AS gross_profit
+FROM dbo.fct_retail_sales
+GROUP BY store_key
+ORDER BY store_key;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>store_key</th><th>receipts</th><th>units_sold</th><th>gross_sales</th><th>discounts</th><th>net_sales</th><th>gross_profit</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>101</td><td>2</td><td>6</td><td>190.00</td><td>10.00</td><td>180.00</td><td>72.00</td></tr>
+              <tr><td>102</td><td>2</td><td>3</td><td>170.00</td><td>4.00</td><td>166.00</td><td>65.00</td></tr>
+              <tr><td><strong>Total</strong></td><td><strong>4</strong></td><td><strong>9</strong></td><td><strong>360.00</strong></td><td><strong>14.00</strong></td><td><strong>346.00</strong></td><td><strong>137.00</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Check the math row by row: Store 101 sold 3 lines across 2 receipts (<code>R-10421</code> had 2 lines, <code>R-10422</code> had 1), yielding <code>190.00 - 10.00 = 180.00</code> net sales and <code>18.00 + 18.00 + 36.00 = 72.00</code> gross profit. Store 102 yields <code>170.00 - 4.00 = 166.00</code> net sales and <code>5.00 + 60.00 = 65.00</code> gross profit.
+        </p>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Surrogate key vs. composite primary key on fact tables</summary>
+          <div class="disclosure-body">
+            <p>
+              Unlike dimensions, transaction fact tables do not strictly need a single-column surrogate key because other tables rarely reference an individual sales line. Using a compact <strong>composite grain key</strong> such as <code>(pos_receipt_num, pos_line_num)</code> enforces grain uniqueness and saves storage across billions of rows.
+            </p>
+            <p>
+              Add an integer <code>sales_fact_id</code> identity key only when downstream audit logs, adjustment links, or ETL rerun tooling must update or reference a single fact row directly.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Keep Sign Conventions Explicit</span>
+          <p>
+            Decide upfront whether product returns appear as negative <code>sales_qty</code> and negative <code>net_sales_amt</code> inside the same transaction table or inside a separate <code>fct_retail_returns</code> table. Storing extended dollar amounts directly prevents downstream analysts from misapplying line-level discounts.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Transaction fact tables record one row per discrete event using foreign keys, degenerate identifiers, and extended additive numeric measures. Computing derived facts like <code>gross_profit_amt</code> from base additive columns keeps revenue and profit consistent across every query.
+          </p>
+          <p>
+            Not every numeric measure can be summed safely across every dimension, however. Lesson 2.3 classifies facts as additive, semi-additive, and non-additive so balances and margin percentages never produce distorted totals.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Transaction fact table</strong>: A fact table storing one row per discrete business event at a specific moment in time.</li>
+                <li><strong>Measure</strong>: A numeric column on a fact table representing a measurement taken at the event grain.</li>
+                <li><strong>Extended amount</strong>: A pre-multiplied line total (such as quantity times unit price) stored directly on the fact row.</li>
+                <li><strong>Derived fact</strong>: A metric calculated mathematically from other base measures on the same row (for example, net sales minus cost).</li>
+                <li><strong>Composite grain key</strong>: A primary key combining two or more columns that uniquely identify one row at the declared grain.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-2-2">
+          <div class="quick-check-head">
+            <h2 id="qc-2-2">Quick Check · 2.2</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="b"
+            data-explanation="Numeric amounts measured at the billing event belong in the fact table; descriptive text attributes like doctor specialty, clinic city, and insurer name belong in dimension tables.">
+            <div class="quiz-q-num">1 · Fact vs. Dimension Placement</div>
+            <p class="quiz-prompt"><strong>Cedar Clinic</strong> models <code>dbo.fct_lab_charges</code> at one row per billed lab test line. Which column belongs directly as a numeric measure on the fact table?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 2.2 Question 1</legend>
+              <label class="quiz-option" data-feedback="Clinic street address is descriptive text that repeats across millions of rows; store it in dim_clinic instead."><input type="radio" name="m22-q1" value="a"> <code>clinic_street_address</code> (text address of the lab)</label>
+              <label class="quiz-option"><input type="radio" name="m22-q1" value="b"> <code>billed_amt</code> (extended dollar charge for the lab test)</label>
+              <label class="quiz-option" data-feedback="Insurer carrier name is a categorical attribute belonging inside dim_payer."><input type="radio" name="m22-q1" value="c"> <code>insurance_carrier_name</code> (payer organization name)</label>
+              <label class="quiz-option" data-feedback="Doctor specialty is a descriptive attribute for filtering and grouping inside dim_provider."><input type="radio" name="m22-q1" value="d"> <code>physician_specialty</code> (medical department label)</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="reorder"
+            data-explanation="A valid SQL Server query begins with SELECT, names the base fact table in FROM, joins dim_store in INNER JOIN, aggregates with GROUP BY, and sorts with ORDER BY."
+            data-wrong-hint="Order the clauses as SELECT, FROM, INNER JOIN, GROUP BY, then ORDER BY.">
+            <div class="quiz-q-num">2 · Drag to Reorder</div>
+            <p class="quiz-prompt">Drag these SQL Server lines into valid order to sum net sales and gross profit by store for <strong>Summit Sporting Goods</strong>.</p>
+            <ol class="reorder-list" data-reorder-list>
+              <li class="reorder-item" data-order="4"><code>GROUP BY s.store_name</code></li>
+              <li class="reorder-item" data-order="2"><code>FROM dbo.fct_gear_sales AS f</code></li>
+              <li class="reorder-item" data-order="5"><code>ORDER BY net_sales DESC;</code></li>
+              <li class="reorder-item" data-order="1"><code>SELECT s.store_name, SUM(f.net_sales_amt) AS net_sales, SUM(f.net_sales_amt - f.cost_amt) AS gross_profit</code></li>
+              <li class="reorder-item" data-order="3"><code>INNER JOIN dbo.dim_store AS s ON f.store_key = s.store_key</code></li>
+            </ol>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="01-declaring-the-grain.html"><span class="pager-dir">Previous</span><span class="pager-title">2.1 Declaring Exact Grain (Atomic vs. Summary)</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-2-2" href="03-additivity-rules.html"><span class="pager-dir">Next</span><span class="pager-title">2.3 Additive, Semi-Additive, and Non-Additive Facts</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

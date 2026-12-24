@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>2.1 Declaring Exact Grain (Atomic vs. Summary) | Dimensional Modeling</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="dimensional-modeling" data-storage-key="dwt3e_progress_v1" data-chapter="ch02" data-unit="unit-2-1" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-1">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-2-1">Declaring Exact Grain (Atomic vs. Summary)</h1>
+
+        <p class="lede">
+          This lesson introduces the grain declaration, compares atomic and summary fact grains, and shows how mixing two grains inside one table silently duplicates totals. Every Northstar example uses SQL Server syntax.
+        </p>
+
+        <h2 class="unit-subhead">1. Why Grain Is the First Design Commitment</h2>
+        <p>
+          A <strong>grain</strong> is a single sentence stating exactly what one row in a fact table represents. Until you lock that sentence down, you cannot safely choose foreign keys, pick numeric measures, or confirm whether a <code>SUM()</code> is valid.
+        </p>
+        <p>
+          Clear grain statements describe physical business events in concrete nouns, not vague labels like "sales data" or "monthly metrics."
+        </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Vague Label (Avoid)</th><th>Exact Grain Sentence (Use)</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>"Retail sales"</td>
+                <td>One row per individual product line scanned on a Northstar customer receipt.</td>
+              </tr>
+              <tr>
+                <td>"Inventory tracking"</td>
+                <td>One row per store, per product, per calendar day at close of business.</td>
+              </tr>
+              <tr>
+                <td>"Daily store revenue"</td>
+                <td>One row per store, per calendar day, summarizing completed checkout receipts.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          That sentence functions as a contract between data engineers and analysts. Every dimension key you add must be uniquely determined by that grain, and every query against the table assumes every row follows the exact same sentence.
+        </p>
+
+        <h2 class="unit-subhead">2. Atomic Grain vs. Summary Grain</h2>
+        <p>
+          An <strong>atomic grain</strong> stores data at the lowest level of detail captured by the operational source system, such as one scanned line item on a receipt. A <strong>summary grain</strong> rolls multiple atomic events together into a coarser bucket, such as one total per store per day.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 2.1 · Atomic line-item grain versus rolled-up daily summary grain</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 210" role="img" aria-labelledby="svg-t-21 svg-d-21">
+              <title id="svg-t-21">Atomic grain compared with daily summary grain</title>
+              <desc id="svg-d-21">Three atomic receipt line-item rows on the left roll up into one daily store summary row on the right, showing that product and receipt detail are lost in the summary table.</desc>
+              <defs>
+                <marker id="arr-21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" class="svg-arrow-accent"/>
+                </marker>
+              </defs>
+
+              <rect x="20" y="20" width="320" height="168" rx="8" class="svg-seq-2"/>
+              <text x="180" y="44" text-anchor="middle" class="svg-title svg-text-seq-2">Atomic: fct_retail_sales</text>
+              <text x="180" y="62" text-anchor="middle" class="svg-muted">1 row = 1 receipt line item</text>
+
+              <rect x="36" y="76" width="288" height="28" rx="4" class="svg-box"/>
+              <text x="48" y="94" class="svg-mono-sm">2026-04-10 | S101 | R-421 | P501</text>
+              <text x="314" y="94" text-anchor="end" class="svg-mono-sm">$25.00</text>
+
+              <rect x="36" y="110" width="288" height="28" rx="4" class="svg-box"/>
+              <text x="48" y="128" class="svg-mono-sm">2026-04-10 | S101 | R-421 | P502</text>
+              <text x="314" y="128" text-anchor="end" class="svg-mono-sm">$47.50</text>
+
+              <rect x="36" y="144" width="288" height="28" rx="4" class="svg-box"/>
+              <text x="48" y="162" class="svg-mono-sm">Preserves product, receipt, promo</text>
+              <text x="314" y="162" text-anchor="end" class="svg-muted">2 rows</text>
+
+              <line x1="346" y1="104" x2="418" y2="104" class="svg-line-accent" marker-end="url(#arr-21)"/>
+              <text x="382" y="92" text-anchor="middle" class="svg-muted">GROUP BY</text>
+              <text x="382" y="122" text-anchor="middle" class="svg-muted">date, store</text>
+
+              <rect x="424" y="42" width="316" height="124" rx="8" class="svg-seq-4"/>
+              <text x="582" y="66" text-anchor="middle" class="svg-title svg-text-seq-4">Summary: fct_daily_store_sales</text>
+              <text x="582" y="84" text-anchor="middle" class="svg-muted">1 row = 1 store per calendar day</text>
+
+              <rect x="440" y="98" width="284" height="32" rx="4" class="svg-box"/>
+              <text x="452" y="118" class="svg-mono-sm">2026-04-10 | S101</text>
+              <text x="714" y="118" text-anchor="end" class="svg-mono-sm">$72.50</text>
+
+              <text x="582" y="150" text-anchor="middle" class="svg-muted">Faster dashboards, but cannot filter by SKU</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Atomic rows can always roll up into summary rows, whereas summary rows can never be reversed back into individual receipts or products.
+          </figcaption>
+        </figure>
+
+        <p>
+          Always build the atomic fact table first. Once atomic rows sit in your warehouse, you can answer unexpected questions by SKU, coupon, or customer segment, and you can always generate summary tables downstream whenever dashboards need faster pre-aggregated reads.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt"><strong>Crestline Coffee</strong> stores both individual cup sales and one precomputed daily store total inside the same table <code>dbo.fct_coffee_mixed</code>. What does <code>SELECT SUM(revenue_amt) FROM dbo.fct_coffee_mixed;</code> return?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.fct_coffee_mixed (Store 12, 2026-04-10)</caption>
+              <thead><tr><th>row_id</th><th>row_kind</th><th>sale_date</th><th>store_id</th><th>revenue_amt</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>cup</td><td>2026-04-10</td><td>12</td><td>6.00</td></tr>
+                <tr><td>2</td><td>cup</td><td>2026-04-10</td><td>12</td><td>4.50</td></tr>
+                <tr><td>3</td><td>daily</td><td>2026-04-10</td><td>12</td><td>10.50</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Mixed-grain sum prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL SUM() adds every row matching the query unless filtered; it does not detect that row 3 summarizes rows 1 and 2.">10.50, because SQL recognizes that row 3 is a rollup of rows 1 and 2.</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="SUM() adds all three rows blindly: 6.00 + 4.50 + 10.50 = 21.00, exactly double the true store revenue.">21.00, because the query adds both cup rows and the daily summary row.</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="No SQL error occurs because revenue_amt is a valid numeric column on every row.">An error, because SQL Server forbids mixing row types in a SUM().</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">3. Why Mixing Grains Breaks Totals</h2>
+        <p>
+          A <strong>mixed-grain fact table</strong> holds rows representing two different levels of detail in the same table, such as individual receipt lines alongside daily rollup rows. SQL cannot infer semantic overlap between rows, so every naive aggregation silently double-counts revenue.
+        </p>
+        <p>
+          Look at what happens in Northstar when a summary row (<code>product_key = 0</code>) is inserted into the same table as atomic sales lines:
+        </p>
+
+        <figure class="code-figure">
+          <figcaption>SQL Server · Broken mixed-grain table versus line-only filter</figcaption>
+          <pre><code class="lang-tsql">CREATE TABLE dbo.fct_sales_mixed (
+    row_id        INT            NOT NULL PRIMARY KEY,
+    row_type      VARCHAR(20)    NOT NULL,
+    date_key      INT            NOT NULL,
+    store_key     INT            NOT NULL,
+    product_key   INT            NOT NULL,
+    net_sales_amt DECIMAL(10, 2) NOT NULL
+);
+
+INSERT INTO dbo.fct_sales_mixed VALUES
+    (1, 'line',        20260410, 101, 501, 25.00),
+    (2, 'line',        20260410, 101, 502, 47.50),
+    (3, 'daily_total', 20260410, 101,   0, 72.50);
+
+-- Naive query used by BI tools and analysts
+SELECT SUM(net_sales_amt) AS reported_sales
+FROM dbo.fct_sales_mixed;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Query Pattern</th><th>Rows Included</th><th>reported_sales</th><th>Accuracy</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>SUM(net_sales_amt)</code> (no filter)</td>
+                <td>Rows 1, 2, 3</td>
+                <td><strong>145.00</strong></td>
+                <td>Wrong (2x true revenue)</td>
+              </tr>
+              <tr>
+                <td><code>WHERE row_type = 'line'</code></td>
+                <td>Rows 1, 2</td>
+                <td><strong>72.50</strong></td>
+                <td>Correct, but fragile</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Relying on every downstream analyst to remember <code>WHERE row_type = 'line'</code> fails the first time someone builds a new chart. The proper fix is physical separation: keep atomic rows in <code>dbo.fct_retail_sales</code> and store daily rollups in a separate summary table <code>dbo.fct_daily_store_sales</code>.
+        </p>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Verifying grain uniqueness with SQL</summary>
+          <div class="disclosure-body">
+            <p>
+              Treat every grain declaration as a testable constraint. If your grain is one line per receipt (<code>pos_receipt_num</code>, <code>pos_line_num</code>), run a duplicate-key check in your load pipeline before publishing data to dashboards.
+            </p>
+            <figure class="code-figure">
+              <figcaption>SQL Server · Automated grain uniqueness check</figcaption>
+              <pre><code class="lang-tsql">SELECT pos_receipt_num, pos_line_num, COUNT(*) AS row_cnt
+FROM dbo.fct_retail_sales
+GROUP BY pos_receipt_num, pos_line_num
+HAVING COUNT(*) &gt; 1;</code></pre>
+            </figure>
+            <p>
+              Zero returned rows confirms the table obeys its declared grain. Any returned row flags duplicate ingestion or <strong>grain drift</strong> (unexpectedly finer or coarser rows entering the table).
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: One Table, One Grain Sentence</span>
+          <p>
+            Write the exact grain sentence at the top of every model specification before picking a single column. If a business stakeholder asks for both line-level receipts and precomputed monthly targets, build two separate fact tables so neither one risks double-counting the other.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            A grain declaration locks down what one row in a fact table represents. Atomic grains preserve full analytical flexibility and roll up cleanly into summary tables, while mixing two grains inside one table causes silent double-counting in everyday aggregations.
+          </p>
+          <p>
+            With the grain fixed at one scanned product line per receipt, Lesson 2.2 builds the full Northstar <code>dbo.fct_retail_sales</code> transaction fact table with keys, measures, and verified SQL Server output.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Grain</strong>: A one-sentence statement defining exactly what a single row in a fact table represents.</li>
+                <li><strong>Atomic grain</strong>: The most detailed, unaggregated level of business event captured by the source system.</li>
+                <li><strong>Summary grain</strong>: A coarser, pre-aggregated level produced by grouping multiple atomic rows together.</li>
+                <li><strong>Mixed-grain fact table</strong>: An anti-pattern that stores rows from two different levels of detail in the same table, causing silent double-counting.</li>
+                <li><strong>Grain drift</strong>: When duplicate loads or upstream schema changes violate a table's declared row uniqueness.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-2-1">
+          <div class="quick-check-head">
+            <h2 id="qc-2-1">Quick Check · 2.1</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="c"
+            data-explanation="An atomic grain specifies the lowest discrete event captured (one member check-in to one class session) so queries can roll up by member, class, instructor, or day.">
+            <div class="quiz-q-num">1 · Choose Exact Grain</div>
+            <p class="quiz-prompt"><strong>Harbor Fitness</strong> scans each member badge at the door of every group class. Which sentence defines the best <em>atomic</em> grain for <code>dbo.fct_checkins</code>?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 2.1 Question 1</legend>
+              <label class="quiz-option" data-feedback="A generic topic label does not define what one row represents or guarantee key uniqueness."><input type="radio" name="m21-q1" value="a"> Attendance activity across all Harbor Fitness studios.</label>
+              <label class="quiz-option" data-feedback="Monthly totals discard class-level and day-level detail, making it a summary grain rather than atomic."><input type="radio" name="m21-q1" value="b"> One row per studio per month showing total member visits.</label>
+              <label class="quiz-option"><input type="radio" name="m21-q1" value="c"> One row per member badge scan entering one scheduled class session.</label>
+              <label class="quiz-option" data-feedback="Combining individual scans and weekly summaries in the same table creates a mixed-grain double-counting bug."><input type="radio" name="m21-q1" value="d"> Individual scans plus weekly studio summary totals flagged by type.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Grouping by the declared composite grain key (ticket_num, line_num) and filtering with HAVING COUNT(*) > 1 surfaces any duplicate rows violating the atomic grain."
+            data-wrong-hint="Use GROUP BY on the grain keys, COUNT(*) to tally duplicates, and HAVING to filter groups above 1.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Complete the grain-uniqueness audit query on <strong>Redwood Hardware</strong> <code>dbo.fct_tool_sales</code> (grain: one line per <code>ticket_num</code>, <code>line_num</code>).</p>
+            <div class="fill-code">SELECT ticket_num, line_num, <button type="button" class="fill-slot" data-blank="0" data-answer="COUNT(*)"></button> AS row_cnt
+FROM dbo.fct_tool_sales
+<button type="button" class="fill-slot" data-blank="1" data-answer="GROUP BY"></button> ticket_num, line_num
+<button type="button" class="fill-slot" data-blank="2" data-answer="HAVING"></button> COUNT(*) &gt; 1;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="WHERE">WHERE</button>
+              <button type="button" class="fill-chip" data-token="GROUP BY">GROUP BY</button>
+              <button type="button" class="fill-chip" data-token="SUM(*)">SUM(*)</button>
+              <button type="button" class="fill-chip" data-token="HAVING">HAVING</button>
+              <button type="button" class="fill-chip" data-token="COUNT(*)">COUNT(*)</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="index.html"><span class="pager-dir">Previous</span><span class="pager-title">Module 2 Overview</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-2-1" href="02-transaction-fact-tables.html"><span class="pager-dir">Next</span><span class="pager-title">2.2 Transaction Fact Tables</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+</body>
+</html>

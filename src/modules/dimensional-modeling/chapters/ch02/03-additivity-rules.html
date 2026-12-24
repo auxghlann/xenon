@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>2.3 Additive, Semi-Additive, and Non-Additive Facts | Dimensional Modeling</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="dimensional-modeling" data-storage-key="dwt3e_progress_v1" data-chapter="ch02" data-unit="unit-2-3" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-2-3">
+        <div class="unit-meta-line"><span>~11 min read</span></div>
+        <h1 id="h-unit-2-3">Additive, Semi-Additive, and Non-Additive Facts</h1>
+
+        <p class="lede">
+          Building on Lesson 2.2, this lesson classifies numeric fact columns as additive, semi-additive, or non-additive, demonstrates why averaging stored percentages gives wrong answers, and includes an interactive metric classifier lab.
+        </p>
+
+        <h2 class="unit-subhead">1. The Three Additivity Rules</h2>
+        <p>
+          Every numeric column in a fact table belongs to one of three aggregation families based on which dimensions allow safe summation with <code>SUM()</code>:
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 2.2 · Where SUM() is valid across non-time and time dimensions</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 190" role="img" aria-labelledby="svg-t-22 svg-d-22">
+              <title id="svg-t-22">Additivity matrix for numeric facts</title>
+              <desc id="svg-d-22">Three rows compare additive, semi-additive, and non-additive facts against summing across non-time dimensions and summing across time.</desc>
+
+              <text x="155" y="34" text-anchor="middle" class="svg-label">Fact Type</text>
+              <text x="415" y="34" text-anchor="middle" class="svg-label">SUM Across Store / Product</text>
+              <text x="640" y="34" text-anchor="middle" class="svg-label">SUM Across Time</text>
+
+              <!-- Additive -->
+              <rect x="20" y="48" width="270" height="38" rx="6" class="svg-box-ok"/>
+              <text x="155" y="72" text-anchor="middle" class="svg-title svg-text-ok">Additive (net_sales_amt)</text>
+              <rect x="304" y="48" width="222" height="38" rx="6" class="svg-box-ok"/>
+              <text x="415" y="72" text-anchor="middle" class="svg-sub svg-text-ok">Safe: SUM()</text>
+              <rect x="540" y="48" width="200" height="38" rx="6" class="svg-box-ok"/>
+              <text x="640" y="72" text-anchor="middle" class="svg-sub svg-text-ok">Safe: SUM()</text>
+
+              <!-- Semi-Additive -->
+              <rect x="20" y="96" width="270" height="38" rx="6" class="svg-box-warn"/>
+              <text x="155" y="120" text-anchor="middle" class="svg-title svg-text-warn">Semi-Additive (qty_on_hand)</text>
+              <rect x="304" y="96" width="222" height="38" rx="6" class="svg-box-ok"/>
+              <text x="415" y="120" text-anchor="middle" class="svg-sub svg-text-ok">Safe: SUM() on 1 date</text>
+              <rect x="540" y="96" width="200" height="38" rx="6" class="svg-box-err"/>
+              <text x="640" y="120" text-anchor="middle" class="svg-sub svg-text-err">Unsafe: use AVG / End</text>
+
+              <!-- Non-Additive -->
+              <rect x="20" y="144" width="270" height="38" rx="6" class="svg-box-err"/>
+              <text x="155" y="168" text-anchor="middle" class="svg-title svg-text-err">Non-Additive (margin_pct)</text>
+              <rect x="304" y="144" width="222" height="38" rx="6" class="svg-box-err"/>
+              <text x="415" y="168" text-anchor="middle" class="svg-sub svg-text-err">Unsafe: use weighted ratio</text>
+              <rect x="540" y="144" width="200" height="38" rx="6" class="svg-box-err"/>
+              <text x="640" y="168" text-anchor="middle" class="svg-sub svg-text-err">Unsafe: use weighted ratio</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Additive facts measure flows (sales, units sold). Semi-additive facts measure balances at a moment (inventory, headcount). Non-additive facts measure ratios or unit rates (prices, percentages).
+          </figcaption>
+        </figure>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt"><strong>Maple Grove Pharmacy</strong> sells two prescription groups today in <code>dbo.fct_rx_daily_margin</code>. What is the difference between a naive <code>AVG(margin_pct)</code> and the true combined margin percentage?</p>
+          <div class="table-wrapper quiz-table-wrap">
+            <table class="data-table quiz-data-table">
+              <caption>dbo.fct_rx_daily_margin</caption>
+              <thead><tr><th>rx_group</th><th>net_sales_amt</th><th>gross_profit_amt</th><th>margin_pct</th></tr></thead>
+              <tbody>
+                <tr><td>Generic</td><td>200.00</td><td>120.00</td><td>60.00</td></tr>
+                <tr><td>Brand</td><td>800.00</td><td>80.00</td><td>10.00</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="predict-options" role="group" aria-label="Weighted margin prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="35.00% treats Generic ($200) and Brand ($800) equally, ignoring that Brand accounts for 80% of total sales.">Both methods return 35.00% because both groups sold today.</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Naive AVG(margin_pct) returns (60 + 10) / 2 = 35.00%, whereas total profit divided by total sales is (120 + 80) / (200 + 800) = 200 / 1000 = 20.00%.">Naive AVG reports 35.00%, while true weighted margin is 20.00%.</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Adding raw percentages gives 70%, which is completely meaningless as a profit margin.">True combined margin is 70.00% because percentages add linearly.</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">2. Why Averaging Percentages Lies</h2>
+        <p>
+          Percentages, ratios, and unit prices are <strong>non-additive facts</strong>. You can never sum them across any dimension, and averaging precomputed row percentages produces Simpson-style weighting errors whenever sales volumes differ.
+        </p>
+        <p>
+          Compare two Northstar stores in SQL Server: Store 101 sold only $100 at a 50% margin, while Store 102 sold $900 at a 10% margin.
+        </p>
+
+        <figure class="code-figure">
+          <figcaption>SQL Server · Wrong AVG(gross_margin_pct) vs. correct weighted margin</figcaption>
+          <pre><code class="lang-tsql">CREATE TABLE dbo.fct_store_margin (
+    store_key        INT            NOT NULL PRIMARY KEY,
+    net_sales_amt    DECIMAL(12, 2) NOT NULL,
+    cost_amt         DECIMAL(12, 2) NOT NULL,
+    gross_profit_amt DECIMAL(12, 2) NOT NULL,
+    gross_margin_pct DECIMAL(6, 2)  NOT NULL
+);
+
+INSERT INTO dbo.fct_store_margin VALUES
+    (101, 100.00,  50.00, 50.00, 50.00),
+    (102, 900.00, 810.00, 90.00, 10.00);
+
+SELECT
+    CAST(AVG(gross_margin_pct) AS DECIMAL(6, 2)) AS wrong_avg_margin_pct,
+    CAST(SUM(gross_profit_amt) * 100.0
+         / NULLIF(SUM(net_sales_amt), 0) AS DECIMAL(6, 2)) AS true_weighted_margin_pct
+FROM dbo.fct_store_margin;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>wrong_avg_margin_pct</th><th>true_weighted_margin_pct</th><th>Explanation</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>30.00</strong></td>
+                <td><strong>14.00</strong></td>
+                <td>Total profit is <code>50 + 90 = 140.00</code> on <code>100 + 900 = 1000.00</code> sales (<code>14.00%</code>). Naive average overstates margin by 16 points.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          Always store the additive base components (<code>gross_profit_amt</code>, <code>net_sales_amt</code>, <code>sales_qty</code>) in the fact table and compute the ratio after aggregation with <code>NULLIF(..., 0)</code> to guard against divide-by-zero errors.
+        </p>
+
+        <h2 class="unit-subhead">3. Semi-Additive Facts: Balances Over Time</h2>
+        <p>
+          A <strong>semi-additive fact</strong> measures a stock level or balance rather than a flow event. You can safely sum <code>qty_on_hand</code> across stores or products on one snapshot date, but summing across multiple days invents phantom stock.
+        </p>
+
+        <figure class="code-figure">
+          <figcaption>SQL Server · Semi-additive Northstar daily inventory snapshot</figcaption>
+          <pre><code class="lang-tsql">CREATE TABLE dbo.fct_inventory_daily (
+    date_key    INT NOT NULL,
+    store_key   INT NOT NULL,
+    product_key INT NOT NULL,
+    qty_on_hand INT NOT NULL,
+    CONSTRAINT PK_fct_inventory_daily PRIMARY KEY (date_key, store_key, product_key)
+);
+
+INSERT INTO dbo.fct_inventory_daily VALUES
+    (20260410, 101, 501, 10),
+    (20260411, 101, 501, 10),
+    (20260410, 102, 501, 14),
+    (20260411, 102, 501, 12);
+
+-- Wrong: sums the same physical stock twice across two days
+SELECT SUM(qty_on_hand) AS wrong_sum_all_days
+FROM dbo.fct_inventory_daily;
+
+-- Right (Period-end): sum across stores on the latest date only
+SELECT SUM(qty_on_hand) AS ending_chain_stock
+FROM dbo.fct_inventory_daily
+WHERE date_key = 20260411;
+
+-- Right (Daily average): sum across stores per day, then average across days
+SELECT AVG(CAST(day_total AS DECIMAL(10, 2))) AS avg_daily_chain_stock
+FROM (
+    SELECT date_key, SUM(qty_on_hand) AS day_total
+    FROM dbo.fct_inventory_daily
+    GROUP BY date_key
+) AS daily_totals;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Calculation</th><th>Result</th><th>Interpretation</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>wrong_sum_all_days</code></td><td><strong>46</strong></td><td>Invalid (double-counts stock carried from April 10 to April 11).</td></tr>
+              <tr><td><code>ending_chain_stock</code></td><td><strong>22</strong></td><td>Valid period-end chain inventory (<code>10 + 12</code> on April 11).</td></tr>
+              <tr><td><code>avg_daily_chain_stock</code></td><td><strong>23.00</strong></td><td>Valid two-day chain average (<code>(24 + 22) / 2</code>).</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">4. Interactive Metric Additivity Classifier</h2>
+        <p>Select any metric below to inspect its additivity family, aggregation rule, and concrete pitfall.</p>
+
+        <div class="lab-panel" data-lab="dm-ch2-additivity">
+          <div class="lab-header">
+            <div>
+              <h3>Metric Additivity Classifier</h3>
+            </div>
+          </div>
+
+          <div class="lab-controls">
+            <div class="field-group">
+              <label for="dm2-metric">Select Metric Column</label>
+              <select id="dm2-metric" data-field="metric">
+                <option value="net_sales_amt">net_sales_amt (extended line revenue)</option>
+                <option value="qty_on_hand">qty_on_hand (daily inventory balance)</option>
+                <option value="unit_price">unit_price (price per single item)</option>
+                <option value="gross_margin_pct">gross_margin_pct (margin percentage)</option>
+                <option value="headcount_eom">headcount_eom (month-end employee count)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="lab-output-grid">
+            <div class="result-tile">
+              <div class="result-tile-label">Additivity Classification</div>
+              <div class="result-value is-accept" data-out="dm2-type">Fully Additive</div>
+            </div>
+            <div class="result-tile">
+              <div class="result-tile-label">Safe Aggregation Rule</div>
+              <p style="margin:0; font-size:0.875rem;" data-out="dm2-rule">Sum safely across every dimension (date, store, product, customer).</p>
+            </div>
+          </div>
+
+          <div class="result-tile" style="margin-block-start: var(--sp-3);">
+            <div class="result-tile-label">Worked Example</div>
+            <p style="margin:0; font-size:0.875rem;" data-out="dm2-example">Monday $400 + Tuesday $600 = $1,000 total sales. Store A + Store B = chain total.</p>
+          </div>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Should you ever store gross_margin_pct on the fact table?</summary>
+          <div class="disclosure-body">
+            <p>
+              Avoid storing precomputed percentages inside the physical fact table whenever BI users run ad-hoc drags and drops. Some analysts will inevitably select <code>AVG(gross_margin_pct)</code> or <code>SUM(gross_margin_pct)</code> and publish wrong numbers.
+            </p>
+            <p>
+              Instead, store <code>net_sales_amt</code> and <code>cost_amt</code> (or <code>gross_profit_amt</code>) in the fact table and expose <strong>gross margin %</strong> strictly as a semantic-layer measure or reporting view expression that always aggregates numerator and denominator separately.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Label Additivity in Your Data Dictionary</span>
+          <p>
+            Tag every numeric column in your schema documentation as <code>Additive</code>, <code>Semi-Additive</code>, or <code>Non-Additive</code>. In semantic layers and BI models, restrict balances to period-end or daily-average aggregations so users cannot sum stock levels across months.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Additive facts sum cleanly across every dimension, semi-additive balances sum only across non-time dimensions on a single date, and non-additive ratios must always be recalculated from summed base components.
+          </p>
+          <p>
+            Not every analytical question revolves around dollar totals, however. Lesson 2.4 introduces degenerate dimensions for receipt-level basket counts and factless fact tables for events and promotion coverage.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Additive fact</strong>: A flow measure that can be summed meaningfully across every dimension in the model, including time.</li>
+                <li><strong>Semi-additive fact</strong>: A balance or stock measure that sums across non-time dimensions on one date, but requires period-end or average logic across time.</li>
+                <li><strong>Non-additive fact</strong>: A unit rate, ratio, or percentage that cannot be summed safely across any dimension.</li>
+                <li><strong>Weighted ratio</strong>: A correct aggregate percentage computed by dividing the sum of the numerator by the sum of the denominator.</li>
+                <li><strong>Period-end balance</strong>: Taking a semi-additive snapshot measure from the final date in a requested reporting period rather than summing across days.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-2-3">
+          <div class="quick-check-head">
+            <h2 id="qc-2-3">Quick Check · 2.3</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="Account balances are semi-additive: summing across branches on one closing date produces total deposits held, whereas summing across 90 daily snapshots inflates deposits 90-fold.">
+            <div class="quiz-q-num">1 · Semi-Additive Balances</div>
+            <p class="quiz-prompt"><strong>Alder Credit Union</strong> stores end-of-day checking balances in <code>dbo.fct_account_balances</code>. How should analysts report total credit union deposits for Q1?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 2.3 Question 1</legend>
+              <label class="quiz-option"><input type="radio" name="m23-q1" value="a"> Sum balances across all branches on the Q1 ending date (or average daily branch totals).</label>
+              <label class="quiz-option" data-feedback="Summing 90 daily snapshots adds the same customer deposit 90 times in a row."><input type="radio" name="m23-q1" value="b"> Run <code>SUM(balance_amt)</code> across all 90 days and all branches together.</label>
+              <label class="quiz-option" data-feedback="Averaging balances across branches hides total scale and cannot report total deposits held."><input type="radio" name="m23-q1" value="c"> Run <code>AVG(balance_amt)</code> across every row regardless of branch count.</label>
+              <label class="quiz-option" data-feedback="The maximum single row captures one account or branch peak, not total credit union deposits."><input type="radio" name="m23-q1" value="d"> Report <code>MAX(balance_amt)</code> across the full quarter.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Divide SUM(profit_amt) by NULLIF(SUM(revenue_amt), 0) to compute an accurate volume-weighted margin percentage that stays safe when revenue is zero."
+            data-wrong-hint="Use SUM for numerator and denominator, and wrap the denominator with NULLIF to prevent divide-by-zero errors.">
+            <div class="quiz-q-num">2 · Complete the Code</div>
+            <p class="quiz-prompt">Complete this weighted profit-margin query for <strong>Pinecrest Nursery</strong> <code>dbo.fct_plant_sales</code>.</p>
+            <div class="fill-code">SELECT category,
+       <button type="button" class="fill-slot" data-blank="0" data-answer="SUM"></button>(profit_amt) * 100.0
+       / <button type="button" class="fill-slot" data-blank="1" data-answer="NULLIF"></button>(<button type="button" class="fill-slot" data-blank="2" data-answer="SUM"></button>(revenue_amt), 0) AS weighted_margin_pct
+FROM dbo.fct_plant_sales
+GROUP BY category;</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="AVG">AVG</button>
+              <button type="button" class="fill-chip" data-token="SUM">SUM</button>
+              <button type="button" class="fill-chip" data-token="COALESCE">COALESCE</button>
+              <button type="button" class="fill-chip" data-token="SUM">SUM</button>
+              <button type="button" class="fill-chip" data-token="NULLIF">NULLIF</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="02-transaction-fact-tables.html"><span class="pager-dir">Previous</span><span class="pager-title">2.2 Transaction Fact Tables</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-2-3" href="04-degenerate-and-factless-facts.html"><span class="pager-dir">Next</span><span class="pager-title">2.4 Degenerate Dimensions and Factless Fact Tables</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/labs.js"></script>
+  <script src="../../labs.js"></script>
+</body>
+</html>

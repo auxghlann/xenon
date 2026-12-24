@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem("color-scheme")??"light dark";}catch{}</script>
+  <title>1.3 Star Schema vs. Snowflake Schema | Dimensional Modeling</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b3d6d'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EDM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../../../../assets/css/styles.css">
+</head>
+<body data-course="dimensional-modeling" data-storage-key="dwt3e_progress_v1" data-chapter="ch01" data-unit="unit-1-3" data-root="../../../..">
+  <main id="main-content" class="lesson-main">
+      <section class="lesson-unit lesson-unit-single" aria-labelledby="h-unit-1-3">
+        <div class="unit-meta-line"><span>~10 min read</span></div>
+        <h1 id="h-unit-1-3">Star Schema vs. Snowflake Schema</h1>
+
+        <p class="lede">
+          Building on Lesson 1.2, this lesson compares star schemas, snowflake schemas, and hub-and-spoke normalized enterprise warehouses. It covers when flattening dimensions improves usability and query speed, and where normalized layers still fit in a modern stack.
+        </p>
+
+        <h2 class="unit-subhead">1. Reshaping Normalized Tables into a Star</h2>
+        <p>
+          In Lesson 1.1, Northstar's department label lived three joins away from <code>pos_items</code>. A <strong>star schema</strong> removes those intermediate hops by flattening each hierarchy inside one wide dimension table through deliberate <strong>denormalization</strong>.
+        </p>
+        <p>
+          Step through the animation below to watch five linked source tables reshape into a central fact table surrounded by wide, single-hop dimensions.
+        </p>
+
+        <div class="anim-stage" data-anim="anim-dm-3nf-to-star"></div>
+
+        <p>
+          Notice the tradeoff in Step 2: <code>brand_name</code> and <code>dept_name</code> repeat across products in the same brand. Because dimension tables hold far fewer rows than fact tables, that small text repetition costs almost nothing compared with eliminating extra joins across millions of sales rows.
+        </p>
+
+        <div class="predict-box" data-predict>
+          <div class="predict-kicker">Predict Before Checking</div>
+          <p class="predict-prompt">
+            Pacific Bike Co. replaces a single flattened <code>dim_product</code> table with four normalized lookup tables: <code>dim_product</code>, <code>dim_brand</code>, <code>dim_category</code>, and <code>dim_department</code>. When an analyst sums revenue by department, what changes?
+          </p>
+          <div class="predict-options" role="group" aria-label="Snowflake join impact prediction">
+            <button type="button" class="predict-btn" data-predict-opt data-correct="true" data-feedback="Splitting the hierarchy adds extra tables and joins to every department query, while the aggregated dollar totals stay identical if the keys match cleanly.">Revenue totals stay identical, but every department query now requires three extra joins</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="Normalizing a dimension does not alter the measurements stored in the fact table, so department totals do not shrink or double.">Department revenue totals drop because duplicate brand rows are removed from the fact table</button>
+            <button type="button" class="predict-btn" data-predict-opt data-correct="false" data-feedback="SQL engines still execute multi-table joins accurately; snowflaking mainly hurts query simplicity and browsing ergonomics.">SQL Server stops allowing GROUP BY on columns pulled from dim_department</button>
+          </div>
+          <div class="predict-feedback" data-predict-feedback hidden></div>
+        </div>
+
+        <h2 class="unit-subhead">2. Star Schema vs. Snowflake Schema</h2>
+        <p>
+          A <strong>snowflake schema</strong> keeps the central fact table from a star schema, yet normalizes dimension hierarchies outward into chained sub-tables. The diagram below contrasts the exact join paths side by side.
+        </p>
+
+        <figure class="diagram-figure">
+          <div class="diagram-head">
+            <span class="diagram-title">Figure 1.3 · Single-hop star join vs. multi-hop snowflake chain</span>
+          </div>
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 760 212" role="img" aria-labelledby="svg-t-dm13 svg-d-dm13">
+              <title id="svg-t-dm13">Star Schema Versus Snowflake Schema Join Paths</title>
+              <desc id="svg-d-dm13">Top lane shows a star schema requiring one join from fct_retail_sales to flattened dim_product. Bottom lane shows a snowflake schema requiring three joins across dim_product, dim_brand, and dim_department to reach the same dept_name column.</desc>
+              <defs>
+                <marker id="arr-dm13" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="svg-arrow-ok"/>
+                </marker>
+                <marker id="arr-dm13-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="svg-arrow-accent"/>
+                </marker>
+              </defs>
+
+              <rect x="16" y="18" width="728" height="80" rx="8" class="svg-box-subtle"/>
+              <text x="30" y="38" class="svg-title svg-text-ok">Star Schema (1 Join Hop to dept_name)</text>
+              <rect x="30" y="50" width="188" height="36" rx="6" class="svg-seq-4"/>
+              <text x="124" y="72" text-anchor="middle" class="svg-mono-sm svg-text-seq-4">fct_retail_sales</text>
+              <line x1="218" y1="68" x2="278" y2="68" class="svg-line-ok" marker-end="url(#arr-dm13)"/>
+              <text x="248" y="61" text-anchor="middle" class="svg-mono-sm">1 hop</text>
+              <rect x="282" y="50" width="320" height="36" rx="6" class="svg-box-ok"/>
+              <text x="442" y="72" text-anchor="middle" class="svg-mono-sm svg-text-ok">dim_product (sku, brand_name, dept_name)</text>
+              <text x="728" y="72" text-anchor="end" class="svg-label svg-text-ok">Simple BI</text>
+
+              <rect x="16" y="114" width="728" height="80" rx="8" class="svg-box-subtle"/>
+              <text x="30" y="134" class="svg-title svg-text-seq-1">Snowflake Schema (3 Join Hops to dept_name)</text>
+              <rect x="30" y="146" width="144" height="36" rx="6" class="svg-seq-4"/>
+              <text x="102" y="168" text-anchor="middle" class="svg-mono-sm svg-text-seq-4">fct_retail_sales</text>
+              <line x1="174" y1="164" x2="202" y2="164" class="svg-line-accent" marker-end="url(#arr-dm13-w)"/>
+              <rect x="206" y="146" width="122" height="36" rx="6" class="svg-box"/>
+              <text x="267" y="168" text-anchor="middle" class="svg-mono-sm">dim_product</text>
+              <line x1="328" y1="164" x2="356" y2="164" class="svg-line-accent" marker-end="url(#arr-dm13-w)"/>
+              <rect x="360" y="146" width="112" height="36" rx="6" class="svg-box"/>
+              <text x="416" y="168" text-anchor="middle" class="svg-mono-sm">dim_brand</text>
+              <line x1="472" y1="164" x2="500" y2="164" class="svg-line-accent" marker-end="url(#arr-dm13-w)"/>
+              <rect x="504" y="146" width="128" height="36" rx="6" class="svg-box-warn"/>
+              <text x="568" y="168" text-anchor="middle" class="svg-mono-sm">dim_department</text>
+              <text x="728" y="168" text-anchor="end" class="svg-label">3 hops</text>
+            </svg>
+          </div>
+          <figcaption class="diagram-caption">
+            Both shapes answer the exact same question; the star schema trades minor repeated text in the product dimension for shorter, simpler joins on every query.
+          </figcaption>
+        </figure>
+
+        <p>Compare the SQL Server query for Northstar's department sales under each design:</p>
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">SQL Server · Star schema (1 join) vs. Snowflake schema (3 joins)</span>
+          </div>
+          <pre><code class="lang-tsql">-- Star schema: 1 join hop
+SELECT p.dept_name,
+       SUM(f.units_sold)    AS units_sold,
+       SUM(f.net_sales_amt) AS net_sales
+FROM dbo.fct_retail_sales AS f
+INNER JOIN dbo.dim_product AS p ON f.product_key = p.product_key
+GROUP BY p.dept_name
+ORDER BY net_sales DESC;
+
+-- Snowflake schema: 3 join hops for the same output
+SELECT d.dept_name,
+       SUM(f.units_sold)    AS units_sold,
+       SUM(f.net_sales_amt) AS net_sales
+FROM dbo.fct_retail_sales AS f
+INNER JOIN dbo.dim_product    AS p ON f.product_key = p.product_key
+INNER JOIN dbo.dim_brand      AS b ON p.brand_id    = b.brand_id
+INNER JOIN dbo.dim_department AS d ON b.dept_id     = d.dept_id
+GROUP BY d.dept_name
+ORDER BY net_sales DESC;</code></pre>
+        </figure>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Identical result from both queries</caption>
+            <thead><tr><th>dept_name</th><th>units_sold</th><th>net_sales</th></tr></thead>
+            <tbody>
+              <tr><td>Outdoor</td><td>3</td><td>117.00</td></tr>
+              <tr><td>Grocery</td><td>4</td><td>61.00</td></tr>
+              <tr><td>Home</td><td>1</td><td>40.00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="tbl-star-snow" class="table-wrapper">
+          <table class="data-table is-stackable">
+            <caption id="tbl-star-snow">Decision Matrix: Star Schema vs. Snowflake Schema</caption>
+            <thead>
+              <tr>
+                <th>Criterion</th>
+                <th>Star Schema</th>
+                <th>Snowflake Schema</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Join Hops per Query</th>
+                <td data-label="Star">One hop from fact table to any attribute.</td>
+                <td data-label="Snowflake">Two to five hops along normalized chains.</td>
+              </tr>
+              <tr>
+                <th>SQL &amp; BI Usability</th>
+                <td data-label="Star">High: flat field lists inside BI tools.</td>
+                <td data-label="Snowflake">Lower: users navigate nested sub-tables.</td>
+              </tr>
+              <tr>
+                <th>Query Speed</th>
+                <td data-label="Star">Predictable, fewer joins for the optimizer.</td>
+                <td data-label="Snowflake">Can slow down on extra dimension-to-dimension joins.</td>
+              </tr>
+              <tr>
+                <th>Dimension Storage</th>
+                <td data-label="Star">Slightly larger due to repeated text strings.</td>
+                <td data-label="Snowflake">Smaller raw text, though usually trivial in columnar engines.</td>
+              </tr>
+              <tr>
+                <th>ETL Maintenance</th>
+                <td data-label="Star">Updates flattened labels in one dimension table.</td>
+                <td data-label="Snowflake">Updates one lookup row; extra keys to maintain.</td>
+              </tr>
+              <tr>
+                <th>Best Fit</th>
+                <td data-label="Star">Default presentation layer for analytics and BI.</td>
+                <td data-label="Snowflake">Rare cases with massive dimensions or multi-grain joins (such as monthly targets by brand).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 class="unit-subhead">3. Where Hub-and-Spoke 3NF Warehouses Fit</h2>
+        <p>
+          You will also encounter the <strong>hub-and-spoke architecture</strong> (often called a corporate information factory). Instead of serving star schemas directly, it first builds a large, enterprise-wide normalized (3NF) core database to reconcile entities once, then feeds departmental star-schema marts outward from that core.
+        </p>
+        <p>
+          In practice, many modern data teams blend both ideas cleanly inside one warehouse or lakehouse: keep incoming data normalized inside staging layers, and expose flattened star schemas inside the analytics presentation layer.
+        </p>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Pragmatic Layered Blend</caption>
+            <thead><tr><th>Warehouse Layer</th><th>Typical Shape</th><th>Primary Purpose</th></tr></thead>
+            <tbody>
+              <tr><th><code>raw</code></th><td>Source mirrors</td><td>Preserve exact extracts for replay and auditing.</td></tr>
+              <tr><th><code>staging / integration</code></th><td>Normalized (3NF-like)</td><td>Clean, deduplicate, and standardize keys once.</td></tr>
+              <tr><th><code>marts / presentation</code></th><td>Star schemas</td><td>Serve fast, self-service BI dashboards and SQL queries.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="disclosure is-go-deeper">
+          <summary>Go deeper: Why columnar compression erases snowflaking's disk advantage</summary>
+          <div class="disclosure-body">
+            <p>
+              Decades ago, repeating strings like <code>'TrailPeak'</code> and <code>'Outdoor'</code> across 50,000 product rows consumed meaningful disk space. Modern columnar warehouses and clustered columnstore indexes in SQL Server apply dictionary encoding, turning repeated text into tiny integer pointers automatically. You keep the storage efficiency while still enjoying single-hop star joins.
+            </p>
+          </div>
+        </details>
+
+        <div class="callout callout-take">
+          <span class="callout-title">Practical Take: Default to Star Schemas for Consumers</span>
+          <p>
+            Use normalization upstream to keep ingestion and key matching clean, then flatten dimensions into star schemas in your presentation layer. Only snowflake a sub-dimension when a concrete requirement demands it, such as linking a separate forecast table directly at the brand level.
+          </p>
+        </div>
+
+        <div class="subtopic-conclusion">
+          <h2>Conclusion</h2>
+          <p>
+            Star schemas keep analytics simple by flattening dimension hierarchies into wide single-hop tables around a central fact table. Snowflake schemas trade away that simplicity for normalized lookup chains that rarely pay off on modern columnar stores, whereas normalized integration layers work best behind the scenes before data reaches BI marts.
+          </p>
+          <p>
+            Knowing the right target shape is half the design. Lesson 1.4 teaches the four-step design process you follow before writing any <code>CREATE TABLE</code> statement.
+          </p>
+          <details class="disclosure is-key-terms">
+            <summary>Key terms</summary>
+            <div class="disclosure-body">
+              <ul>
+                <li><strong>Star schema</strong>: A dimensional model with one central fact table linked directly by single-hop joins to flattened dimension tables.</li>
+                <li><strong>Snowflake schema</strong>: A variation of a star schema where dimension hierarchies are normalized outward into chained lookup tables.</li>
+                <li><strong>Denormalization</strong>: Deliberately flattening related attributes into a single table to cut join depth and speed up analytical reads.</li>
+                <li><strong>Hub-and-spoke architecture</strong>: An enterprise design that maintains a normalized central warehouse core and populates downstream dimensional marts from it.</li>
+                <li><strong>Presentation layer</strong>: The consumer-facing mart layer shaped specifically for BI tools, dashboards, and analyst queries.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <section class="quick-check" aria-labelledby="qc-1-3">
+          <div class="quick-check-head">
+            <h2 id="qc-1-3">Quick Check · 1.3</h2>
+            <span data-qc-score aria-live="polite"></span>
+          </div>
+
+          <article class="quiz-card qc-card" data-quiz-type="mcq" data-answer="a"
+            data-explanation="Columnar dictionary encoding already compresses repeated text efficiently, so snowflaking adds extra join hops and hurts BI usability without meaningful storage gains.">
+            <div class="quiz-q-num">1 · Check Understanding</div>
+            <p class="quiz-prompt">At Beacon Bookstores, a developer proposes splitting a 40,000-row <code>dim_book</code> table into five lookup tables solely to save disk space on a columnar cloud warehouse. What is the strongest technical critique?</p>
+            <fieldset class="quiz-options">
+              <legend class="sr-only">Lesson 1.3 Question 1</legend>
+              <label class="quiz-option"><input type="radio" name="dm13-q1" value="a"> Columnar compression shrinks repeated text, so five extra tables add join hops for little gain.</label>
+              <label class="quiz-option" data-feedback="SQL handles joins across five lookup tables reliably; the issue is usability and unnecessary join overhead rather than syntax errors."><input type="radio" name="dm13-q1" value="b"> Analytical warehouses reject queries that join more than three dimension tables together.</label>
+              <label class="quiz-option" data-feedback="Dimension table count does not change the dollar amounts inside the fact table."><input type="radio" name="dm13-q1" value="c"> Splitting <code>dim_book</code> corrupts historical sales totals inside the fact table automatically.</label>
+              <label class="quiz-option" data-feedback="Dimension tables with 40,000 rows are tiny compared with fact tables, so row count itself does not prohibit flattening."><input type="radio" name="dm13-q1" value="d"> Cloud warehouses prohibit storing more than 10,000 rows inside a single dimension table.</label>
+            </fieldset>
+          </article>
+
+          <article class="quiz-card qc-card" data-quiz-type="fill"
+            data-explanation="Greenfield Grocery keeps staging normalized for clean key standardization, exposes star schemas in marts for single-hop BI queries, and recognizes snowflake chains as multi-hop lookups."
+            data-wrong-hint="Use normalized for staging, star for BI marts, and snowflake for chained lookup sub-tables.">
+            <div class="quiz-q-num">2 · Complete the Architecture Plan</div>
+            <p class="quiz-prompt">Complete this layer choice for Greenfield Grocery's data platform.</p>
+            <div class="fill-code">Keep the <code>staging</code> layer <button type="button" class="fill-slot" data-blank="0" data-answer="normalized"></button> to standardize vendor feeds once.
+Serve dashboards from a <button type="button" class="fill-slot" data-blank="1" data-answer="star"></button> schema so analysts get single-hop joins.
+Avoid building a <button type="button" class="fill-slot" data-blank="2" data-answer="snowflake"></button> chain unless a multi-grain join strictly requires it.</div>
+            <div class="fill-bank" role="group" aria-label="Token choices">
+              <button type="button" class="fill-chip" data-token="star">star</button>
+              <button type="button" class="fill-chip" data-token="snowflake">snowflake</button>
+              <button type="button" class="fill-chip" data-token="normalized">normalized</button>
+              <button type="button" class="fill-chip" data-token="spreadsheet">spreadsheet</button>
+              <button type="button" class="fill-chip" data-token="unindexed">unindexed</button>
+            </div>
+          </article>
+
+          <div class="quiz-summary-bar">
+            <button type="button" class="btn btn-primary btn-sm" data-qc-grade>Check</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-qc-reset>Reset</button>
+          </div>
+        </section>
+
+        <nav class="unit-pager" aria-label="Lesson navigation">
+          <a class="pager-card is-prev" href="02-facts-and-dimensions.html"><span class="pager-dir">Previous</span><span class="pager-title">1.2 Facts vs. Dimensions</span></a>
+          <a class="pager-card is-next" data-complete-unit="unit-1-3" href="04-four-step-design-process.html"><span class="pager-dir">Next</span><span class="pager-title">1.4 The Four-Step Design Contract</span></a>
+        </nav>
+      </section>
+    </main>
+
+  <script src="../../../../assets/js/courses.js"></script>
+  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/animations.js"></script>
+  <script src="../../animations.js"></script>
+</body>
+</html>
