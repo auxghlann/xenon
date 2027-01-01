@@ -21,8 +21,19 @@
 
         <h2 class="unit-subhead">1. The Three Additivity Rules</h2>
         <p>
-          Every numeric column in a fact table belongs to one of three aggregation families based on which dimensions allow safe summation with <code>SUM()</code>:
+          Every numeric column in a fact table belongs to one of three aggregation families based on whether it measures a <strong>flow</strong> (activity accumulated during a period), a <strong>balance/stock</strong> (level measured at one instant), or a <strong>rate/ratio</strong> (unit price or percentage):
         </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Three fact additivity families at a glance</caption>
+            <thead><tr><th>Family</th><th>What It Measures</th><th>Examples</th><th>Safe With SUM()?</th></tr></thead>
+            <tbody>
+              <tr><th>Additive</th><td>Flow events</td><td><code>net_sales_amt</code>, <code>sales_qty</code>, <code>discount_amt</code></td><td>Yes, across every dimension including time</td></tr>
+              <tr><th>Semi-Additive</th><td>Point-in-time balance</td><td><code>qty_on_hand</code>, <code>account_balance</code>, <code>headcount</code></td><td>Only across non-time dimensions on one date</td></tr>
+              <tr><th>Non-Additive</th><td>Ratio, percentage, or unit rate</td><td><code>gross_margin_pct</code>, <code>unit_price</code>, <code>temp_c</code></td><td>No; recompute from summed base components</td></tr>
+            </tbody>
+          </table>
+        </div>
 
         <figure class="diagram-figure">
           <div class="diagram-head">
@@ -90,14 +101,17 @@
 
         <h2 class="unit-subhead">2. Why Averaging Percentages Lies</h2>
         <p>
-          Percentages, ratios, and unit prices are <strong>non-additive facts</strong>. You can never sum them across any dimension, and averaging precomputed row percentages produces Simpson-style weighting errors whenever sales volumes differ.
+          Percentages, ratios, and unit prices are <strong>non-additive facts</strong>. You can never sum them across any dimension, and averaging precomputed row percentages creates <strong>volume-weighting errors</strong>: tiny $100 rows receive the same weight as huge $900 rows.
         </p>
         <p>
-          Compare two Northstar stores in SQL Server: Store 101 sold only $100 at a 50% margin, while Store 102 sold $900 at a 10% margin.
+          Compare two Northstar stores in SQL Server: Store 101 sold only $100 at a 50% margin, while Store 102 sold $900 at a 10% margin. Notice two SQL Server safeguards in the query below: multiplying by <code>100.0</code> avoids integer truncation, and <code>NULLIF(SUM(net_sales_amt), 0)</code> returns <code>NULL</code> instead of crashing if total sales ever equal zero.
         </p>
 
         <figure class="code-figure">
-          <figcaption>SQL Server · Wrong AVG(gross_margin_pct) vs. correct weighted margin</figcaption>
+          <div class="code-header">
+            <span class="code-label">SQL Server · Wrong AVG(gross_margin_pct) vs. correct weighted margin</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
           <pre><code class="lang-tsql">CREATE TABLE dbo.fct_store_margin (
     store_key        INT            NOT NULL PRIMARY KEY,
     net_sales_amt    DECIMAL(12, 2) NOT NULL,
@@ -117,6 +131,19 @@ SELECT
 FROM dbo.fct_store_margin;</code></pre>
         </figure>
 
+        <p>Compare the two methods step by step on <code>dbo.fct_store_margin</code> so you see why store sales volume drives the true combined margin:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Intermediate margin inputs before aggregation</caption>
+            <thead><tr><th>store_key</th><th>net_sales_amt</th><th>gross_profit_amt</th><th>gross_margin_pct</th><th>Weight in total sales</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td>100.00</td><td>50.00</td><td>50.00%</td><td>10% (<code>100 / 1000</code>)</td></tr>
+              <tr><td>102</td><td>900.00</td><td>90.00</td><td>10.00%</td><td>90% (<code>900 / 1000</code>)</td></tr>
+              <tr><td><strong>Combined</strong></td><td><strong>1000.00</strong></td><td><strong>140.00</strong></td><td><strong>14.00%</strong> (weighted)</td><td>100%</td></tr>
+            </tbody>
+          </table>
+        </div>
+
         <div class="table-wrapper">
           <table class="data-table">
             <thead>
@@ -126,7 +153,7 @@ FROM dbo.fct_store_margin;</code></pre>
               <tr>
                 <td><strong>30.00</strong></td>
                 <td><strong>14.00</strong></td>
-                <td>Total profit is <code>50 + 90 = 140.00</code> on <code>100 + 900 = 1000.00</code> sales (<code>14.00%</code>). Naive average overstates margin by 16 points.</td>
+                <td>Wrong: <code>(50 + 10) / 2 = 30.00%</code>. Right: total profit <code>50 + 90 = 140.00</code> divided by total sales <code>100 + 900 = 1000.00</code> equals <code>14.00%</code> (16 points lower).</td>
               </tr>
             </tbody>
           </table>
@@ -142,7 +169,10 @@ FROM dbo.fct_store_margin;</code></pre>
         </p>
 
         <figure class="code-figure">
-          <figcaption>SQL Server · Semi-additive Northstar daily inventory snapshot</figcaption>
+          <div class="code-header">
+            <span class="code-label">SQL Server · Semi-additive Northstar daily inventory snapshot</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
           <pre><code class="lang-tsql">CREATE TABLE dbo.fct_inventory_daily (
     date_key    INT NOT NULL,
     store_key   INT NOT NULL,
@@ -174,6 +204,21 @@ FROM (
     GROUP BY date_key
 ) AS daily_totals;</code></pre>
         </figure>
+
+        <p>Trace the inner subquery (<code>daily_totals</code>) first so you see why you must sum across stores <em>before</em> averaging across days:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Intermediate daily_totals subquery result</caption>
+            <thead><tr><th>date_key</th><th>Store 101</th><th>Store 102</th><th>day_total (chain stock)</th></tr></thead>
+            <tbody>
+              <tr><td>20260410</td><td>10</td><td>14</td><td><strong>24</strong></td></tr>
+              <tr><td>20260411</td><td>10</td><td>12</td><td><strong>22</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Running <code>AVG(qty_on_hand)</code> directly across all four raw rows would return <code>11.50</code> (average stock <em>per store</em>), not the true <strong>chain average</strong> of <code>23.00</code>. Compare all three aggregations:
+        </p>
 
         <div class="table-wrapper">
           <table class="data-table">
@@ -321,7 +366,9 @@ GROUP BY category;</div>
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>
-  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/core.js"></script>
+  <script src="../../../../assets/js/quiz.js"></script>
+  <script src="../../../../assets/js/lesson.js"></script>
   <script src="../../../../assets/js/labs.js"></script>
   <script src="../../labs.js"></script>
 </body>

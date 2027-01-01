@@ -95,7 +95,129 @@
 .unit-subhead {
   margin-block: var(--sp-10) var(--sp-4);
   padding-block-start: var(--sp-2);
-  scroll-margin-block-start: calc(var(--topbar-h) + 1.25rem);
+  scroll-margin-block-start: calc(var(--topbar-h) + var(--crumb-h) + 1rem);
+}
+
+/* ==================================================================
+ * Scroll-Gated Progressive Lesson Reveal (Scroll-Down to Uncover)
+ * ================================================================== */
+.lesson-step {
+  min-width: 0;
+}
+
+.lesson-step > h2.unit-subhead {
+  scroll-margin-block-start: calc(var(--topbar-h) + var(--crumb-h) + 1rem);
+}
+
+.lesson-step[hidden="until-found"] {
+  content-visibility: hidden;
+  display: block !important;
+  height: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+}
+
+.lesson-step.is-entering {
+  opacity: 0;
+  translate: 0 24px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .lesson-step.is-revealed {
+    transition:
+      opacity 0.42s ease,
+      translate 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .scroll-cue-chevron {
+    animation: scroll-cue-bob 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes scroll-cue-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 5px; }
+}
+
+.scroll-cue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  margin-block: var(--sp-10) var(--sp-4);
+  padding: var(--sp-7) var(--sp-4) var(--sp-5);
+  border: 0;
+  border-block-start: 1px dashed var(--border-default);
+  border-radius: 0;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg-canvas) 0%, transparent),
+    color-mix(in srgb, var(--accent-soft) 55%, var(--bg-canvas))
+  );
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-align: center;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.scroll-cue:hover {
+  color: var(--accent);
+  border-block-start-color: var(--accent-border);
+}
+
+.scroll-cue:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.scroll-cue-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.scroll-cue-dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  background-color: var(--border-default);
+  transition: background-color 0.2s ease, width 0.2s ease;
+}
+
+.scroll-cue-dot.is-done {
+  background-color: var(--accent);
+}
+
+.scroll-cue-dot.is-next {
+  width: 0.9rem;
+  background-color: var(--accent-border);
+}
+
+.scroll-cue-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: inherit;
+}
+
+.scroll-cue-chevron {
+  color: var(--accent);
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.scroll-cue.is-armed .scroll-cue-label {
+  color: var(--accent);
+}
+
+.scroll-cue[hidden] {
+  display: none !important;
 }
 
 /* ==================================================================

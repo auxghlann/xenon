@@ -24,9 +24,12 @@
           In dimensional modeling, <code>NULL</code> behaves completely differently depending on which kind of column holds it:
         </p>
         <ul>
-          <li><strong>Foreign key columns</strong>: <strong>Never allow <code>NULL</code>.</strong> Replace missing or inapplicable keys with explicit <strong>sentinel dimension rows</strong> such as <code>-1</code> ("Unknown") or <code>-2</code> ("No Promotion").</li>
+          <li><strong>Foreign key columns</strong>: <strong>Never allow <code>NULL</code>.</strong> Replace missing, inapplicable, or <strong>orphan keys</strong> (source IDs with no matching dimension row) with explicit <strong>sentinel dimension rows</strong> such as <code>-1</code> ("Unknown") or <code>-2</code> ("No Promotion").</li>
           <li><strong>Numeric measure columns</strong>: <strong>Allow <code>NULL</code> when unmeasured or inapplicable.</strong> Substituting <code>0</code> for a missing measurement falsely pulls averages downward.</li>
         </ul>
+        <p>
+          To see why foreign keys are so strict, remember SQL's <strong>three-valued logic</strong>: every comparison evaluates to <code>TRUE</code>, <code>FALSE</code>, or <code>UNKNOWN</code>. Comparing anything against <code>NULL</code> (even <code>NULL = NULL</code>) returns <code>UNKNOWN</code>, never <code>TRUE</code>.
+        </p>
 
         <div class="predict-box" data-predict>
           <div class="predict-kicker">Predict Before Checking</div>
@@ -93,7 +96,10 @@
         </figure>
 
         <figure class="code-figure">
-          <figcaption>SQL Server · Comparing NULL FK loss versus sentinel key -2 on Northstar</figcaption>
+          <div class="code-header">
+            <span class="code-label">SQL Server · Comparing NULL FK loss versus sentinel key -2 on Northstar</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
           <pre><code class="lang-tsql">CREATE TABLE dbo.dim_promotion (
     promo_key  INT         NOT NULL PRIMARY KEY,
     promo_name VARCHAR(50) NOT NULL
@@ -104,7 +110,35 @@ INSERT INTO dbo.dim_promotion VALUES
     (-1, 'Unknown'),
     (12, 'Spring 15% Off');
 
--- Compare clean sentinel-keyed fact table with INNER JOIN
+CREATE TABLE dbo.fct_sales_null_fk (
+    sale_id       INT            NOT NULL PRIMARY KEY,
+    promo_key     INT            NULL,
+    net_sales_amt DECIMAL(10, 2) NOT NULL
+);
+INSERT INTO dbo.fct_sales_null_fk VALUES
+    (1, NULL, 100.00),
+    (2,   12, 120.00),
+    (3, NULL, 140.00);
+
+CREATE TABLE dbo.fct_sales_sentinel (
+    sale_id       INT            NOT NULL PRIMARY KEY,
+    promo_key     INT            NOT NULL,
+    net_sales_amt DECIMAL(10, 2) NOT NULL
+);
+INSERT INTO dbo.fct_sales_sentinel VALUES
+    (1, -2, 100.00),
+    (2, 12, 120.00),
+    (3, -2, 140.00);
+
+-- Broken: NULL FK silently drops rows 1 and 3
+SELECT p.promo_name,
+       SUM(f.net_sales_amt) AS total_sales
+FROM dbo.fct_sales_null_fk AS f
+INNER JOIN dbo.dim_promotion AS p
+    ON f.promo_key = p.promo_key
+GROUP BY p.promo_name;
+
+-- Clean: sentinel key -2 keeps every row
 SELECT p.promo_name,
        SUM(f.net_sales_amt) AS total_sales
 FROM dbo.fct_sales_sentinel AS f
@@ -113,6 +147,19 @@ INNER JOIN dbo.dim_promotion AS p
 GROUP BY p.promo_name
 ORDER BY p.promo_name;</code></pre>
         </figure>
+
+        <p>Row-by-row <code>INNER JOIN</code> evaluation across the two versions shows exactly where the missing <code>$240.00</code> goes:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Intermediate join predicate evaluation</caption>
+            <thead><tr><th>sale_id</th><th>net_sales_amt</th><th>NULL FK test</th><th>Sentinel -2 test</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>100.00</td><td><code>NULL = p.promo_key</code> -> UNKNOWN (dropped)</td><td><code>-2 = -2</code> -> TRUE (kept)</td></tr>
+              <tr><td>2</td><td>120.00</td><td><code>12 = 12</code> -> TRUE (kept)</td><td><code>12 = 12</code> -> TRUE (kept)</td></tr>
+              <tr><td>3</td><td>140.00</td><td><code>NULL = p.promo_key</code> -> UNKNOWN (dropped)</td><td><code>-2 = -2</code> -> TRUE (kept)</td></tr>
+            </tbody>
+          </table>
+        </div>
 
         <div class="table-wrapper">
           <table class="data-table">
@@ -130,28 +177,41 @@ ORDER BY p.promo_name;</code></pre>
 
         <h2 class="unit-subhead">3. Numeric Measures: NULL vs. Zero</h2>
         <p>
-          Inside numeric measure columns, the rule flips completely. Use <code>0</code> only when the measured value is genuinely zero (for example, $0.00 discount on a full-price item). Use <code>NULL</code> when a reading is missing, unrecorded, or inapplicable so aggregate functions treat it honestly.
+          Inside numeric measure columns, the rule flips completely. Use <code>0</code> only when the measured value is genuinely zero (for example, <code>$0.00</code> discount on a full-price checkout item). Use <code>NULL</code> when a reading is missing, unrecorded, or inapplicable so aggregate functions treat it honestly.
         </p>
+
+        <p>Using the three sensor readings shown in the table below, compare how SQL aggregates behave when a missing temperature stays <code>NULL</code> versus when it is replaced with <code>0.0</code>:</p>
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">SQL Server · How aggregates treat NULL vs. substituted 0</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT COUNT(*)          AS total_readings,
+       COUNT(temp_c)     AS measured_readings,
+       SUM(temp_c)       AS sum_temp_c,
+       AVG(temp_c)       AS avg_temp_c
+FROM dbo.fct_cooler_readings;</code></pre>
+        </figure>
 
         <div class="table-wrapper">
           <table class="data-table">
             <thead>
-              <tr><th>Scenario (Northstar Cooler Sensor)</th><th>Row 1</th><th>Row 2</th><th>Row 3</th><th><code>AVG(temp_c)</code></th><th><code>SUM(temp_c)</code></th></tr>
+              <tr><th>Scenario (Northstar Cooler Sensor)</th><th>Readings</th><th><code>COUNT(*)</code></th><th><code>COUNT(temp_c)</code></th><th><code>AVG(temp_c)</code></th><th><code>SUM(temp_c)</code></th></tr>
             </thead>
             <tbody>
               <tr>
                 <td>Missing reading stored as <code>NULL</code></td>
-                <td>20.0</td>
-                <td>40.0</td>
-                <td><code>NULL</code></td>
+                <td>20.0, 40.0, <code>NULL</code></td>
+                <td>3</td>
+                <td>2</td>
                 <td><strong>30.00</strong> (ignores missing)</td>
                 <td>60.0</td>
               </tr>
               <tr>
                 <td>Missing reading replaced with <code>0</code></td>
-                <td>20.0</td>
-                <td>40.0</td>
-                <td><code>0.0</code></td>
+                <td>20.0, 40.0, <code>0.0</code></td>
+                <td>3</td>
+                <td>3</td>
                 <td><strong>20.00</strong> (skewed down)</td>
                 <td>60.0</td>
               </tr>
@@ -160,7 +220,7 @@ ORDER BY p.promo_name;</code></pre>
         </div>
 
         <p>
-          SQL aggregates (<code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>COUNT(col)</code>) automatically skip <code>NULL</code> values, preventing missing data from disguising itself as a zero measurement.
+          SQL aggregates (<code>AVG</code>, <code>MIN</code>, <code>MAX</code>, and <code>COUNT(col)</code>) automatically skip <code>NULL</code> values, preventing missing data from disguising itself as a zero measurement. Only <code>COUNT(*)</code> counts every row regardless of <code>NULL</code>s.
         </p>
 
         <details class="disclosure is-go-deeper">
@@ -183,7 +243,7 @@ ORDER BY p.promo_name;</code></pre>
         <div class="callout callout-take">
           <span class="callout-title">Practical Take: Protect Every Join in ETL</span>
           <p>
-            Wrap dimension lookups during staging loads with <code>COALESCE(d.promo_key, -1)</code> (or <code>-2</code> when legitimately inapplicable), declare every fact foreign key <code>NOT NULL</code>, and reserve <code>NULL</code> strictly for genuinely missing numeric measures.
+            Wrap dimension lookups during staging loads with <code>COALESCE(d.promo_key, -1)</code> (<code>COALESCE</code> returns the first non-<code>NULL</code> argument, falling back to <code>-1</code> when no dimension match exists, or <code>-2</code> when legitimately inapplicable), declare every fact foreign key <code>NOT NULL</code>, and reserve <code>NULL</code> strictly for genuinely missing numeric measures.
           </p>
         </div>
 
@@ -274,6 +334,8 @@ FROM stg.bike_orders AS s
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>
-  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/core.js"></script>
+  <script src="../../../../assets/js/quiz.js"></script>
+  <script src="../../../../assets/js/lesson.js"></script>
 </body>
 </html>

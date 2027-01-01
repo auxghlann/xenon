@@ -24,11 +24,14 @@
           A <strong>degenerate dimension</strong> is an operational control number (such as a receipt number, order ID, or invoice number) stored directly on the fact table row with no separate dimension table behind it.
         </p>
         <p>
-          In Northstar's <code>dbo.fct_retail_sales</code>, <code>pos_receipt_num</code> groups multiple scanned lines from the same checkout trip. Creating a separate <code>dim_receipt</code> table that holds nothing except the receipt string would waste storage and add a pointless join.
+          In Northstar's <code>dbo.fct_retail_sales</code>, <code>pos_receipt_num</code> groups multiple scanned lines from the same checkout trip. Creating a separate <code>dim_receipt</code> table that holds nothing except the receipt string would waste storage and add a pointless join. (If you ever capture extra receipt-level descriptors like cashier or payment method, put those in their own small dimensions and keep only the bare receipt number on the fact row.)
         </p>
 
         <figure class="code-figure">
-          <figcaption>SQL Server · Computing basket count and average basket value with a degenerate dimension</figcaption>
+          <div class="code-header">
+            <span class="code-label">SQL Server · Computing basket count and average basket value with a degenerate dimension</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
           <pre><code class="lang-tsql">SELECT store_key,
        COUNT(DISTINCT pos_receipt_num) AS basket_count,
        SUM(net_sales_amt)              AS total_net_sales,
@@ -52,7 +55,7 @@ ORDER BY store_key;</code></pre>
         </div>
 
         <p>
-          Keeping <code>pos_receipt_num</code> on the fact row unlocks <strong>basket counts</strong> (<code>COUNT(DISTINCT pos_receipt_num)</code>), market-basket analysis ("which products appear on the same receipt?"), and quick lookups back to source POS tickets without joining another table.
+          Notice why <code>DISTINCT</code> is mandatory here: Store 101 has <strong>3</strong> line-item rows (<code>R-10421</code> appears twice, <code>R-10422</code> once). Running plain <code>COUNT(pos_receipt_num)</code> returns <code>3</code> (line count), whereas <code>COUNT(DISTINCT pos_receipt_num)</code> returns the true <strong>basket count</strong> of <code>2</code>, unlocking market-basket analysis and quick lookups back to source POS tickets without joining another table.
         </p>
 
         <h2 class="unit-subhead">2. Two Types of Factless Fact Tables</h2>
@@ -79,6 +82,19 @@ ORDER BY store_key;</code></pre>
           </table>
         </div>
 
+        <p>Notice what both tables have in common: every column is a foreign key (zero price, quantity, or revenue columns):</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Sample rows: dbo.fct_store_promo_scan (event-tracking)</caption>
+            <thead><tr><th>date_key</th><th>store_key</th><th>customer_key</th><th>promo_key</th></tr></thead>
+            <tbody>
+              <tr><td>20260410</td><td>101</td><td>9001</td><td>12</td></tr>
+              <tr><td>20260410</td><td>102</td><td>9003</td><td>12</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
         <div class="predict-box" data-predict>
           <div class="predict-kicker">Predict Before Checking</div>
           <p class="predict-prompt"><strong>Oakridge Cinema</strong> logs every ticket sold in <code>dbo.fct_showtime_sales</code> (transaction fact). Management asks: "Which scheduled movies on Friday sold <em>zero</em> tickets?" Why can <code>dbo.fct_showtime_sales</code> alone never answer that question?</p>
@@ -92,11 +108,17 @@ ORDER BY store_key;</code></pre>
 
         <h2 class="unit-subhead">3. Coverage Tables and Finding What Did Not Happen</h2>
         <p>
-          Transaction fact tables are blind to non-events. When Northstar puts four products on Spring promotion (<code>promo_key = 12</code>) on April 10, 2026, only two of them appear in <code>dbo.fct_retail_sales</code>. To identify the two promoted products that sat untouched on shelves, pair <code>dbo.fct_promo_coverage</code> with <code>NOT EXISTS</code>.
+          Transaction fact tables are blind to non-events. When Northstar puts four products on Spring promotion (<code>promo_key = 12</code>) on April 10, 2026, only two of them appear in <code>dbo.fct_retail_sales</code>.
+        </p>
+        <p>
+          To identify the two promoted products that sat untouched on shelves, pair <code>dbo.fct_promo_coverage</code> with a <strong>correlated subquery</strong> inside <code>WHERE NOT EXISTS</code> (meaning SQL checks each candidate row <code>c</code> one by one against <code>dbo.fct_retail_sales</code>). The <code>SELECT 1</code> inside the subquery simply tests whether at least one matching row exists; its actual column value is ignored.
         </p>
 
         <figure class="code-figure">
-          <figcaption>SQL Server · Creating dbo.fct_promo_coverage and finding zero-sale promoted products</figcaption>
+          <div class="code-header">
+            <span class="code-label">SQL Server · Creating dbo.fct_promo_coverage and finding zero-sale promoted products</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
           <pre><code class="lang-tsql">CREATE TABLE dbo.fct_promo_coverage (
     date_key    INT NOT NULL,
     store_key   INT NOT NULL,
@@ -154,7 +176,10 @@ ORDER BY c.store_key, c.product_key;</code></pre>
         </div>
 
         <p>
-          Using <code>NOT EXISTS</code> also avoids subtle <code>NULL</code> pitfalls compared to <code>NOT IN</code>, and lets SQL Server short-circuit as soon as a single matching sales row is found.
+          Prefer <code>NOT EXISTS</code> over <code>NOT IN</code> for this anti-join pattern. If a <code>NOT IN</code> subquery returns even a single <code>NULL</code>, SQL evaluates every comparison as <code>UNKNOWN</code> (neither <code>TRUE</code> nor <code>FALSE</code>) and silently returns zero rows.
+        </p>
+        <p>
+          By contrast, <code>NOT EXISTS</code> handles <code>NULL</code> safely and stops scanning as soon as one matching sale is found. (A <code>LEFT JOIN ... WHERE s.date_key IS NULL</code> produces the same output if your team prefers join syntax.)
         </p>
 
         <details class="disclosure is-go-deeper">
@@ -243,6 +268,8 @@ ORDER BY c.store_key, c.product_key;</code></pre>
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>
-  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/core.js"></script>
+  <script src="../../../../assets/js/quiz.js"></script>
+  <script src="../../../../assets/js/lesson.js"></script>
 </body>
 </html>

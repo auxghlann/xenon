@@ -71,8 +71,19 @@
         </figure>
 
         <p>
-          A <strong>business process</strong> is a measurable operational activity (such as taking a checkout receipt, shipping an order, or billing a subscription). The <strong>grain</strong> states in one plain sentence exactly what a single row in the fact table represents.
+          A <strong>business process</strong> is a measurable operational activity (such as taking a checkout receipt, shipping an order, or billing a subscription). The <strong>grain</strong> states in one plain sentence what a single row in the fact table represents, starting at the <strong>atomic</strong> level (the finest detail captured before any summing or grouping).
         </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Valid event-based processes vs. vague non-process labels</caption>
+            <thead><tr><th>Avoid (Department or Report)</th><th>Use (Business Process Event)</th></tr></thead>
+            <tbody>
+              <tr><td>"Finance department data"</td><td>Customer invoice billing (or POS checkout)</td></tr>
+              <tr><td>"Executive KPI dashboard"</td><td>Warehouse order shipment</td></tr>
+              <tr><td>"All store reporting"</td><td>Daily closing inventory snapshot</td></tr>
+            </tbody>
+          </table>
+        </div>
 
         <div class="predict-box" data-predict>
           <div class="predict-kicker">Predict Before Checking</div>
@@ -128,17 +139,32 @@
         </div>
 
         <p>
-          Notice how strictly Step 2 protects Step 4: you would never store a whole-receipt tax total on every line item if it is not allocated down to the line, because summing across lines would count that receipt total multiple times.
+          Notice how strictly Step 2 protects Step 4: never repeat a receipt-wide tax total on every individual line item. Look at what happens if receipt <code>5001</code> had a <code>$6.00</code> total tax copied onto both scanned lines:
         </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Why mixing receipt-level tax onto line-item rows inflates totals</caption>
+            <thead><tr><th>receipt_id</th><th>line_num</th><th>net_sales_amt</th><th>receipt_tax (Wrong)</th></tr></thead>
+            <tbody>
+              <tr><td>5001</td><td>1</td><td>52.00</td><td>6.00</td></tr>
+              <tr><td>5001</td><td>2</td><td>16.00</td><td>6.00</td></tr>
+              <tr><td><strong>SUM()</strong></td><td>2 lines</td><td><strong>68.00</strong> (true)</td><td><strong>12.00</strong> (2x real tax)</td></tr>
+            </tbody>
+          </table>
+        </div>
 
         <h2 class="unit-subhead">3. Translating the Contract into SQL Server DDL</h2>
         <p>
-          With the contract agreed upon, writing the physical tables in SQL Server is straightforward. Dimensions are created first so the fact table can enforce foreign-key relationships cleanly:
+          With the contract agreed upon, writing the physical tables in SQL Server is straightforward. Dimensions are created <strong>first</strong> so the fact table's <strong>foreign key constraints</strong> (<code>FOREIGN KEY ... REFERENCES</code>) can point to existing primary keys cleanly.
+        </p>
+        <p>
+          Notice two details in the DDL below: <code>DECIMAL(12, 2)</code> avoids floating-point rounding drift on money, and <code>PRIMARY KEY (receipt_id, line_num)</code> creates a <strong>composite primary key</strong> that enforces the single line-item grain.
         </p>
 
         <figure class="code-figure">
           <div class="code-header">
             <span class="code-label">SQL Server · Northstar POS Star Schema DDL</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
           </div>
           <pre><code class="lang-tsql">CREATE TABLE dbo.dim_date (
     date_key       INT          NOT NULL PRIMARY KEY,
@@ -185,27 +211,31 @@ CREATE TABLE dbo.fct_retail_sales (
 );</code></pre>
         </figure>
 
-        <p>Sample rows confirming the grain contract (<code>receipt_id = 5001</code> has two distinct line items, and <code>net_sales_amt = gross_sales_amt - discount_amt</code> on every row):</p>
+        <p>In the fact table, <code>ext_cost_amt</code> means <em>extended cost</em> (quantity multiplied by unit cost for that line). Sample rows below confirm the grain contract: <code>receipt_id = 5001</code> has two distinct line items, and <code>net_sales_amt = gross_sales_amt - discount_amt</code> on every row.</p>
         <div class="table-wrapper">
           <table class="data-table">
             <caption>Verified sample rows in dbo.fct_retail_sales</caption>
-            <thead><tr><th>receipt_id</th><th>line_num</th><th>date_key</th><th>product_key</th><th>store_key</th><th>units_sold</th><th>gross_sales_amt</th><th>discount_amt</th><th>net_sales_amt</th></tr></thead>
+            <thead><tr><th>receipt_id</th><th>line_num</th><th>date_key</th><th>product_key</th><th>store_key</th><th>units_sold</th><th>gross_sales_amt</th><th>discount_amt</th><th>net_sales_amt</th><th>ext_cost_amt</th></tr></thead>
             <tbody>
-              <tr><td>5001</td><td>1</td><td>20261203</td><td>1</td><td>1</td><td>2</td><td>56.00</td><td>4.00</td><td>52.00</td></tr>
-              <tr><td>5001</td><td>2</td><td>20261203</td><td>2</td><td>1</td><td>1</td><td>16.00</td><td>0.00</td><td>16.00</td></tr>
-              <tr><td>5002</td><td>1</td><td>20261203</td><td>3</td><td>2</td><td>1</td><td>45.00</td><td>5.00</td><td>40.00</td></tr>
+              <tr><td>5001</td><td>1</td><td>20261203</td><td>1</td><td>1</td><td>2</td><td>56.00</td><td>4.00</td><td>52.00</td><td>30.00</td></tr>
+              <tr><td>5001</td><td>2</td><td>20261203</td><td>2</td><td>1</td><td>1</td><td>16.00</td><td>0.00</td><td>16.00</td><td>9.00</td></tr>
+              <tr><td>5002</td><td>1</td><td>20261203</td><td>3</td><td>2</td><td>1</td><td>45.00</td><td>5.00</td><td>40.00</td><td>27.00</td></tr>
             </tbody>
           </table>
         </div>
 
         <h2 class="unit-subhead">4. Two Common Myths About Dimensional Models</h2>
         <p>
-          Two misconceptions frequently lead teams to reject star schemas before building one:
+          Two misconceptions frequently lead teams to reject star schemas before building one. Separating myth from reality helps you defend the design during reviews:
         </p>
-        <ul>
-          <li><strong>Myth 1: "Dimensional models are only for pre-aggregated summary tables."</strong> Reality: Always start at the most detailed, <strong>atomic grain</strong> available. Atomic rows answer unexpected drill-down questions tomorrow, while summary tables can always be rolled up from atomic rows later. Lost detail cannot be rebuilt from a summary.</li>
-          <li><strong>Myth 2: "Each department gets a disconnected silo."</strong> Reality: Separate business processes (POS sales, online orders, warehouse inventory) stay in separate fact tables, yet they share standardized <strong>conformed dimensions</strong> such as <code>dim_date</code> and <code>dim_product</code>. That shared vocabulary lets teams integrate metrics across departments cleanly (covered in depth in Module 5).</li>
-        </ul>
+        <h3>Myth 1: "Dimensional models are only for pre-aggregated summary tables."</h3>
+        <p>
+          Reality: Always start at the most detailed, <strong>atomic grain</strong> available. Atomic line-item rows roll up effortlessly into daily store totals, monthly brand totals, or unexpected drill-down slices tomorrow. Lost detail cannot be rebuilt once you discard it into a summary table.
+        </p>
+        <h3>Myth 2: "Each department gets a disconnected silo."</h3>
+        <p>
+          Reality: Separate business processes (POS checkout, online orders, warehouse inventory) live in separate fact tables, yet they share standardized <strong>conformed dimensions</strong> such as <code>dim_date</code> and <code>dim_product</code>. Sharing the exact same product and calendar definitions lets finance, operations, and merchandising compare metrics cleanly (covered in depth in Module 5).
+        </p>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: Name fact tables after events, not departments</summary>
@@ -239,6 +269,7 @@ CREATE TABLE dbo.fct_retail_sales (
                 <li><strong>Grain</strong>: A one-sentence declaration defining exactly what a single row in a fact table represents.</li>
                 <li><strong>Atomic grain</strong>: The lowest level of detail captured by a source business process before any summarization or roll-up.</li>
                 <li><strong>Design contract</strong>: The documented four-step agreement connecting process, grain, dimensions, and facts before building physical tables.</li>
+                <li><strong>Composite primary key</strong>: A primary key combining two or more columns (such as <code>receipt_id</code> and <code>line_num</code>) to enforce unique row grain.</li>
                 <li><strong>Conformed dimension</strong>: A standardized dimension shared across multiple fact tables so metrics integrate consistently across business processes.</li>
               </ul>
             </div>
@@ -291,6 +322,8 @@ CREATE TABLE dbo.fct_retail_sales (
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>
-  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/core.js"></script>
+  <script src="../../../../assets/js/quiz.js"></script>
+  <script src="../../../../assets/js/lesson.js"></script>
 </body>
 </html>

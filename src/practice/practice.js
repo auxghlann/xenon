@@ -30,22 +30,14 @@
   };
 
   function loadSolved() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return {};
-      const parsed = JSON.parse(raw);
-      return parsed && typeof parsed.solved === "object" && parsed.solved ? parsed.solved : {};
-    } catch {
-      return {};
-    }
+    const parsed = LM.loadJson(STORAGE_KEY, null);
+    return parsed && typeof parsed.solved === "object" && parsed.solved ? parsed.solved : {};
   }
 
   let solvedMap = loadSolved();
 
   function saveSolved() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ solved: solvedMap }));
-    } catch { /* ignore */ }
+    LM.saveJson(STORAGE_KEY, { solved: solvedMap });
   }
 
   function activeRuleCount() {

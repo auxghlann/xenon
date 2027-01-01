@@ -72,6 +72,10 @@
           </table>
         </div>
 
+        <p>
+          Notice two helpful key conventions in those tables. First, <code>product_key</code> and <code>store_key</code> are <strong>surrogate keys</strong>: clean, warehouse-generated integers (<code>1</code>, <code>2</code>, <code>3</code>) that keep joins fast and protect the warehouse if a source system ever renumbers <code>sku_code</code>. Second, <code>date_key</code> stores the calendar date as an integer <strong>smart key</strong> (<code>20261203</code> for December 3, 2026) so joins stay compact and date filters sort in chronological order automatically.
+        </p>
+
         <figure class="diagram-figure">
           <div class="diagram-head">
             <span class="diagram-title">Figure 1.2 · Facts feed SUM(), dimensions feed WHERE and GROUP BY</span>
@@ -124,6 +128,7 @@
         <figure class="code-figure">
           <div class="code-header">
             <span class="code-label">SQL Server · Facts aggregated, dimensions filtered and grouped</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
           </div>
           <pre><code class="lang-tsql">SELECT s.region,
        p.dept_name,
@@ -137,6 +142,22 @@ GROUP BY s.region, p.dept_name
 ORDER BY net_sales DESC;</code></pre>
         </figure>
 
+        <p>Before grouping, SQL joins all five sales rows to their region and department labels, then applies the <code>WHERE</code> filter row by row:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Intermediate join and WHERE filter trace</caption>
+            <thead><tr><th>receipt_id</th><th>ln</th><th>region</th><th>dept_name</th><th>units_sold</th><th>net_sales_amt</th><th>Pass WHERE?</th></tr></thead>
+            <tbody>
+              <tr><td>5001</td><td>1</td><td>Pacific</td><td>Outdoor</td><td>2</td><td>52.00</td><td>Kept</td></tr>
+              <tr><td>5001</td><td>2</td><td>Pacific</td><td>Grocery</td><td>1</td><td>16.00</td><td>Kept</td></tr>
+              <tr><td>5002</td><td>1</td><td>Midwest</td><td>Home</td><td>1</td><td>40.00</td><td>Dropped (Home)</td></tr>
+              <tr><td>5003</td><td>1</td><td>Pacific</td><td>Outdoor</td><td>1</td><td>65.00</td><td>Kept</td></tr>
+              <tr><td>5004</td><td>1</td><td>South</td><td>Grocery</td><td>3</td><td>45.00</td><td>Kept</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Grouping the four kept rows by <code>(region, dept_name)</code> merges the two Pacific Outdoor lines (<code>52.00 + 65.00 = 117.00</code>) and returns three summary rows:</p>
         <div class="table-wrapper">
           <table class="data-table">
             <caption>Result: Outdoor and Grocery sales by region</caption>
@@ -158,7 +179,7 @@ ORDER BY net_sales DESC;</code></pre>
           <p class="predict-prompt">
             Oakwood Property Management is modeling monthly apartment rent collections. Its source table stores the columns below. Which column belongs in a <strong>dimension</strong> table even though it is stored as an integer?
           </p>
-          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+          <div class="table-wrapper quiz-table-wrap">
             <table class="data-table quiz-data-table">
               <caption>source_leases (Oakwood Property Management)</caption>
               <thead><tr><th>lease_id</th><th>zip_code</th><th>rent_paid</th><th>late_fee</th><th>utility_charge</th></tr></thead>
@@ -226,13 +247,13 @@ ORDER BY net_sales DESC;</code></pre>
                 <th><code>store_sqft</code></th>
                 <td data-label="Type"><code>INT</code></td>
                 <td data-label="Home">Dimension (usually)</td>
-                <td data-label="Why">Fixed property of the store; summing it per sales line explodes total square footage.</td>
+                <td data-label="Why">Fixed property of the store; summing two sales at an 18,500 sqft store would falsely report 37,000 sqft.</td>
               </tr>
               <tr>
                 <th><code>unit_price</code></th>
                 <td data-label="Type"><code>DECIMAL</code></td>
                 <td data-label="Home">Depends on role</td>
-                <td data-label="Why">Catalog list price belongs in <code>dim_product</code>; price actually paid at checkout is a non-additive fact (covered in Module 2).</td>
+                <td data-label="Why">Catalog list price belongs in <code>dim_product</code>; price actually paid at checkout is a <strong>non-additive fact</strong> (cannot be summed meaningfully across lines, covered in Module 2).</td>
               </tr>
             </tbody>
           </table>
@@ -270,6 +291,7 @@ ORDER BY net_sales DESC;</code></pre>
                 <li><strong>Dimension table</strong>: A wide, shorter table holding descriptive text and attributes used to filter, group, and label analytical queries.</li>
                 <li><strong>Foreign key</strong>: A column in a fact table whose values match the primary key of a related dimension table.</li>
                 <li><strong>Surrogate key</strong>: A warehouse-generated integer identifier (such as <code>product_key</code>) that decouples analytical joins from source system keys.</li>
+                <li><strong>Smart key</strong>: A human-readable integer key (such as <code>20261203</code> for December 3, 2026) used for date dimensions so joins stay compact and sort chronologically.</li>
                 <li><strong>Categorical numeric attribute</strong>: A value stored as a number (such as <code>postal_code</code> or <code>status_code</code>) that labels or groups rows instead of measuring an event.</li>
               </ul>
             </div>
@@ -326,6 +348,8 @@ Use <code>room_type</code> inside <button type="button" class="fill-slot" data-b
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>
-  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/core.js"></script>
+  <script src="../../../../assets/js/quiz.js"></script>
+  <script src="../../../../assets/js/lesson.js"></script>
 </body>
 </html>
