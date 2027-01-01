@@ -235,47 +235,4 @@
     classes: { "fde2-verdict": "cls" }
   });
 
-  /* FDE Lab 2B: Lifecycle Incident & Undercurrent Triage Simulator */
-  registerLookupLab("fde-ch2-undercurrent-triage", {
-    btnAttr: "fde2-inc",
-    initial: "stale_report",
-    cases: {
-      stale_report: {
-        stage: "Ingestion & Transformation -> Serving (BI)",
-        undercurrent: "DataOps (Observability & Monitoring + Incident Response)",
-        root: "Silent pipeline failure went undetected for two weeks because there were no automated freshness alerts, statistical process controls (SPC), or Data Observability Driven Development (DODD) checks.",
-        fix: "Instrument pipeline observability and monitoring first (freshness SLAs, row-count bounds, alerting) so data engineers detect and resolve failures proactively before business stakeholders spot stale reports."
-      },
-      cron_overlap: {
-        stage: "Ingestion -> Transformation",
-        undercurrent: "Orchestration & DataOps (Automation)",
-        root: "Time-only cron schedules have zero awareness of upstream job completion. When an upstream extract ran long, the downstream transform fired on incomplete data.",
-        fix: "Migrate time-based cron scripts to a DAG-based orchestrator (such as Airflow, Prefect, or Dagster) that triggers downstream tasks strictly on upstream dependency completion, backed by CI/CD DAG validation."
-      },
-      superuser_leak: {
-        stage: "Cross-Lifecycle (Storage & Serving)",
-        undercurrent: "Security (Principle of Least Privilege)",
-        root: "Granting blanket admin/superuser access to all analysts and engineers violates least privilege, turning a routine mistake or phished credential into a broad breach.",
-        fix: "Enforce role-based least privilege (only the minimum access needed for the required duration), encrypt sensitive fields at rest and in transit, mask PII, and cultivate security awareness across the team."
-      },
-      gdpr_delete: {
-        stage: "Storage & Transformation",
-        undercurrent: "Data Management (Data Lineage, Lifecycle Management & Privacy)",
-        root: "Write-once raw files in a data lake lacked lineage tracking and ACID deletion capability, making it impossible to locate and erase one customer's records cleanly under GDPR/CCPA.",
-        fix: "Track end-to-end data lineage to map every downstream copy of PII, and adopt transactional lake formats (such as Delta Lake or Iceberg) plus automated retention/deletion workflows."
-      },
-      metric_drift: {
-        stage: "Transformation -> Serving (BI & Self-Service)",
-        undercurrent: "Data Management (Business Metadata, Governance & Accountability)",
-        root: "Two departments defined 'active customer' differently (30-day vs. 90-day purchase window) because no business metadata catalog or accountable domain owner existed.",
-        fix: "Publish shared business metadata definitions in a data catalog, assign explicit data accountability for core entities (MDM golden records), and standardize shared business logic."
-      }
-    },
-    fields: {
-      "inc-stage": "stage",
-      "inc-undercurrent": "undercurrent",
-      "inc-root": "root",
-      "inc-fix": "fix"
-    }
-  });
 })();

@@ -48,7 +48,7 @@
           </table>
         </div>
         <p>
-          That sentence functions as a contract between data engineers and analysts. Every dimension key you add must be uniquely determined by that grain, and every query against the table assumes every row follows the exact same sentence.
+          That sentence functions as a contract between data engineers and analysts. Test any candidate grain sentence with one quick question: <strong>"If I hold all declared key columns fixed, can two rows ever exist?"</strong> If the answer is yes, the grain is still too vague and needs another identifying column.
         </p>
 
         <h2 class="unit-subhead">2. Atomic Grain vs. Summary Grain</h2>
@@ -63,7 +63,7 @@
           <div class="diagram-canvas">
             <svg class="diagram-svg" viewBox="0 0 760 210" role="img" aria-labelledby="svg-t-21 svg-d-21">
               <title id="svg-t-21">Atomic grain compared with daily summary grain</title>
-              <desc id="svg-d-21">Three atomic receipt line-item rows on the left roll up into one daily store summary row on the right, showing that product and receipt detail are lost in the summary table.</desc>
+              <desc id="svg-d-21">Two atomic receipt line-item rows on the left (plus a detail summary note) roll up into one daily store summary row on the right, showing that product and receipt detail are lost in the summary table.</desc>
               <defs>
                 <marker id="arr-21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                   <path d="M 0 1 L 10 5 L 0 9 z" class="svg-arrow-accent"/>
@@ -107,7 +107,21 @@
         </figure>
 
         <p>
-          Always build the atomic fact table first. Once atomic rows sit in your warehouse, you can answer unexpected questions by SKU, coupon, or customer segment, and you can always generate summary tables downstream whenever dashboards need faster pre-aggregated reads.
+          Notice what happens in SQL when you roll atomic rows up to a daily summary table:
+        </p>
+        <figure class="code-figure">
+          <div class="code-header">
+            <span class="code-label">SQL Server · Rolling atomic lines up into a daily store summary</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
+          <pre><code class="lang-tsql">SELECT date_key,
+       store_key,
+       SUM(net_sales_amt) AS daily_net_sales
+FROM dbo.fct_retail_sales
+GROUP BY date_key, store_key;</code></pre>
+        </figure>
+        <p>
+          The rollup keeps <code>date_key</code>, <code>store_key</code>, and <code>daily_net_sales</code>, while discarding <code>product_key</code>, <code>pos_receipt_num</code>, and <code>promo_key</code>. Always build the atomic fact table first so you can answer unexpected questions by SKU, coupon, or customer segment, and create downstream summary tables only when dashboards genuinely need pre-aggregated speed.
         </p>
 
         <div class="predict-box" data-predict>
@@ -137,11 +151,14 @@
           A <strong>mixed-grain fact table</strong> holds rows representing two different levels of detail in the same table, such as individual receipt lines alongside daily rollup rows. SQL cannot infer semantic overlap between rows, so every naive aggregation silently double-counts revenue.
         </p>
         <p>
-          Look at what happens in Northstar when a summary row (<code>product_key = 0</code>) is inserted into the same table as atomic sales lines:
+          Look at what happens in Northstar when a summary row uses a dummy placeholder (<code>product_key = 0</code>) to squeeze into the same table as atomic sales lines:
         </p>
 
         <figure class="code-figure">
-          <figcaption>SQL Server · Broken mixed-grain table versus line-only filter</figcaption>
+          <div class="code-header">
+            <span class="code-label">SQL Server · Broken mixed-grain table versus line-only filter</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
           <pre><code class="lang-tsql">CREATE TABLE dbo.fct_sales_mixed (
     row_id        INT            NOT NULL PRIMARY KEY,
     row_type      VARCHAR(20)    NOT NULL,
@@ -184,7 +201,10 @@ FROM dbo.fct_sales_mixed;</code></pre>
         </div>
 
         <p>
-          Relying on every downstream analyst to remember <code>WHERE row_type = 'line'</code> fails the first time someone builds a new chart. The proper fix is physical separation: keep atomic rows in <code>dbo.fct_retail_sales</code> and store daily rollups in a separate summary table <code>dbo.fct_daily_store_sales</code>.
+          Because row 3 already equals row 1 plus row 2 (<code>25.00 + 47.50 = 72.50</code>), the naive <code>SUM()</code> adds <code>25.00 + 47.50 + 72.50 = 145.00</code>. Dummy placeholder keys like <code>product_key = 0</code> are a strong warning sign that a table is mixing two grains.
+        </p>
+        <p>
+          Relying on every downstream analyst to remember <code>WHERE row_type = 'line'</code> fails the first time someone builds a new chart. You have two clean fixes: store daily rollups in a separate physical table (<code>dbo.fct_daily_store_sales</code>), or expose them through a SQL view computed directly from the atomic table.
         </p>
 
         <details class="disclosure is-go-deeper">
@@ -194,7 +214,10 @@ FROM dbo.fct_sales_mixed;</code></pre>
               Treat every grain declaration as a testable constraint. If your grain is one line per receipt (<code>pos_receipt_num</code>, <code>pos_line_num</code>), run a duplicate-key check in your load pipeline before publishing data to dashboards.
             </p>
             <figure class="code-figure">
-              <figcaption>SQL Server · Automated grain uniqueness check</figcaption>
+              <div class="code-header">
+                <span class="code-label">SQL Server · Automated grain uniqueness check</span>
+                <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+              </div>
               <pre><code class="lang-tsql">SELECT pos_receipt_num, pos_line_num, COUNT(*) AS row_cnt
 FROM dbo.fct_retail_sales
 GROUP BY pos_receipt_num, pos_line_num
@@ -286,6 +309,8 @@ FROM dbo.fct_tool_sales
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>
-  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/core.js"></script>
+  <script src="../../../../assets/js/quiz.js"></script>
+  <script src="../../../../assets/js/lesson.js"></script>
 </body>
 </html>

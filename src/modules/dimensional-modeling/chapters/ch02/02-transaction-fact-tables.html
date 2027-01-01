@@ -27,18 +27,24 @@
           Every column in a transaction fact table plays one of three roles:
         </p>
         <ul>
-          <li><strong>Foreign keys to dimensions</strong>: Integer or surrogate keys linking each event to descriptive context (<code>date_key</code>, <code>store_key</code>, <code>product_key</code>, <code>customer_key</code>, <code>promo_key</code>).</li>
-          <li><strong>Degenerate identifiers</strong>: Operational transaction numbers kept directly on the row for grouping or auditing (<code>pos_receipt_num</code>, <code>pos_line_num</code>).</li>
-          <li><strong>Numeric measures</strong>: Additive quantities and extended dollar amounts captured at the event grain (<code>sales_qty</code>, <code>gross_sales_amt</code>, <code>discount_amt</code>, <code>net_sales_amt</code>, <code>cost_amt</code>).</li>
+          <li><strong>Foreign keys to dimensions</strong>: Integer <strong>surrogate keys</strong> linking each event to descriptive context (<code>date_key</code>, <code>store_key</code>, <code>product_key</code>, <code>customer_key</code>, <code>promo_key</code>).</li>
+          <li><strong>Degenerate identifiers</strong>: Operational transaction numbers kept directly on the row without their own lookup table, used for grouping or auditing (<code>pos_receipt_num</code>, <code>pos_line_num</code>).</li>
+          <li><strong>Numeric measures</strong>: Summable (<strong>additive</strong>) quantities and <strong>extended amounts</strong> (pre-multiplied line totals like quantity times unit price) captured at the event grain (<code>sales_qty</code>, <code>gross_sales_amt</code>, <code>discount_amt</code>, <code>net_sales_amt</code>, <code>cost_amt</code>).</li>
         </ul>
 
         <h2 class="unit-subhead">2. Northstar <code>dbo.fct_retail_sales</code> Schema and Sample Data</h2>
         <p>
           Northstar declares the grain of <code>dbo.fct_retail_sales</code> as: <strong>one row per individual product line scanned on a customer receipt</strong>. Its composite primary key (<code>pos_receipt_num</code>, <code>pos_line_num</code>) enforces that grain directly in SQL Server.
         </p>
+        <p>
+          The DDL below uses a SQL Server <code>PERSISTED</code> computed column for <code>gross_profit_amt</code>, which automatically calculates and stores <code>net_sales_amt - cost_amt</code> on every row. (In other warehouses without persisted computed columns, compute it inside your ETL transform or a reporting view.)
+        </p>
 
         <figure class="code-figure">
-          <figcaption>SQL Server · Creating and seeding Northstar dbo.fct_retail_sales</figcaption>
+          <div class="code-header">
+            <span class="code-label">SQL Server · Creating and seeding Northstar dbo.fct_retail_sales</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
           <pre><code class="lang-tsql">CREATE TABLE dbo.fct_retail_sales (
     date_key         INT            NOT NULL,
     store_key        INT            NOT NULL,
@@ -80,7 +86,7 @@ INSERT INTO dbo.fct_retail_sales (
               <tr><td>20260410</td><td>101</td><td>503</td><td>R-10422</td><td>1</td><td>3</td><td>90.00</td><td>0.00</td><td>90.00</td><td>54.00</td><td>36.00</td></tr>
               <tr><td>20260410</td><td>102</td><td>501</td><td>R-20810</td><td>1</td><td>1</td><td>20.00</td><td>4.00</td><td>16.00</td><td>11.00</td><td>5.00</td></tr>
               <tr><td>20260411</td><td>102</td><td>504</td><td>R-20815</td><td>1</td><td>2</td><td>150.00</td><td>0.00</td><td>150.00</td><td>90.00</td><td>60.00</td></tr>
-              <tr><td colspan="11" style="text-align:center; color: var(--fg-muted);">...</td></tr>
+              <tr><td colspan="11" style="text-align:center; color: var(--text-muted);">...</td></tr>
             </tbody>
           </table>
         </div>
@@ -113,7 +119,10 @@ INSERT INTO dbo.fct_retail_sales (
         </p>
 
         <figure class="code-figure">
-          <figcaption>SQL Server · Aggregating Northstar transaction facts by store</figcaption>
+          <div class="code-header">
+            <span class="code-label">SQL Server · Aggregating Northstar transaction facts by store</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
+          </div>
           <pre><code class="lang-tsql">SELECT store_key,
        COUNT(DISTINCT pos_receipt_num) AS receipts,
        SUM(sales_qty)                  AS units_sold,
@@ -125,6 +134,18 @@ FROM dbo.fct_retail_sales
 GROUP BY store_key
 ORDER BY store_key;</code></pre>
         </figure>
+
+        <p>Before aggregating, notice how SQL buckets the five lines by <code>store_key</code> and deduplicates receipt numbers for <code>COUNT(DISTINCT pos_receipt_num)</code>:</p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Intermediate store grouping trace</caption>
+            <thead><tr><th>store_key</th><th>Rows in group</th><th>Distinct receipts</th><th>qty values</th><th>net_sales values</th></tr></thead>
+            <tbody>
+              <tr><td>101</td><td><code>R-10421</code> (ln 1, 2), <code>R-10422</code> (ln 1)</td><td>2 (<code>R-10421</code>, <code>R-10422</code>)</td><td>2 + 1 + 3 = 6</td><td>40 + 50 + 90 = 180.00</td></tr>
+              <tr><td>102</td><td><code>R-20810</code> (ln 1), <code>R-20815</code> (ln 1)</td><td>2 (<code>R-20810</code>, <code>R-20815</code>)</td><td>1 + 2 = 3</td><td>16 + 150 = 166.00</td></tr>
+            </tbody>
+          </table>
+        </div>
 
         <div class="table-wrapper">
           <table class="data-table">
@@ -140,8 +161,23 @@ ORDER BY store_key;</code></pre>
         </div>
 
         <p>
-          Check the math row by row: Store 101 sold 3 lines across 2 receipts (<code>R-10421</code> had 2 lines, <code>R-10422</code> had 1), yielding <code>190.00 - 10.00 = 180.00</code> net sales and <code>18.00 + 18.00 + 36.00 = 72.00</code> gross profit. Store 102 yields <code>170.00 - 4.00 = 166.00</code> net sales and <code>5.00 + 60.00 = 65.00</code> gross profit.
+          Check the math row by row: Store 101 sold 3 lines across 2 distinct receipts (so <code>COUNT(DISTINCT)</code> returns 2, not 3), yielding <code>190.00 - 10.00 = 180.00</code> net sales and <code>18.00 + 18.00 + 36.00 = 72.00</code> gross profit. Store 102 yields <code>170.00 - 4.00 = 166.00</code> net sales and <code>5.00 + 60.00 = 65.00</code> gross profit.
         </p>
+
+        <p>
+          One final rule before moving on: keep <strong>sign conventions</strong> explicit when returns occur. When Northstar records returns as negative amounts inside the same table, a plain <code>SUM()</code> automatically computes net revenue:
+        </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Sign convention example: sale and return netting cleanly</caption>
+            <thead><tr><th>event_type</th><th>pos_receipt_num</th><th>sales_qty</th><th>net_sales_amt</th></tr></thead>
+            <tbody>
+              <tr><td>Purchase</td><td>R-30110</td><td>1</td><td>50.00</td></tr>
+              <tr><td>Return</td><td>R-30198</td><td>-1</td><td>-50.00</td></tr>
+              <tr><td><strong>SUM()</strong></td><td>Net effect</td><td><strong>0</strong></td><td><strong>0.00</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
 
         <details class="disclosure is-go-deeper">
           <summary>Go deeper: Surrogate key vs. composite primary key on fact tables</summary>
@@ -231,6 +267,8 @@ ORDER BY store_key;</code></pre>
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>
-  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/core.js"></script>
+  <script src="../../../../assets/js/quiz.js"></script>
+  <script src="../../../../assets/js/lesson.js"></script>
 </body>
 </html>

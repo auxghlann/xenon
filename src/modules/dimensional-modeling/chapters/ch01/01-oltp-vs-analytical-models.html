@@ -24,10 +24,10 @@
           An <strong>OLTP</strong> (Online Transaction Processing) database runs live business software such as checkout registers, inventory updates, and online carts. Its top priority is recording thousands of small, concurrent transactions accurately without losing or contradicting data.
         </p>
         <p>
-          To protect write speed and prevent duplicates, operational architects organize tables in <strong>Third Normal Form (3NF)</strong>. Normalization splits each concept into its own lookup table so a single fact, like a brand's department name, is stored in exactly one row. Updating that name avoids an <strong>update anomaly</strong>, where half your rows show the old name and half show the new one.
+          To protect write speed and prevent duplicates, operational architects organize tables in <strong>Third Normal Form (3NF)</strong>. Normalization splits each concept into its own lookup table so a single attribute, like a brand's department name, lives in exactly one row. That design prevents an <strong>update anomaly</strong>: if Northstar renames <code>'Outdoor'</code> to <code>'Camp &amp; Trail'</code>, one row updates instead of millions of sales lines where half might keep the old name and half show the new one.
         </p>
         <p>
-          Here is a compact preview of four normalized point-of-sale tables inside <strong>Northstar Retail &amp; Subscriptions</strong>:
+          Each table identifies its rows with a unique <strong>primary key</strong> (such as <code>sku_id</code>) and links to other tables using a <strong>foreign key</strong> (such as <code>brand_id</code> pointing to <code>dbo.brand_lookup</code>). Here is a compact preview of four separate point-of-sale tables inside <strong>Northstar Retail &amp; Subscriptions</strong>:
         </p>
 
         <div class="table-wrapper">
@@ -61,29 +61,43 @@
 
         <div class="table-wrapper">
           <table class="data-table">
-            <caption>dbo.sku_catalog and dbo.brand_lookup</caption>
-            <thead><tr><th>sku_id</th><th>sku_name</th><th>brand_id</th><th>package_size</th><th>brand_name</th><th>dept_name</th></tr></thead>
+            <caption>dbo.sku_catalog (stores only brand_id, not brand text)</caption>
+            <thead><tr><th>sku_id</th><th>sku_name</th><th>brand_id</th><th>package_size</th></tr></thead>
             <tbody>
-              <tr><td>101</td><td>Insulated Bottle 24oz</td><td>10</td><td>1 ct</td><td>TrailPeak</td><td>Outdoor</td></tr>
-              <tr><td>102</td><td>Whole Bean Roast 12oz</td><td>11</td><td>12 oz</td><td>PureBean</td><td>Grocery</td></tr>
-              <tr><td>103</td><td>Cotton Throw Blanket</td><td>12</td><td>1 ct</td><td>HomeLoom</td><td>Home</td></tr>
-              <tr><td>104</td><td>Trailhead Daypack 20L</td><td>10</td><td>1 ct</td><td>TrailPeak</td><td>Outdoor</td></tr>
-              <tr><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+              <tr><td>101</td><td>Insulated Bottle 24oz</td><td>10</td><td>1 ct</td></tr>
+              <tr><td>102</td><td>Whole Bean Roast 12oz</td><td>11</td><td>12 oz</td></tr>
+              <tr><td>103</td><td>Cotton Throw Blanket</td><td>12</td><td>1 ct</td></tr>
+              <tr><td>104</td><td>Trailhead Daypack 20L</td><td>10</td><td>1 ct</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>dbo.brand_lookup (1 row per brand)</caption>
+            <thead><tr><th>brand_id</th><th>brand_name</th><th>dept_name</th></tr></thead>
+            <tbody>
+              <tr><td>10</td><td>TrailPeak</td><td>Outdoor</td></tr>
+              <tr><td>11</td><td>PureBean</td><td>Grocery</td></tr>
+              <tr><td>12</td><td>HomeLoom</td><td>Home</td></tr>
+              <tr><td>...</td><td>...</td><td>...</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          In the real OLTP database, <code>sku_catalog</code> holds only <code>brand_id</code> and links to a separate <code>brand_lookup</code> table for <code>brand_name</code> and <code>dept_name</code>. That layout works well when a register inserts one receipt in milliseconds.
+          Notice how <code>dept_name</code> sits three hops away from <code>pos_receipts</code>: you must link receipts to items, items to SKUs, and SKUs to brands. That layout works well when a register inserts one receipt in milliseconds because it updates only small, focused tables.
         </p>
 
         <h2 class="unit-subhead">2. What Happens When Analysts Query Those Tables Directly</h2>
         <p>
-          Now imagine a merchandise manager asks one flat business question: "What were our net sales and units sold by department in December 2026?" Answering directly against the normalized source requires chaining all four tables together in SQL Server:
+          Now imagine a merchandise manager asks one flat business question: "What were our net sales and units sold by department in December 2026?" Answering directly against the normalized source requires chaining all four tables together using <strong>joins</strong> (matching rows across tables where key values agree) in SQL Server:
         </p>
 
         <figure class="code-figure">
           <div class="code-header">
             <span class="code-label">SQL Server · 4-table normalized query for net sales by department</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
           </div>
           <pre><code class="lang-tsql">SELECT b.dept_name,
        SUM(i.qty) AS units_sold,
@@ -97,6 +111,10 @@ WHERE r.receipt_date &gt;= '2026-12-01'
 GROUP BY b.dept_name
 ORDER BY net_sales DESC;</code></pre>
         </figure>
+
+        <p>
+          The <code>WHERE</code> clause uses a half-open date range (<code>&gt;= '2026-12-01'</code> and <code>&lt; '2027-01-01'</code>) so every timestamp in December is captured cleanly without accidentally including January 1. Then <code>GROUP BY b.dept_name</code> folds all matching rows into one summary row per department using the <code>SUM()</code> <strong>aggregate function</strong>.
+        </p>
 
         <p>Before grouping by department, the joins produce one wide line-item stream so the database can compute net line sales row by row:</p>
         <div class="table-wrapper">
@@ -135,7 +153,7 @@ ORDER BY net_sales DESC;</code></pre>
           <p class="predict-prompt">
             Harborview Clinic stores patient billing across four normalized EHR tables: <code>visit_headers</code>, <code>visit_charges</code>, <code>procedure_codes</code>, and <code>department_map</code>. Analysts want quarterly billed revenue by medical specialty directly inside a self-service BI tool. What is the main design problem they face?
           </p>
-          <div class="table-wrapper quiz-table-wrap" style="margin:0 var(--sp-5) var(--sp-4)">
+          <div class="table-wrapper quiz-table-wrap">
             <table class="data-table quiz-data-table">
               <caption>Sample normalized links at Harborview Clinic</caption>
               <thead><tr><th>table_name</th><th>primary_key</th><th>links_to</th></tr></thead>
@@ -157,7 +175,10 @@ ORDER BY net_sales DESC;</code></pre>
 
         <h2 class="unit-subhead">3. Comparing Transactional and Analytical Design Goals</h2>
         <p>
-          Harborview Clinic's reporting friction shows why the same schema cannot excel at both jobs. <strong>Dimensional modeling</strong> accepts controlled redundancy in a separate analytical database so the model maximizes two goals: <strong>understandability</strong> for humans and BI tools, and <strong>query performance</strong> for scanning and aggregating millions of rows.
+          Harborview Clinic's reporting friction shows why one database schema cannot excel at both jobs. <strong>Dimensional modeling</strong> keeps a separate analytical copy reshaped through <strong>ETL</strong> (Extract, Transform, Load: pipelines that pull data from source systems, reshape it, and load it into a warehouse).
+        </p>
+        <p>
+          Inside that analytical database, architects accept <strong>controlled redundancy</strong> (repeating short descriptive labels like <code>dept_name</code> inside wider lookup tables called <strong>dimensions</strong>) around a central event table called a <strong>fact</strong> table. That tradeoff serves two goals: <strong>understandability</strong> for humans and BI tools, and <strong>query performance</strong> for scanning and aggregating millions of rows.
         </p>
 
         <div tabindex="0" role="region" aria-labelledby="tbl-oltp-dm" class="table-wrapper">
@@ -286,7 +307,9 @@ ORDER BY net_sales DESC;</code></pre>
                 <li><strong>OLTP</strong>: Online Transaction Processing systems built to record fast, concurrent, single-event updates inside live applications.</li>
                 <li><strong>Third Normal Form (3NF)</strong>: A relational modeling approach that removes duplicate attributes by splitting each entity into its own lookup table.</li>
                 <li><strong>Update anomaly</strong>: An inconsistency caused when redundant copies of a value are stored in multiple rows and only some copies are updated.</li>
-                <li><strong>Dimensional modeling</strong>: A data warehouse design method that organizes data into measurable event tables and descriptive context tables for fast, understandable analytics.</li>
+                <li><strong>ETL</strong>: Extract, Transform, Load pipelines that copy source records, clean and reshape them, and load them into an analytical warehouse.</li>
+                <li><strong>Dimensional modeling</strong>: A data warehouse design method that organizes data into measurable event tables (facts) and descriptive context tables (dimensions) for fast, understandable analytics.</li>
+                <li><strong>Controlled redundancy</strong>: Intentionally repeating descriptive text inside analytical lookup tables to eliminate multi-hop joins during reporting.</li>
                 <li><strong>BI (Business Intelligence)</strong>: Reporting tools, dashboards, and ad-hoc query workflows that turn stored data into business decisions.</li>
               </ul>
             </div>
@@ -342,6 +365,8 @@ Serve monthly loan dashboards from a <button type="button" class="fill-slot" dat
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>
-  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/core.js"></script>
+  <script src="../../../../assets/js/quiz.js"></script>
+  <script src="../../../../assets/js/lesson.js"></script>
 </body>
 </html>

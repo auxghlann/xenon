@@ -26,35 +26,23 @@
   };
 
   function loadSolved() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed.solved === "object" && parsed.solved ? parsed.solved : {};
-      }
-      // One-time migration for case studies previously solved under xenon_practice_v1
-      const legacyRaw = localStorage.getItem(LEGACY_KEY);
-      if (!legacyRaw) return {};
-      const legacy = JSON.parse(legacyRaw);
-      const migrated = {};
-      if (legacy && legacy.solved) {
-        ITEMS.forEach((p) => {
-          if (legacy.solved[p.id]) migrated[p.id] = true;
-        });
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ solved: migrated }));
-      return migrated;
-    } catch {
-      return {};
-    }
+    const parsed = LM.loadJson(STORAGE_KEY, null);
+    if (parsed && typeof parsed.solved === "object" && parsed.solved) return parsed.solved;
+    // One-time migration for case studies previously solved under xenon_practice_v1
+    const legacy = LM.loadJson(LEGACY_KEY, null);
+    if (!legacy || !legacy.solved) return {};
+    const migrated = {};
+    ITEMS.forEach((p) => {
+      if (legacy.solved[p.id]) migrated[p.id] = true;
+    });
+    LM.saveJson(STORAGE_KEY, { solved: migrated });
+    return migrated;
   }
 
   let solvedMap = loadSolved();
 
   function saveSolved() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ solved: solvedMap }));
-    } catch { /* ignore */ }
+    LM.saveJson(STORAGE_KEY, { solved: solvedMap });
   }
 
   function clearBreadcrumb() {

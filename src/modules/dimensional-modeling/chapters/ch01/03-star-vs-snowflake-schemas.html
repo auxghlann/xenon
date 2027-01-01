@@ -21,16 +21,31 @@
 
         <h2 class="unit-subhead">1. Reshaping Normalized Tables into a Star</h2>
         <p>
-          In Lesson 1.1, Northstar's department label lived three joins away from <code>pos_items</code>. A <strong>star schema</strong> removes those intermediate hops by flattening each hierarchy inside one wide dimension table through deliberate <strong>denormalization</strong>.
+          In Lesson 1.1, Northstar's department label lived three joins away from <code>pos_items</code>. Products naturally form a <strong>hierarchy</strong> (a nested roll-up path from specific item to broad group): each SKU rolls up into one brand, and each brand rolls up into one department.
         </p>
         <p>
-          Step through the animation below to watch five linked source tables reshape into a central fact table surrounded by wide, single-hop dimensions.
+          A <strong>star schema</strong> removes intermediate lookup hops by flattening each hierarchy inside one wide dimension table through deliberate <strong>denormalization</strong> (combining related lookup columns into one table to speed up reads). Step through the animation below to watch five linked source tables reshape into a central fact table surrounded by wide, single-hop dimensions.
         </p>
 
         <div class="anim-stage" data-anim="anim-dm-3nf-to-star"></div>
 
         <p>
-          Notice the tradeoff in Step 2: <code>brand_name</code> and <code>dept_name</code> repeat across products in the same brand. Because dimension tables hold far fewer rows than fact tables, that small text repetition costs almost nothing compared with eliminating extra joins across millions of sales rows.
+          Here is what that flattening looks like in actual rows inside <code>dim_product</code>. Both TrailPeak products repeat the text <code>'TrailPeak'</code> and <code>'Outdoor'</code>:
+        </p>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <caption>Flattened dbo.dim_product (repeated hierarchy labels)</caption>
+            <thead><tr><th>product_key</th><th>sku_name</th><th>brand_name</th><th>dept_name</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Insulated Bottle 24oz</td><td><strong>TrailPeak</strong></td><td><strong>Outdoor</strong></td></tr>
+              <tr><td>2</td><td>Whole Bean Roast 12oz</td><td>PureBean</td><td>Grocery</td></tr>
+              <tr><td>4</td><td>Trailhead Daypack 20L</td><td><strong>TrailPeak</strong></td><td><strong>Outdoor</strong></td></tr>
+              <tr><td>...</td><td>...</td><td>...</td><td>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Because dimension tables hold far fewer rows than fact tables (thousands of SKUs versus millions of checkout lines), that small text repetition costs almost nothing compared with eliminating extra joins on every report query.
         </p>
 
         <div class="predict-box" data-predict>
@@ -99,10 +114,11 @@
           </figcaption>
         </figure>
 
-        <p>Compare the SQL Server query for Northstar's department sales under each design:</p>
+        <p>Compare the SQL Server query for Northstar's department sales under each design. In the snowflake version, <code>dim_product</code> holds only <code>brand_id</code> instead of brand and department text, and <code>dim_brand</code> holds only <code>dept_id</code>:</p>
         <figure class="code-figure">
           <div class="code-header">
             <span class="code-label">SQL Server · Star schema (1 join) vs. Snowflake schema (3 joins)</span>
+            <button type="button" class="btn btn-sm" data-copy-sql>Copy</button>
           </div>
           <pre><code class="lang-tsql">-- Star schema: 1 join hop
 SELECT p.dept_name,
@@ -176,7 +192,7 @@ ORDER BY net_sales DESC;</code></pre>
               <tr>
                 <th>Best Fit</th>
                 <td data-label="Star">Default presentation layer for analytics and BI.</td>
-                <td data-label="Snowflake">Rare cases with massive dimensions or multi-grain joins (such as monthly targets by brand).</td>
+                <td data-label="Snowflake">Rare cases with massive dimensions or multi-grain joins (for example, joining a monthly brand budget directly to <code>dim_brand</code> so the budget does not repeat across every SKU of that brand).</td>
               </tr>
             </tbody>
           </table>
@@ -184,10 +200,10 @@ ORDER BY net_sales DESC;</code></pre>
 
         <h2 class="unit-subhead">3. Where Hub-and-Spoke 3NF Warehouses Fit</h2>
         <p>
-          You will also encounter the <strong>hub-and-spoke architecture</strong> (often called a corporate information factory). Instead of serving star schemas directly, it first builds a large, enterprise-wide normalized (3NF) core database to reconcile entities once, then feeds departmental star-schema marts outward from that core.
+          You will also encounter the <strong>hub-and-spoke architecture</strong> (often called a corporate information factory). Instead of serving star schemas directly, it first builds an enterprise-wide normalized (3NF) core database to reconcile entities once, then feeds departmental <strong>data marts</strong> (focused star-schema reporting databases for areas like Retail Sales or Inventory) outward from that core.
         </p>
         <p>
-          In practice, many modern data teams blend both ideas cleanly inside one warehouse or lakehouse: keep incoming data normalized inside staging layers, and expose flattened star schemas inside the analytics presentation layer.
+          Teams do not have to treat normalization and star schemas as an all-or-nothing choice. Many modern warehouses and <strong>lakehouses</strong> (cloud analytics platforms combining raw file storage with SQL table governance) use layers, keeping incoming data normalized inside a <strong>staging layer</strong> while exposing flattened star schemas in the presentation layer:
         </p>
 
         <div class="table-wrapper">
@@ -232,7 +248,9 @@ ORDER BY net_sales DESC;</code></pre>
               <ul>
                 <li><strong>Star schema</strong>: A dimensional model with one central fact table linked directly by single-hop joins to flattened dimension tables.</li>
                 <li><strong>Snowflake schema</strong>: A variation of a star schema where dimension hierarchies are normalized outward into chained lookup tables.</li>
+                <li><strong>Hierarchy</strong>: A nested roll-up path from specific item to broad group (such as SKU to brand to department).</li>
                 <li><strong>Denormalization</strong>: Deliberately flattening related attributes into a single table to cut join depth and speed up analytical reads.</li>
+                <li><strong>Data mart</strong>: A focused star-schema reporting database serving one business area (such as Retail Sales or Inventory).</li>
                 <li><strong>Hub-and-spoke architecture</strong>: An enterprise design that maintains a normalized central warehouse core and populates downstream dimensional marts from it.</li>
                 <li><strong>Presentation layer</strong>: The consumer-facing mart layer shaped specifically for BI tools, dashboards, and analyst queries.</li>
               </ul>
@@ -290,7 +308,9 @@ Avoid building a <button type="button" class="fill-slot" data-blank="2" data-ans
     </main>
 
   <script src="../../../../assets/js/courses.js"></script>
-  <script src="../../../../assets/js/app.js"></script>
+  <script src="../../../../assets/js/core.js"></script>
+  <script src="../../../../assets/js/quiz.js"></script>
+  <script src="../../../../assets/js/lesson.js"></script>
   <script src="../../../../assets/js/animations.js"></script>
   <script src="../../animations.js"></script>
 </body>
